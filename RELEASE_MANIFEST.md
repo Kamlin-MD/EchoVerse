@@ -66,7 +66,7 @@ No third-party source code is vendored into this repository.
 | `docs/ablations.md` | 15420 | `f3681381b7b99d95e93c56c13e81f96c86db02e8a0cd67e6884ef722d60e2a94` |
 | `docs/checkpoint_lineage.md` | 12228 | `64f289f162f17c7365e819f35b3e79941ada844698b236779600d9bded58c644` |
 | `docs/distribution_shift_bias.md` | 7239 | `3ff4f39114402fc2898fdf403d509724a4d1b8eedda312740293406f7c87b772` |
-| `docs/inference_and_uncertainty.md` | 14215 | `c59e7fc758190f8c509325adf4252544c55228dd92db3e19db1879be438efa2e` |
+| `docs/inference_and_uncertainty.md` | 14467 | `329e1ddea7d0a7991fcc2bedcdd3e90c11dec54d4e4cbf4d0478c5b7a0fa7964` |
 | `docs/interpretability.md` | 15032 | `9d1ccda763fe3b109044c868d5aebb3dd6d1c8641c9ea441099a44b6d1b682c8` |
 | `docs/phase3_adaptation.md` | 15308 | `1b7ab6c6cec2c0eb0544002117b5e853633e34703c98d1f1235c64172a0ef44d` |
 | `docs/preprocessing.md` | 20364 | `6966abf5bb5560e06f4bcc4bb3bb7758f71b9a4e23d8af3adc9c1d91c61228f8` |
@@ -134,7 +134,7 @@ No third-party source code is vendored into this repository.
 | `scripts/analyse_alpha_training_sweep.py` | 7789 | `6d169b9f0e0c75e624f4ebeb9484677639eebfbbf69317456fd438d94573abdc` |
 | `scripts/analyse_clinical_utility.py` | 4808 | `87f2e89048f93058b57fcf6e4df9672f9188434354ed530e7c35e4634a9cbadc` |
 | `scripts/analyse_convention_adaptation.py` | 28886 | `6cadba2e8dc6c38d2c3501b1630c7fa9b2d962ccf657eb4730ca69bb8dee8308` |
-| `scripts/analyse_ef_coupling.py` | 15279 | `ce877c7312d5e281695ce40b375a86e1e14555c36b672658a18ef3cdffd9d8b9` |
+| `scripts/analyse_ef_coupling.py` | 15433 | `3d53f07ae2218b39130b60d0307c2659ea2482a91a7299f3d5cc1134a46f02bd` |
 | `scripts/analyse_probe_downstream_association.py` | 12068 | `4b195d496fdbd97d6d8000cf6217b95d6a9138a1ffe332e1e2541c0030a6b8eb` |
 | `scripts/audit_attention_heads.py` | 10882 | `bb87f95c5dc33b86bb035efd75644f497b347bf95c945bb6129ede5f1f7e1b50` |
 | `scripts/audit_reference_convention.py` | 19835 | `f47d1e39cb05c5bcea4310dea3632a5f01d564d80b0d2d200d135f095845c25f` |

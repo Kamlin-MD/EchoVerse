@@ -42,6 +42,9 @@ Usage
         --labels data/echonet_dynamic/FileList.csv \\
         --name test --out_dir outputs/paper/ef_coupling/test
 
+The manuscript values (comonotone 0.438, independent 0.996 on TEST) are those
+of ``--seed 0``. Add ``--mc_repeats 20`` to report the range across seeds.
+
 Outputs in ``--out_dir``: ``coupling_summary.csv`` and ``coupling_summary.json``
 (coverage and width per coupling, with study counts), ``study_intervals.csv``
 (per-study intervals) and ``run_provenance.json``.

@@ -77,9 +77,12 @@ curves written by `scripts/eval_cycle_pairs.py` (`cycle_curves.npz`, the
 exact-window subset), takes the five quantiles at its ED and ES chunks, and
 forms 90% EF intervals under comonotone (rho = 1), independent (rho = 0) and
 Gaussian-copula couplings. On EchoNet-Dynamic TEST (235 of 243 studies with a
-limb) the comonotone interval covers 0.447 at a mean width of 7.3 pp
-(0.434 to 0.447 across 20 Monte Carlo seeds), independence covers 0.996 at
-48.3 pp, and rho = 0.8 covers 0.911 at 22.5 pp.
+limb), `--seed 0` gives the values reported in the manuscript: the comonotone
+interval covers 0.438 at a mean width of 7.3 pp, and independence covers 0.996.
+The intervals are Monte Carlo estimates, so coverage depends slightly on the
+seed: across 20 seeds the comonotone coverage ranges from 0.434 to 0.447 and
+converges to 0.447 as the number of draws grows (two studies lie at an interval
+endpoint). Independence covers 0.996 at every seed.
 
 ### Delta-method EF sigma
 
