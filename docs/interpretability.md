@@ -77,12 +77,10 @@ convention, architecture, selection settings, token grid, selected heads and
 weights), `head_grid.csv`, `per_study_phase.csv`, `head_audit.npz` and
 `run_provenance.json`.
 
-`scripts/analyse_gsa_maps.py` applies a head file to every study of a split and
-writes per-chunk descriptors (`chunk_profiles.csv`, `chunk_aggregate.csv`), mean
-maps and `gsa_summary.json`. Neither script, nor the selected-head mode of the
-pointing game below, contributes to the manuscript's reported analyses; in the
-manuscript pipeline the head audit is run only to produce the token-grid geometry
-consumed by the encoder-only analysis.
+Neither the head selection nor the selected-head mode of the pointing game below
+contributes to the manuscript's reported analyses; in the manuscript pipeline the
+head audit is run only to produce the token-grid geometry consumed by the
+encoder-only analysis.
 
 ## 2. Encoder-only spatial pointing game
 

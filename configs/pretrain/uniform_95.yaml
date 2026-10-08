@@ -25,9 +25,7 @@
 #
 # Run
 #   python scripts/train_pretrain.py --config configs/pretrain/uniform_95.yaml
-#
-# Then follow scripts/run_uniform95_chain.sh, which probes the encoder and
-# refuses to fine-tune it until a prediction has been registered.
+# or as part of the grid: bash scripts/run_pretrain_grid.sh uniform_95
 
 run:
   name: "pretrain"

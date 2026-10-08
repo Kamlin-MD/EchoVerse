@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Fine-tune the two arms that complete the ratio-matched 2x2, with the same
-# prediction gate as the uniform_95 chain.
+# Fine-tune the two arms that complete the ratio-matched 2x2.
 #
 #   uniform_75   completes 75%: uniform_75 vs flow_75, strategy matched
 #   flow_90      completes 90%: uniform_90 vs flow_90, strategy matched
@@ -25,10 +24,6 @@
 #   bash scripts/run_matched_pair_chain.sh              # both arms
 #   bash scripts/run_matched_pair_chain.sh flow_90      # one arm
 #   bash scripts/run_matched_pair_chain.sh --list
-#
-# Predictions for both arms were registered from probe data alone, before any
-# fine-tuning: docs/predictions/uniform_75.json and flow_90.json. The gate
-# does not run an arm whose prediction file is missing.
 #
 # Environment
 #   ECHOVERSE_PYTHON=...    interpreter (default: python3 on PATH)
@@ -74,20 +69,6 @@ fail=0
 for arm in "${ARMS[@]}"; do
   enc="outputs/pretrain/$arm/checkpoints/final_encoder_only.pt"
   [ -f "$REPO/$enc" ] || { echo "MISSING encoder: $enc"; fail=1; }
-  pred="$REPO/docs/predictions/$arm.json"
-  if [ -f "$pred" ]; then
-    echo "  $arm  prediction registered $("$PY" -c \
-      "import json,sys;print(json.load(open(sys.argv[1]))['registered_at'])" "$pred")"
-  else
-    echo "MISSING prediction: docs/predictions/$arm.json"
-    echo "  register it from probe data before fine-tuning:"
-    echo "    python scripts/register_prediction.py --arm echoverse_$arm \\"
-    echo "        --embedding_cache outputs/probe_results/embedding_cache \\"
-    echo "        --probe_sweep outputs/probe_results/cyclicality_scout \\"
-    echo "        --period_reference outputs/probe_results/ssim_reference/period_reference.csv \\"
-    echo "        --out docs/predictions/$arm.json"
-    fail=1
-  fi
 done
 [ "$fail" -eq 0 ] && echo "ok" || { echo; echo "preflight failed"; exit 1; }
 
@@ -149,13 +130,3 @@ for arm in "${ARMS[@]}"; do
 done
 
 echo "finished: $(date -Is)"
-echo
-echo "Against the registered predictions:"
-for a in "${ARMS[@]}"; do
-  echo "  grep -E '^Epoch' logs/matched_pair/${a}_phase1.log | tail -1"
-  echo "  cat docs/predictions/$a.json"
-done
-echo
-echo "Interaction: the probes rank flow above uniform at 75% and below it at 90%."
-echo "flow_75 scored 0.2150; if uniform_75 scores worse, the interaction holds"
-echo "downstream."

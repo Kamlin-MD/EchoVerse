@@ -68,11 +68,10 @@ interpretability = [
     "imageio-ffmpeg>=0.5",
 ]
 # The documented quickstart is `pip install -e ".[dev]"` followed by `pytest -q`,
-# so this extra covers everything the suite imports, including
-# scripts/build_ssim_reference.py (scikit-image), which a test imports directly.
+# so this extra covers everything the suite imports.
 dev = [
     "pytest>=7.4",
-    "echoverse-mae[interpretability,probes]",
+    "echoverse-mae[interpretability]",
 ]
 # Experiment tracking. Optional and user-controlled: every entry point runs with
 # wandb.enable=false and no account, and the reproduction configs in
@@ -87,13 +86,6 @@ tracking = [
 # suite never need it. (TV-L1 optical flow is covered by the core OpenCV pin.)
 preprocess = [
     "onnxruntime>=1.16",
-]
-# Encoder selection. scripts/build_ssim_reference.py measures each study's
-# cardiac period from the pixels, with no encoder and no annotation, which is
-# the control every cyclicality probe is scored against. It is the only
-# scikit-image user in the tree.
-probes = [
-    "scikit-image>=0.22",
 ]
 # Converting the external comparison encoders (VideoMAE, ViViT, ViT) from their
 # Hugging Face releases: scripts/fetch_external_encoders.py. Version used: 4.57.3.

@@ -232,7 +232,7 @@ python scripts/summarise_readout_ablation.py \
 
 python scripts/analyse_clinical_utility.py \
     --eval_root outputs/eval_readout_ablation \
-    --out       outputs/paper/readout_clinical --calibrate val_offset
+    --out       outputs/paper/readout_clinical
 ```
 
 `summarise_readout_ablation.py` writes `searches.csv` (trial counts, epoch
@@ -245,16 +245,12 @@ study-level bootstrap resamples (`--n_boot 10000`, `--bootstrap_seed 0`),
 including on MIMIC; whether each paired interval excludes zero is unchanged
 under 2,000 patient-clustered resamples.
 
-`analyse_clinical_utility.py` scores each arm on discrimination (AUC for EF
-below 50%), classification at that cut, agreement (share within 5 and 10 EF
-points, Bland-Altman limits) and triage (whether sigma(EF) identifies errors
-above 10 pp, with the threshold locked on `--val_cohort`). It writes
-`endpoints.csv` and `noninferiority.csv`, the latter giving each paired
-difference with its 95% interval against margins set in the script, so the
-verdict can be recomputed against any other margin. `--calibrate val_offset`
-subtracts each arm's mean EF error fitted on VAL and applies it unchanged
-elsewhere; this additive offset is a diagnostic of systematic bias, not part
-of the principal model.
+`analyse_clinical_utility.py` fits each arm's mean EF error on VAL
+(`--val_cohort`), subtracts it unchanged on every other cohort, and writes EF
+MAE and bias before and after the offset (`ef_offset.csv`, `summary.md`,
+`summary.json`). This additive offset is a diagnostic of systematic bias, not
+part of the principal model. Reference values: `shared_mil` EF MAE 5.63 to
+4.78 pp on EchoNet TEST and 9.50 to 8.28 pp on MIMIC biplane.
 
 ### Reference values
 
@@ -274,21 +270,18 @@ high-motion tubelets by TV-L1 optical-flow magnitude at 50%, 75% and 90%
 without per-patch normalisation (masked MSE).
 
 ```bash
-bash scripts/run_pretrain_grid.sh                     # the six 50/75/90 cells
-bash scripts/run_uniform95_chain.sh --list            # uniform 95%: pretrain, probe, fine-tune
+bash scripts/run_pretrain_grid.sh                     # all seven encoders
 bash scripts/run_finetune_pair.sh                     # uniform_90 and flow_75, Phases 1 and 2
 bash scripts/run_matched_pair_chain.sh                # uniform_75 and flow_90, Phases 1 and 2
 ```
 
 `run_pretrain_grid.sh` calls `scripts/train_pretrain.py --config` for each
-cell. The fine-tuning chains apply the reported Phase 1 and Phase 2 settings
+encoder. The fine-tuning chains apply the reported Phase 1 and Phase 2 settings
 unchanged to each encoder, which yields strategy-matched comparisons at 75% and
-90% and ratio-matched comparisons within each strategy;
-`run_matched_pair_chain.sh` and `run_uniform95_chain.sh` expect a probe-based
-prediction record in `docs/predictions/` before they fine-tune. The frozen probe
+90% and ratio-matched comparisons within each strategy. The frozen probe
 suite read alongside these runs is a qualitative representation profile, not a
 selection rule ([probe_suite_design.md](probe_suite_design.md)). Masking
 weighted by optical flow was compared and did not outperform uniform masking
-for volume estimation; the reported encoder is uniform-90. The `flow_75` and
-`uniform_95` encoders can also be carried through Phase 3
+for volume estimation; the reported encoder is uniform-90. The `flow_75`
+encoder can also be carried through Phase 3
 ([phase3_adaptation.md](phase3_adaptation.md)).

@@ -1,11 +1,9 @@
 """Probe configuration loading, with one level of inheritance.
 
-A sweep that differs from another only in its partition CSVs (for example the
-relaxed-window sensitivity replicate) inherits from it instead of copying it.
-Copies can diverge: the model block, the seeds, the suite hyperparameters and
-the gate-relevant ``suite_a.target_selection`` would have to be kept in step in
-two places, and a sensitivity check is only valid if its settings match the
-primary sweep.
+A sweep that differs from another only in a few keys (for example its partition
+CSVs) inherits from it instead of copying it. Copies can diverge: the model
+block, the seeds, the suite hyperparameters and the gate-relevant
+``suite_a.target_selection`` would have to be kept in step in two places.
 
 ``extends:`` names a parent config, resolved relative to the child, and the
 child's keys are merged over it. Mappings merge key by key; other values,

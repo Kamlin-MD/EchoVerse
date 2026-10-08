@@ -1,5 +1,5 @@
 # Synthetic test config for the pretraining path. Not a scientific configuration;
-# see configs/base/pretrain_full_75_masking.yaml for that.
+# see configs/pretrain/ for those.
 #
 # Tubelet [4, 16, 16] over a 32x112x112 clip gives 8x7x7 = 392 tokens, keeping CPU
 # attention inexpensive while exercising the same code as the 3,136-token model.

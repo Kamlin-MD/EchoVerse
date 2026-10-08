@@ -32,8 +32,8 @@ WINDOW_ORDER=(entropy middle)
 # EchoNet VAL is defined here but kept out of COHORT_ORDER: the main evaluation
 # runners score held-out and out-of-distribution cohorts only.
 #
-# The read-out ablation uses it because an EF-uncertainty escalation threshold
-# must be derived on a validation split and fixed before it is applied to any
-# other cohort (scripts/derive_ef_uncertainty.py enforces this).
-COHORT[echonet_val]="data/echonet_dynamic_npz|manifests/echonet_labelled.csv|16|EchoNet-Dynamic VAL, 1288 studies, for locking uncertainty thresholds"
+# The read-out ablation uses it because quantities such as the additive EF
+# offset are fitted on a validation split and fixed before they are applied to
+# any other cohort.
+COHORT[echonet_val]="data/echonet_dynamic_npz|manifests/echonet_labelled.csv|16|EchoNet-Dynamic VAL, 1288 studies, for fitting VAL-only quantities"
 COHORT_ORDER_WITH_VAL=(echonet_val "${COHORT_ORDER[@]}")

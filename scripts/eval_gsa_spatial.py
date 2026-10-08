@@ -1,7 +1,6 @@
 """Measure whether gated structural attention falls on the myocardium more than chance.
 
-``analyse_gsa_maps.py`` describes the *shape* of the attention map per temporal
-chunk across a cohort. This script measures anatomical localisation: at the chunk
+This script measures anatomical localisation of the attention map: at the chunk
 the selector identifies as end-diastole, and again at end-systole, how much of
 the gate-weighted attention falls inside the left ventricle, and how much would
 fall there by chance given how much of the frame the structure occupies.

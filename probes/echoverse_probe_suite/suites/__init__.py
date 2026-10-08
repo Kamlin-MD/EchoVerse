@@ -7,9 +7,6 @@ from . import (
     suite_a_context,
     suite_b1_discriminator,
     suite_b2_soft_extrema,
-    suite_c_cyclicality,
-    suite_d_phase_identity,
-    suite_e_order,
 )
 from .registry import (  # noqa: F401
     SUITES,
@@ -36,19 +33,4 @@ register(ProbeSuite(
     name="B2", kind="cached", run=suite_b2_soft_extrema._probe, fits_head=True,
     summary="Soft extrema: does one shared scalar read-out place its maximum "
             "at ED and its minimum at ES?",
-))
-register(ProbeSuite(
-    name="C", kind="cached", run=suite_c_cyclicality._probe, fits_head=False,
-    summary="Cyclicality: does the chunk trajectory trace the cardiac cycle, "
-            "keyed on a period measured in pixel space?",
-))
-register(ProbeSuite(
-    name="D", kind="cached", run=suite_d_phase_identity._probe, fits_head=True,
-    summary="Phase identity: can a single chunk embedding be classified ED, ES "
-            "or neither, in absolute terms rather than by comparison?",
-))
-register(ProbeSuite(
-    name="E", kind="cached", run=suite_e_order._probe, fits_head=True,
-    summary="Temporal order: which of two chunks came first, and how does that "
-            "vary with their separation?",
 ))

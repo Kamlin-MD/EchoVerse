@@ -1,7 +1,7 @@
 """Fixed window-selection policies and paired study-level evaluation.
 
-EF sigma matches derive_ef_uncertainty.py: independent-output delta propagation
-of IQR-derived volume sigmas. It is a confidence score, not calibrated coverage.
+EF sigma is the independent-output delta propagation of IQR-derived volume
+sigmas. It is a confidence score, not calibrated coverage.
 """
 from __future__ import annotations
 

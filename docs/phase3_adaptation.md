@@ -169,7 +169,7 @@ bash scripts/run_mimic_adapt_nested.sh uniform_90
 | `ECHOVERSE_DRY_RUN` | `1` prints the commands without running them | `0` |
 
 The reported model is the `uniform_90` arm. The runner also accepts the
-`flow_75` and `uniform_95` encoders from the masking comparison
+`flow_75` encoder from the masking comparison
 ([ablations.md](ablations.md)). Per arm and fold it writes
 `<root>/<arm>/fold<k>/` (training run, `checkpoints/<run>/best_finetune.pt`,
 `norms.pt`, `run_provenance.json` with `best_epoch`) and `<root>/<arm>/fold<k>_test/`

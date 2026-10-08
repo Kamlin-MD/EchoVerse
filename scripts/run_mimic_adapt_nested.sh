@@ -47,14 +47,12 @@ SEED_SET=(); [ "$SEED" != "42" ] && SEED_SET=(--set "run.seed=$SEED")
 FOLDS=(0 1 2 3 4)
 
 export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
-ARMS_DEFAULT=(uniform_90 flow_75 uniform_95)
+ARMS_DEFAULT=(uniform_90 flow_75)
 
-# uniform_95 came from run_uniform95_chain.sh, which writes to its own root with
-# no per-arm level, so the starting checkpoint is looked up per arm.
+# EchoNet fine-tuning root per arm; the starting checkpoint is looked up per arm.
 declare -A FT_ROOT=(
   [uniform_90]="$FT"
   [flow_75]="$FT"
-  [uniform_95]="$REPO/outputs/finetune_uniform95"
 )
 
 if [ "${1:-}" = "--help" ] || [ "${1:-}" = "-h" ]; then
@@ -67,7 +65,7 @@ if [ "${1:-}" = "--list" ]; then
   echo "per run: 15 epochs, full fine-tune, LLRD 0.85, lr 2e-5, from the arm's"
   echo "         EchoNet Phase-2 checkpoint; epoch chosen on VAL, scored on TEST"
   echo "stages : ${#ARMS_DEFAULT[@]} arms x ${#FOLDS[@]} folds x (train + test eval)"
-  echo "         roughly 13 min per fold, so about 3.5 h for all three arms"
+  echo "         roughly 13 min per fold, so about 2.2 h for both arms"
   exit 0
 fi
 

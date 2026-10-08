@@ -6,8 +6,8 @@
 #   uniform_90   uniform random masking, 90%
 #   flow_75      flow-guided masking, 75%
 #
-# Further arms of the masking grid are run by scripts/run_matched_pair_chain.sh
-# and scripts/run_uniform95_chain.sh with the same settings.
+# The two further fine-tuned arms of the masking comparison (uniform_75, flow_90)
+# are run by scripts/run_matched_pair_chain.sh with the same settings.
 #
 #   bash scripts/run_finetune_pair.sh                    # both arms, both phases
 #   bash scripts/run_finetune_pair.sh uniform_90         # one arm, both phases

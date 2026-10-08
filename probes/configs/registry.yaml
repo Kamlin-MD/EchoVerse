@@ -38,8 +38,7 @@
 #   - Temporal: 2D -> 3D (t=2)              (replicate + halve; ViT only)
 #   - CLS:      direct copy where available
 #   - PE:       not transferred (EchoVerse uses fixed sinusoidal)
-# This adaptation is lossy, so the external models are also probed blocks-only
-# in Sweep B. Neither regime alone is a complete test of them.
+# This adaptation is lossy, which disadvantages the external models.
 #
 # Fetch the sources and build the converted checkpoints with:
 #   python scripts/fetch_external_encoders.py
@@ -68,10 +67,6 @@
 #   python scripts/evaluate_probe_cascade.py \
 #       --sweep   outputs/probe_results/sweep_a_selection \
 #       --val_csv data/echonet_dynamic/probe_candidates_split_honest_val.csv
-#
-# Then derive the follow-up sweeps from a base encoder (see scripts/run_probe_grid.sh):
-#   python scripts/make_probe_followup_configs.py \
-#       --rankings outputs/probe_results/sweep_a_selection/rankings.csv
 
 model:
   embed_dim: 768

@@ -52,23 +52,16 @@ def test_quantile_ensemble_and_paired_bootstrap():
         paired_summary(joined.iloc[1:], n_boot=20)
 
 
-def test_sigma_matches_existing_confidence_script(tmp_path):
-    import runpy
-    from pathlib import Path
-
-    existing = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/derive_ef_uncertainty.py"))
+def test_sigma_follows_the_documented_delta_method():
+    """sigma_V = IQR / (2 * 0.6745); EF sigma propagates both, covariance zero."""
     edv = np.array([[80., 90., 100., 110., 120.]])
     esv = np.array([[30., 35., 40., 45., 50.]])
-    row = {"stem": ["example"], "edv_true_ml": [100], "esv_true_ml": [40]}
-    for index, tau in enumerate(TAUS):
-        row[f"edv_q{tau:.2f}_ml"] = edv[:, index]
-        row[f"esv_q{tau:.2f}_ml"] = esv[:, index]
-    path = tmp_path / "predictions.csv"
-    pd.DataFrame(row).to_csv(path, index=False)
-    result = existing["load_predictions"](path)
     predicted, sigma = ef_and_sigma(edv, esv, TAUS)
-    np.testing.assert_allclose(sigma, result.sigma_ef_pp)
-    np.testing.assert_allclose(predicted, result.ef_pred_pct)
+    sigma_edv = 20.0 / (2 * 0.6745)
+    sigma_esv = 10.0 / (2 * 0.6745)
+    expected = 100 * np.sqrt((sigma_esv / 100.0) ** 2 + (40.0 * sigma_edv / 100.0 ** 2) ** 2)
+    np.testing.assert_allclose(predicted, [60.0])
+    np.testing.assert_allclose(sigma, [expected])
 
 
 def test_risk_coverage_retains_ties_and_excludes_oracle():

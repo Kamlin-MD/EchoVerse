@@ -33,14 +33,13 @@ DRY="${ECHOVERSE_DRY_RUN:-0}"
 export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
 EVAL="$REPO/scripts/eval_curve_mil.py"
 
-ARMS_DEFAULT=(uniform_90 flow_75 uniform_95)
+ARMS_DEFAULT=(uniform_90 flow_75)
 
-# uniform_95 was produced by run_uniform95_chain.sh, which writes to its own
-# root, so the fine-tuning root is per-arm rather than shared.
+# Fine-tuning root per arm. Every default arm lives under the shared root; add
+# an entry here to evaluate an arm fine-tuned elsewhere.
 declare -A FT_ROOT=(
   [uniform_90]="$FT"
   [flow_75]="$FT"
-  [uniform_95]="$REPO/outputs/finetune_uniform95"
 )
 
 # Cohorts and window policies come from the shared protocol definition, so that
@@ -70,8 +69,7 @@ ARMS=("$@"); [ ${#ARMS[@]} -eq 0 ] && ARMS=("${ARMS_DEFAULT[@]}")
 
 # The Phase-2 checkpoint directory is named after its W&B run id.
 resolve_ckpt() {
-  # uniform_95's root has no per-arm level: the chain writes phase2 directly
-  # under its own output directory.
+  # A root without a per-arm level holds phase2/ directly.
   local base="${FT_ROOT[$1]:-$FT}"
   local dir="$base/$1/phase2/checkpoints"
   [ -d "$dir" ] || dir="$base/phase2/checkpoints"

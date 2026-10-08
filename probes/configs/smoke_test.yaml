@@ -30,7 +30,7 @@ wandb:
 
 runner:
   seeds: [0, 1]
-  suites: ["A", "B1", "B2", "C", "D", "E"]
+  suites: ["A", "B1", "B2"]
   n_boot: 500          # small, to keep the smoke run quick
   ci_alpha: 0.05
   bootstrap_seed: 0
@@ -62,23 +62,4 @@ suite_b2:
   lr: 0.001
   weight_decay: 0.0001
   epochs: 2
-  patience: 2
-
-# Suite C reads the pixel-space cardiac period; 10 of the 12 smoke val studies
-# have one resolved, which is enough to exercise the path.
-suite_c:
-  period_reference: "outputs/probe_results/ssim_reference/period_reference.csv"
-
-suite_d:
-  heads: ["linear"]
-  exclusion_radius: 1
-  hidden_dim: 64
-  epochs: 3
-  patience: 2
-
-suite_e:
-  heads: ["linear"]
-  report_gaps: [1, 4, 8]
-  hidden_dim: 64
-  epochs: 3
   patience: 2

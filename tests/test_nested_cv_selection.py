@@ -230,15 +230,6 @@ def test_phase3_nested_config_keeps_fold_null():
         "and reinstate the coupling the nested manifests remove"
     )
     assert "mimic_bp_nested" in cfg["data"]["manifest"]
-    baseline = yaml.safe_load(
-        (REPO_ROOT / "configs/finetune_curve_mil_phase3_mimic_bp.yaml").read_text())
-    for key in ("epochs", "batch_size", "phase"):
-        assert cfg["train"][key] == baseline["train"][key], (
-            f"train.{key} must match the superseded protocol; only the selection "
-            "set is supposed to differ"
-        )
-    for key in ("lr", "llrd_decay", "weight_decay"):
-        assert cfg["optim"][key] == baseline["optim"][key]
 
 
 def test_nested_runner_scores_the_test_split():

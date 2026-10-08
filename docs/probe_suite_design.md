@@ -86,24 +86,7 @@ patience 10. Per-study outputs for each phase: expected-index absolute error
 hit indicators; `combined_mae` is the mean of the two errors. The manuscript's
 scalar error is `combined_mae`, and ED top-three (scalar) is `ed_top3_acc`.
 
-## 3. Additional suites (not used in the manuscript)
-
-Suites C, D and E are registered in `suites/__init__.py` and are enabled through
-`runner.suites` in a config. They are additional diagnostics and do not enter the
-manuscript.
-
-- **C, cyclicality** (`suite_c_cyclicality.py`): fits nothing; reads whether the
-  chunk-embedding trajectory returns on itself over a per-study cardiac period
-  measured in pixel space by `scripts/build_ssim_reference.py`
-  (`suite_c.period_reference`).
-- **D, phase identity** (`suite_d_phase_identity.py`): classifies each chunk on its
-  own as ED, ES or neither, scored by balanced accuracy, with the ED/ES confusion
-  reported separately.
-- **E, temporal order** (`suite_e_order.py`): an antisymmetric scalar head predicts
-  which of two chunks came first, on raw embeddings and after subtracting the
-  per-index mean computed on the fit split.
-
-## 4. Probe candidate table
+## 3. Probe candidate table
 
 `scripts/build_probe_dataset.py` builds the per-study table the probes consume:
 
@@ -129,15 +112,14 @@ by the two input CSVs and the sampler, so no seed is involved. The manuscript's
 probe table has 1,220 TRAIN and 205 VAL studies.
 
 `--window_match nearest` (with `--match_tolerance`, default 2 frames) admits many
-more studies at the cost of chunk labels that may be off by one; it feeds the
-relaxed-window configuration. `--split_mode none` writes an unpartitioned table and
+more studies at the cost of chunk labels that may be off by one. `--split_mode none` writes an unpartitioned table and
 is used only for post-hoc TEST analyses of an already-trained model
 (`scripts/run_paper_analysis.sh`, stage `cycles`), never for probe fitting.
 `--split_mode stratified` reproduces a pooled random partition and is retained for
 compatibility only. Construction details are also in
 [preprocessing.md](preprocessing.md#6-probe-dataset-encoder-selection).
 
-## 5. Partitions, seeds and statistics
+## 4. Partitions, seeds and statistics
 
 Three disjoint partitions are used, and only the last is scored:
 
@@ -161,14 +143,13 @@ bootstrap on the shared study set. Bootstrap intervals describe finite-sample
 uncertainty and the across-seed spread describes head-initialisation and
 data-order uncertainty; they are reported separately.
 
-## 6. Encoders and transfer
+## 5. Encoders and transfer
 
 `probes/configs/registry.yaml` probes a randomly initialised encoder, the six
 EchoVerse MAE encoders (uniform and flow-guided masking at 50%, 75% and 90%) and
 four external encoders (VideoMAE-Base SSv2 and Kinetics-400, ViViT-Base Kinetics,
 ViT-Base ImageNet); the manuscript's temporal-probe profile comes from this
-sweep. `probes/configs/registry_uniform95_probe.yaml` probes the uniform-95
-encoder with Suites B1 and C only and is not part of that profile. All share the target architecture
+sweep. All share the target architecture
 (ViT-B, 12 blocks, 12 heads, tubelet 2 x 8 x 8, input 1 x 32 x 112 x 112).
 
 External checkpoints are converted by `scripts/convert_external_encoders.py`
@@ -180,7 +161,7 @@ CLS randomly initialised). `assert_transfer_coverage` raises if a mode's require
 parameters are absent, and each run writes `transfer_report.json` recording what
 every arm loaded.
 
-## 7. Per-encoder summary
+## 6. Per-encoder summary
 
 `scripts/evaluate_probe_cascade.py` reads a sweep's `per_sample.csv.gz` and the
 scored partition's CSV and computes, per encoder and per criterion, a paired
@@ -189,13 +170,22 @@ contrasts, the Suite B2 errors and the Suite B1 linear-head accuracy, with
 Bonferroni-adjusted and nominal verdicts. It writes a per-criterion CSV, a
 diagnostics CSV, a JSON summary and a Markdown report to `--out_dir` (default: a
 subdirectory of the sweep directory). `scripts/run_probe_grid.sh` runs it after
-each sweep, and `scripts/make_probe_followup_configs.py` reads its JSON when
-generating the follow-up configurations unless an encoder is named explicitly
-(`ECHOVERSE_PROBE_CARRY`, passed as `--carry_forward`). These tables are one part
-of the profile described in section 1, not a selection rule; the follow-up
-configurations shipped in `probes/configs/` name uniform-90 explicitly.
+the sweep. These tables are one part of the profile described in section 1, not
+a selection rule.
 
-## 8. Code and tests
+### Association with downstream fine-tuning
+
+`scripts/analyse_probe_downstream_association.py` relates the Suite B2 ED
+top-three accuracy (`summary.csv` from `run_probes`, mean over seeds) to Phase-1
+validation approximate CRPS across encoders, and reports Spearman's rho with an
+exact two-sided permutation p-value over all orderings. The arms file lists
+each arm's probe encoder id, its group and its Phase-1 run directory (or, for
+the initialisation controls, the arm name in the `finetune_val.csv` written by
+`scripts/summarise_pretraining_ablation.py`). Over the seven encoders with both
+quantities this gives rho = -0.929 (p = 0.0067), and over the four
+echo-pretrained arms rho = -0.80 (p = 0.333).
+
+## 7. Code and tests
 
 | Component | Location |
 |---|---|
@@ -205,17 +195,15 @@ configurations shipped in `probes/configs/` name uniform-90 explicitly.
 | Suite registry | `probes/echoverse_probe_suite/suites/registry.py`, `suites/__init__.py` |
 | Bootstrap and rankings | `probes/echoverse_probe_suite/stats.py` |
 | Candidate table | `scripts/build_probe_dataset.py` |
-| Pixel-space period reference (Suite C) | `scripts/build_ssim_reference.py` |
 | Per-encoder summary | `scripts/evaluate_probe_cascade.py` |
-| Follow-up configurations | `scripts/make_probe_followup_configs.py` |
 
 Tests: `tests/test_probe_dataset_builder.py`, `tests/test_probe_split_discipline.py`,
 `tests/test_probe_suite_a_contrasts.py`, `tests/test_probe_suite_registry.py`,
 `tests/test_probe_transfer_coverage.py`, `tests/test_probe_config_inheritance.py`,
 `tests/test_probe_embedding_cache.py`, `tests/test_probe_positional_ablation.py`,
-`tests/test_probe_cyclicality.py`, and the summary script's own test module.
+and the summary script's own test module (`tests/test_probe_cascade.py`).
 
-## 9. Limitations
+## 8. Limitations
 
 The probe cohort is selective: requiring one deterministic window to sample both
 traced frames exactly retains a minority of studies and favours certain clip

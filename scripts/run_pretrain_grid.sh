@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Run the 3x2 pretraining grid (mask ratio x masking strategy) one job at a time.
+# Run the pretraining grid one job at a time: the 3x2 grid (mask ratio 50/75/90%
+# x uniform or flow-guided masking) plus uniform masking at 95%, seven encoders
+# in total.
 #
 # The order interleaves the two strategies so that each mask ratio yields a
 # complete flow/uniform pair as early as possible; if the queue is stopped part
-# way, the finished runs still form complete pairs.
+# way, the finished runs still form complete pairs. uniform_95 runs last.
 #
 #   bash scripts/run_pretrain_grid.sh                  # whole grid
 #   bash scripts/run_pretrain_grid.sh flow_75 uniform_75
@@ -18,7 +20,7 @@ PY="${ECHOVERSE_PYTHON:-$(command -v python3)}"
 LOGDIR="$REPO/logs/pretrain"
 mkdir -p "$LOGDIR"
 
-DEFAULT_ORDER=(flow_75 uniform_75 flow_50 uniform_50 flow_90 uniform_90)
+DEFAULT_ORDER=(flow_75 uniform_75 flow_50 uniform_50 flow_90 uniform_90 uniform_95)
 JOBS=("${@:-}")
 if [ -z "${1:-}" ]; then JOBS=("${DEFAULT_ORDER[@]}"); fi
 

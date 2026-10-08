@@ -1,11 +1,10 @@
 # Phase 3, nested: adapt to the external cohort without letting the scored
 # patients choose the checkpoint.
 #
-# The sibling config, finetune_curve_mil_phase3_mimic_bp.yaml, is run with
-# data.fold=k. That sets VAL = fold k and TRAIN = the rest, so the epoch is
-# selected on fold k and the out-of-fold evaluation then scores fold k. The
-# scored patients contribute no gradients, but their labels choose the
-# checkpoint, so the estimate is not fully held out.
+# Running with data.fold=k would set VAL = fold k and TRAIN = the rest, so the
+# epoch would be selected on fold k and the out-of-fold evaluation would then
+# score fold k: the scored patients would contribute no gradients, but their
+# labels would choose the checkpoint.
 #
 # Here data.fold stays null and the manifest carries its own three-way split:
 # TRAIN receives gradients, VAL selects the epoch, TEST is scored once. All
@@ -16,13 +15,11 @@
 #       --out_dir manifests/mimic_bp_nested --val_frac 0.2 --seed 42
 #
 # and drive one outer fold per run by overriding data.manifest. The TEST
-# partitions are byte-identical to the original folds, so the nested and
-# fold-selected results are paired on the same scored records.
+# partitions are byte-identical to the original folds.
 #
-# Everything below other than the name, output root and manifest matches the
-# sibling config: same 15-epoch budget, same optimiser, same starting
-# checkpoint policy. Only the selection set changes. As a result TRAIN is
-# smaller: 651 studies against 814.
+# Budget: 15 epochs, full fine-tune with LLRD, starting from the EchoNet Phase-2
+# checkpoint. Because VAL is carved out of the training folds, TRAIN holds about
+# 651 studies per outer fold.
 run:
   name: finetune_curve_mil_phase3_mimic_bp_nested
   seed: 42

@@ -1,13 +1,8 @@
 #!/usr/bin/env bash
-# Run the probe grid one stage at a time, then summarise each sweep by property.
+# Run the probe sweep (Sweep A) over every encoder, then summarise it by property.
 #
-# Stages are ordered so that stopping part way still leaves a coherent result:
-# the encoder profile first, then the ablations that attribute the signal, then
-# the external fairness check, and finally the sensitivity replicate, which is
-# the longest and least essential stage.
-#
-#   bash scripts/run_probe_grid.sh                       # the whole grid
-#   bash scripts/run_probe_grid.sh sweep_a cascade_a     # named stages only
+#   bash scripts/run_probe_grid.sh                       # both stages
+#   bash scripts/run_probe_grid.sh sweep_a               # named stages only
 #   bash scripts/run_probe_grid.sh --list                # stages and estimates
 #
 # Finished stages are skipped on a re-run, so an interrupted queue resumes
@@ -18,18 +13,6 @@
 #   ECHOVERSE_DISABLE_WANDB=1   local record only, whatever the configs say
 #   ECHOVERSE_PROBE_OUT=...     output root (default: outputs/probe_results)
 #   ECHOVERSE_DRY_RUN=1         print the commands without running them
-#   ECHOVERSE_PROBE_CARRY=...   encoder id for the follow-up sweeps to build on,
-#                               instead of reading a winner out of the cascade
-#   ECHOVERSE_PROBE_CARRY_WHY=  why that encoder, recorded in the generated configs
-#
-# Sweeps B and C probe variants of one base encoder. By default it is read from
-# the cascade output; when no arm satisfies every criterion, set
-# ECHOVERSE_PROBE_CARRY to name the base encoder explicitly. The criteria are
-# still evaluated and reported either way.
-#
-#   ECHOVERSE_PROBE_CARRY=echoverse_uniform_90 \
-#   ECHOVERSE_PROBE_CARRY_WHY="probe profile + attention inspection + P1/P2 CRPS" \
-#     bash scripts/run_probe_grid.sh followups sweep_c cascade_c
 set -u -o pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -41,47 +24,29 @@ LOGDIR="$REPO/logs/probes"
 CONFIGS="$REPO/probes/configs"
 DATA="$REPO/data/echonet_dynamic"
 DRY="${ECHOVERSE_DRY_RUN:-0}"
-CARRY="${ECHOVERSE_PROBE_CARRY:-}"
-CARRY_WHY="${ECHOVERSE_PROBE_CARRY_WHY:-}"
 
 # run_probes imports the probe package and, for tracking, the installed package
 # from src/. Both have to be importable.
 export PYTHONPATH="$REPO/probes:$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
 
 PRIMARY_VAL="$DATA/probe_candidates_split_honest_val.csv"
-RELAXED_VAL="$DATA/probe_candidates_relaxed_val.csv"
+SWEEP_DIR="$OUT/sweep_a_selection"
 
-DEFAULT_ORDER=(
-  sweep_a  cascade_a  followups
-  sweep_c  cascade_c
-  sweep_b  cascade_b
-  sweep_a_relaxed  cascade_a_relaxed
-)
+DEFAULT_ORDER=(sweep_a cascade_a)
 
 # Wall-clock estimates on one RTX 5090, measured at 2.34 s/study for Suite A
 # (8.2 min per pass over the 205-study scored partition) and 23 ms/study for
-# encoding. Suite A dominates, and it is skipped after the first seed only when
-# the whole encoder is loaded from a checkpoint and nothing is re-randomised.
-# Blocks-only and random-CLS arms vary per seed, which is why Sweep B
-# costs more than Sweep A despite having fewer arms, and why Sweep C's 15 arms
-# cost 35 Suite-A passes rather than 15.
+# encoding. Suite A dominates, and it is skipped after the first seed when the
+# whole encoder is loaded from a checkpoint and nothing is re-randomised.
 declare -A ESTIMATE=(
   [sweep_a]="~2.5 h   11 arms x 5 seeds; 15 Suite-A passes"
   [cascade_a]="~1 min  per-property summary of sweep A"
-  [followups]="~1 s    writes the Sweep B and C configs from the carried-forward encoder"
-  [sweep_c]="~5.5 h   15 arms: winner + matched control, 7 ablations each"
-  [cascade_c]="~2 min  do the ablated encoders still hold each property?"
-  [sweep_b]="~4.5 h   6 blocks-only arms, all seed-varying"
-  [cascade_b]="~1 min  does the base encoder hold each property blocks-only?"
-  [sweep_a_relaxed]="~8.5 h   6x the studies, at 3 seeds and 3 corruption draws"
-  [cascade_a_relaxed]="~2 min  do the gate decisions survive the larger table?"
 )
 
 usage() {
   echo "== probe grid stages =="
-  for s in "${DEFAULT_ORDER[@]}"; do printf '  %-18s %s\n' "$s" "${ESTIMATE[$s]}"; done
+  for s in "${DEFAULT_ORDER[@]}"; do printf '  %-12s %s\n' "$s" "${ESTIMATE[$s]}"; done
   echo
-  echo "  whole grid: about 21 h sequential."
   echo "  Stages are skipped when their outputs already exist."
 }
 
@@ -111,12 +76,6 @@ for ext in videomae_base_ssv2 videomae_base_k400 vivit_base_kinetics vit_base_im
   require_file "$REPO/checkpoints/converted/${ext}_full.pt" \
     "build it: $PY scripts/fetch_external_encoders.py && $PY scripts/convert_external_encoders.py"
 done
-for job in "${JOBS[@]}"; do
-  case "$job" in
-    *relaxed) require_file "$RELAXED_VAL" \
-      "build it: $PY scripts/build_probe_dataset.py --window_match nearest --prefix probe_candidates_relaxed ..." ;;
-  esac
-done
 if [ "$fail" -ne 0 ]; then echo; echo "preflight failed; nothing was run."; exit 1; fi
 echo "ok"
 echo
@@ -127,82 +86,30 @@ echo "python  : $PY"
 echo "outputs : $OUT"
 echo "wandb   : $([ "${ECHOVERSE_DISABLE_WANDB:-0}" = "1" ] && echo 'disabled (local record only)' || echo 'project echoverse-probe-grid, group probe-cascade')"
 echo "stages  : ${JOBS[*]}"
-echo "carry   : $([ -n "$CARRY" ] && echo "$CARRY${CARRY_WHY:+ — $CARRY_WHY}" || echo 'from the cascade, if it names a winner')"
 echo "started : $(date -Is)"
 echo
 
 # ── stage definitions ────────────────────────────────────────────────────
 # Each stage names its own completion marker, so a re-run resumes rather than
 # repeating finished work.
-sweep_config() {
-  case "$1" in
-    sweep_a)         echo "$CONFIGS/registry.yaml" ;;
-    sweep_a_relaxed) echo "$CONFIGS/registry_sweep_a_relaxed.yaml" ;;
-    sweep_b)         echo "$CONFIGS/registry_sweep_b_blocks_only.yaml" ;;
-    sweep_c)         echo "$CONFIGS/registry_sweep_c_ablation.yaml" ;;
-  esac
-}
-sweep_outdir() {
-  case "$1" in
-    sweep_a)         echo "$OUT/sweep_a_selection" ;;
-    sweep_a_relaxed) echo "$OUT/sweep_a_relaxed" ;;
-    sweep_b)         echo "$OUT/sweep_b_blocks_only" ;;
-    sweep_c)         echo "$OUT/sweep_c_ablation" ;;
-  esac
-}
-cascade_target() {  # -> "<sweep outdir> <val csv>"
-  case "$1" in
-    cascade_a)         echo "$OUT/sweep_a_selection $PRIMARY_VAL" ;;
-    cascade_a_relaxed) echo "$OUT/sweep_a_relaxed $RELAXED_VAL" ;;
-    cascade_b)         echo "$OUT/sweep_b_blocks_only $PRIMARY_VAL" ;;
-    cascade_c)         echo "$OUT/sweep_c_ablation $PRIMARY_VAL" ;;
-  esac
-}
-
 run_stage() {
   local job="$1" log="$LOGDIR/${job}.log"
   local marker="" ; local -a cmd=()
 
   case "$job" in
-    sweep_*)
-      local cfg outdir
-      cfg="$(sweep_config "$job")"; outdir="$(sweep_outdir "$job")"
-      if [ ! -f "$cfg" ]; then
-        echo "[$(date -Is)] SKIP  $job — no config at $cfg"
-        echo "                     (Sweep B and C configs are written by the 'followups' stage)"
-        return 0
-      fi
-      marker="$outdir/per_sample.csv.gz"
-      cmd=("$PY" -m echoverse_probe_suite.run_probes --config "$cfg" --outdir "$outdir")
+    sweep_a)
+      marker="$SWEEP_DIR/per_sample.csv.gz"
+      cmd=("$PY" -m echoverse_probe_suite.run_probes
+           --config "$CONFIGS/registry.yaml" --outdir "$SWEEP_DIR")
       ;;
-    cascade_*)
-      local target sweepdir valcsv
-      target="$(cascade_target "$job")"; sweepdir="${target%% *}"; valcsv="${target##* }"
-      if [ ! -f "$sweepdir/per_sample.csv.gz" ]; then
-        echo "[$(date -Is)] SKIP  $job — its sweep has not produced $sweepdir/per_sample.csv.gz"
+    cascade_a)
+      if [ ! -f "$SWEEP_DIR/per_sample.csv.gz" ]; then
+        echo "[$(date -Is)] SKIP  $job — the sweep has not produced $SWEEP_DIR/per_sample.csv.gz"
         return 0
       fi
-      marker="$sweepdir/cascade/cascade_selection.json"
+      marker="$SWEEP_DIR/cascade/cascade_selection.json"
       cmd=("$PY" "$REPO/scripts/evaluate_probe_cascade.py"
-           --sweep "$sweepdir" --val_csv "$valcsv")
-      # Sweeps B and C probe variants of one encoder rather than candidates to
-      # carry forward, so they report whether each variant retains each
-      # property and select no winner.
-      case "$job" in
-        cascade_b|cascade_c) cmd+=(--no_selection) ;;
-      esac
-      ;;
-    followups)
-      marker="$CONFIGS/registry_sweep_b_blocks_only.yaml"
-      cmd=("$PY" "$REPO/scripts/make_probe_followup_configs.py"
-           --cascade "$OUT/sweep_a_selection/cascade/cascade_selection.json"
-           --out_dir "$CONFIGS")
-      # An explicit carry-forward overrides the cascade, so the follow-up sweeps
-      # run whether or not the gates selected anything. See the header.
-      if [ -n "$CARRY" ]; then
-        cmd+=(--carry_forward "$CARRY")
-        [ -n "$CARRY_WHY" ] && cmd+=(--rationale "$CARRY_WHY")
-      fi
+           --sweep "$SWEEP_DIR" --val_csv "$PRIMARY_VAL")
       ;;
     *)
       echo "[$(date -Is)] SKIP  $job — unknown stage (see --list)"; return 0 ;;
@@ -233,35 +140,15 @@ run_stage() {
   return $rc
 }
 
-# A failed sweep_a leaves no input for the cascade or the follow-up configs,
-# so the queue stops rather than skipping every later stage.
 for job in "${JOBS[@]}"; do
   if ! run_stage "$job"; then
-    case "$job" in
-      sweep_a|cascade_a|followups)
-        echo
-        echo "[$(date -Is)] ABORT — '$job' is a prerequisite for the stages after it."
-        echo "Fix it and re-run; finished stages will be skipped."
-        if [ "$job" = "followups" ] && [ -z "$CARRY" ]; then
-          echo
-          echo "If the cascade named no winner, that null is a result, not a"
-          echo "blocker for Sweeps B and C. Name the base encoder instead:"
-          echo "  ECHOVERSE_PROBE_CARRY=echoverse_uniform_90 \\"
-          echo "  ECHOVERSE_PROBE_CARRY_WHY='...' \\"
-          echo "    bash scripts/run_probe_grid.sh followups sweep_c cascade_c"
-        fi
-        exit 1 ;;
-      *)
-        echo "[$(date -Is)] continuing past the failure of '$job'" ;;
-    esac
+    echo
+    echo "[$(date -Is)] ABORT — '$job' failed. Fix it and re-run; finished stages will be skipped."
+    exit 1
   fi
 done
 
 echo
 echo "finished: $(date -Is)"
-echo
-echo "Selection decision:"
-for c in sweep_a_selection sweep_a_relaxed sweep_b_blocks_only sweep_c_ablation; do
-  f="$OUT/$c/cascade/cascade.md"
-  [ -f "$f" ] && echo "  $f"
-done
+f="$SWEEP_DIR/cascade/cascade.md"
+[ -f "$f" ] && echo "summary : $f"

@@ -68,10 +68,22 @@ coverage depends on the cohort they are applied to; it changes under
 distribution shift and after adaptation. Report observed coverage with any
 interval.
 
+### Coupling of the EDV and ESV quantiles
+
+The two marginals do not identify their dependence.
+`scripts/analyse_ef_coupling.py` measures the effect of the coupling on EF
+interval coverage. It reads one descending limb per study from the latent
+curves written by `scripts/eval_cycle_pairs.py` (`cycle_curves.npz`, the
+exact-window subset), takes the five quantiles at its ED and ES chunks, and
+forms 90% EF intervals under comonotone (rho = 1), independent (rho = 0) and
+Gaussian-copula couplings. On EchoNet-Dynamic TEST (235 of 243 studies with a
+limb) the comonotone interval covers 0.447 at a mean width of 7.3 pp
+(0.434 to 0.447 across 20 Monte Carlo seeds), independence covers 0.996 at
+48.3 pp, and rho = 0.8 covers 0.911 at 22.5 pp.
+
 ### Delta-method EF sigma
 
-The window-policy study and the EF-uncertainty analysis
-(`scripts/derive_ef_uncertainty.py`) use a scalar score, implemented in
+The window-policy study uses a scalar score, implemented in
 `ef_and_sigma` (`src/echoverse_mae/inference/window_policy.py`):
 
 ```
@@ -256,4 +268,4 @@ top-three: EF bias -1.987 pp (selector) and -0.327 pp (deepest limb); EF MAE
 4.596 and 4.592 pp; paired change -0.004 pp [-0.174, +0.159].
 
 Tests: `python -m pytest tests/test_window_policy.py tests/test_window_curves.py
-tests/test_beat_readout.py tests/test_ef_uncertainty.py -q`.
+tests/test_beat_readout.py -q`.

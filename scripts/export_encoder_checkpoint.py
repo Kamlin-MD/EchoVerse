@@ -15,9 +15,9 @@ Step 4 guards against transferring parameters that were not the ones trained.
 Usage
 -----
     python scripts/export_encoder_checkpoint.py \
-        --src outputs/pretrain/75_masking/checkpoints/last_pretrain.pt \
-        --dst outputs/pretrain/75_masking/checkpoints/final_encoder_only.pt \
-        --config configs/base/pretrain_full_75_masking.yaml
+        --src outputs/pretrain/uniform_90/checkpoints/last_pretrain.pt \
+        --dst outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt \
+        --config configs/pretrain/uniform_90.yaml
 
 ``--config`` may be omitted when the source checkpoint embeds its own ``cfg``
 (checkpoints written by ``scripts/train_pretrain.py`` do).

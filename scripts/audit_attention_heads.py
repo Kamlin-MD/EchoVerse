@@ -15,8 +15,8 @@ Both are min-max normalised across all heads before multiplying, so neither
 dominates on scale alone. ``--layer_depth_bonus`` adds a small term rising with
 depth, breaking ties toward task-adapted later layers.
 
-The selected heads and their gate weights are written as JSON for
-scripts/analyse_gsa_maps.py to consume. This is a post-hoc audit of a trained
+The selected heads and their gate weights are written as JSON, which
+scripts/eval_gsa_spatial.py reads in its selected-head mode. This is a post-hoc audit of a trained
 model: it selects nothing about the model itself and changes no prediction.
 
 Each forward pass with attention returns 12 x (1, 12, 3137, 3137) matrices, so

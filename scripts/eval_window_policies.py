@@ -110,7 +110,7 @@ def analyse(out_dir, n_boot, seed):
         "baseline": "entropy_top3", "policies": list(POLICIES), "bootstrap_resamples": n_boot,
         "seed": seed, "n_studies": len(manifest), "n_groups": manifest.group_id.nunique(),
         "cache_manifest_sha256": sha256_file(completed_path),
-        "sigma": "independent delta method, IQR / (2 * 0.6745), matching derive_ef_uncertainty.py",
+        "sigma": "independent delta method, IQR / (2 * 0.6745)",
         "ef_intervals": "unclipped EF +/- normal critical value * sigma; uncalibrated Gaussian approximations",
         "ensemble": "arithmetic mean of volume quantiles before EF and sigma derivation; no sqrt(K) shrinkage",
         "oracle": "minimum absolute EF error among individual windows only; labels used retrospectively",

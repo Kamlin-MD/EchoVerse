@@ -4,6 +4,29 @@ All notable changes to this project are documented in this file. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Removed
+
+- Analyses that do not contribute to the manuscript: the prediction-registration
+  gate and the uniform-95 fine-tuning chain, the probe follow-up sweeps
+  (relaxed-window, blocks-only and component-ablation), probe suites C, D and E
+  with their pixel-space period reference, the population attention-map
+  summary, the EF-uncertainty escalation analysis, the clinical-utility
+  non-inferiority endpoints, and two superseded configurations (the early 75%
+  pretraining config and the non-nested Phase 3 config).
+- Setup-specific names and paths: the `tmi` prefix in output folders and W&B
+  names, default checkpoint paths named after individual run IDs, and a
+  GPU-utilisation check.
+
+### Changed
+
+- uniform-95 pretraining is part of `scripts/run_pretrain_grid.sh`.
+- `scripts/run_probe_grid.sh` runs the manuscript probe sweep and its summary
+  only.
+- `scripts/analyse_clinical_utility.py` reports only the VAL-fitted additive EF
+  offset diagnostic.
+
 ## [1.0.0] — unreleased
 
 Code release accompanying the EchoVerse manuscript (IEEE Transactions on Medical

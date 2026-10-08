@@ -71,7 +71,8 @@ Interpretation limits
   - One chunk is two sampled frames, so ``tubelet_t * stride`` original frames.
     At stride 4 a tolerance of one chunk is eight original frames. Nothing here
     resolves finer than a chunk.
-  - The relaxed candidate table's own labels carry up to two frames of error,
+  - A nearest-window candidate table (``build_probe_dataset.py --window_match
+    nearest``) has labels that carry up to two frames of error,
     which is up to one chunk, so on that table only the zero-tolerance column
     sits above the label noise floor.
   - The curve is the model's latent volume-time representation, not its pooled

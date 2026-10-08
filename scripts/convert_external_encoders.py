@@ -7,18 +7,18 @@ read out through *the same* architecture, so this script rewrites each published
 checkpoint into EchoVerse's own encoder state-dict layout and emits the two
 transfer tiers the suite consumes:
 
-``{name}_blocks_only.pt``  (Sweep B, Tier 1)
+``{name}_blocks_only.pt``  (Tier 1)
     Transformer blocks only. The tubelet embedding and CLS token stay randomly
     initialised, so every encoder (external or EchoVerse) is read out through
     an identical tokenisation. This discards the tokeniser the external model
     learned, which disadvantages it, but avoids the lossy embedding adaptation
     below.
 
-``{name}_full.pt``  (Sweep A, Tier 2)
+``{name}_full.pt``  (Tier 2, used by the probe sweep)
     Blocks plus an adapted tubelet embedding and, where the source has one, its
     CLS token. Closer to how the model would be used in practice, at the cost
-    of a lossy adaptation. The two sweeps disadvantage the external models in
-    opposite directions; conclusions are drawn only where both sweeps agree.
+    of a lossy adaptation. The two tiers disadvantage the external models in
+    opposite directions.
 
 Both tiers are written from the same raw source in one pass, so they remain
 consistent.
@@ -302,7 +302,7 @@ def adapt_patch_embed(
 ) -> Tuple[torch.Tensor, Optional[torch.Tensor], Dict[str, str]]:
     """Adapt a published patch/tubelet projection to EchoVerse's tokeniser.
 
-    Three reshapes, each lossy (Sweep B avoids them):
+    Three reshapes, each lossy (blocks-only transfer avoids them):
 
     1. Channel   3-channel RGB -> 1-channel grayscale, by mean over inputs. The
        mean (not sum) keeps the response scale of a grayscale input comparable

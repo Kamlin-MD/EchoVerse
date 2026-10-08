@@ -50,8 +50,7 @@ Interpretation
 --------------
 The output is a chain of separate measurements with a control at each step, not
 a proof. Each gate rules out one alternative explanation: instability rather
-than context (Gate 1a), position rather than phase (Gate 1c), appearance rather
-than dynamics (the shuffled-chunk arm of Sweep C), and capacity rather than
+than context (Gate 1a), position rather than phase (Gate 1c), and capacity rather than
 representation (Gate 3's linear-versus-MLP pair). The result is consistent
 evidence from several independent measurements, with the main competing
 explanations each tested.
@@ -68,12 +67,6 @@ Usage
     python scripts/evaluate_probe_cascade.py \\
         --sweep   outputs/probe_results/sweep_a_selection \\
         --val_csv data/echonet_dynamic/probe_candidates_split_honest_val.csv
-
-    # the relaxed-window sensitivity replicate
-    python scripts/evaluate_probe_cascade.py \\
-        --sweep   outputs/probe_results/sweep_a_relaxed \\
-        --val_csv data/echonet_dynamic/probe_candidates_relaxed_val.csv \\
-        --out_dir outputs/probe_results/sweep_a_relaxed/cascade
 """
 from __future__ import annotations
 
