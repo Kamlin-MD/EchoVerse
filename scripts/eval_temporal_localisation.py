@@ -33,7 +33,8 @@ Outputs
                                 figures; nothing else reproduces the curves.
     window_shift.csv            localisation under a window displaced by
                                 +/- 4, 8 and 16 frames, on a subsample
-    metrics.json                cohort summary
+    metrics.json                cohort summary, including window containment
+                                (see ``window_containment``)
     run_provenance.json         manifest hash, split isolation, checkpoint hash
 
 Interpretation limits
@@ -54,6 +55,12 @@ Example
       --ed_es_csv data/echonet_dynamic/echonet_ed_es_with_filelist.csv \
       --split    TEST \
       --out_dir  outputs/paper/temporal_localisation
+
+Window containment can be recomputed from an existing per-study table, without
+a model or GPU:
+
+    python scripts/eval_temporal_localisation.py \
+      --summarise_csv outputs/paper/temporal_localisation/temporal_localisation.csv
 """
 from __future__ import annotations
 
@@ -231,19 +238,44 @@ def _load_video(npz_path: Path) -> np.ndarray:
 
 # --------------------------------------------------------------------------
 
+def window_containment(results: pd.DataFrame, prefix: str = "ent_win",
+                       window_frames: int = L) -> Dict[str, float]:
+    """Fraction of studies whose annotated frames lie inside the chosen window.
+
+    A window samples frames ``start + i * stride`` for ``i < window_frames``. An
+    annotated frame is inside it when ``start <= frame <= start + (window_frames
+    - 1) * stride``, both ends inclusive. Exact matches count only annotations
+    that are inside the window and whose nearest tubelet is the one the selector
+    chose (``*_tub_diff == 0``); an annotation outside the window counts as a
+    failed match.
+    """
+    start = results[f"{prefix}_start"].to_numpy(dtype=np.int64)
+    last = start + (window_frames - 1) * results[f"{prefix}_stride"].to_numpy(dtype=np.int64)
+    out: Dict[str, float] = {"n_studies": int(len(results))}
+    inside = {}
+    for event in ("ed", "es"):
+        frame = results[f"{event}_frame_gt"].to_numpy(dtype=np.int64)
+        inside[event] = (frame >= start) & (frame <= last)
+        exact = inside[event] & (results[f"{prefix}_{event}_tub_diff"].to_numpy() == 0)
+        out[f"{prefix}_{event}_in_window_frac"] = float(inside[event].mean())
+        out[f"{prefix}_{event}_exact_in_window_frac"] = float(exact.mean())
+    out[f"{prefix}_both_in_window_frac"] = float((inside["ed"] & inside["es"]).mean())
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--ckpt", required=True, type=Path)
-    ap.add_argument("--norms", required=True, type=Path)
-    ap.add_argument("--npz_dir", required=True, type=Path)
-    ap.add_argument("--manifest", required=True, type=Path,
+    ap.add_argument("--ckpt", type=Path)
+    ap.add_argument("--norms", type=Path)
+    ap.add_argument("--npz_dir", type=Path)
+    ap.add_argument("--manifest", type=Path,
                     help="Manifest defining the split; its TRAIN rows are excluded.")
-    ap.add_argument("--ed_es_csv", required=True, type=Path,
+    ap.add_argument("--ed_es_csv", type=Path,
                     help="Per-study EDFrame/ESFrame annotations with NumFrames.")
     ap.add_argument("--split", default="TEST")
-    ap.add_argument("--out_dir", required=True, type=Path)
+    ap.add_argument("--out_dir", type=Path)
     ap.add_argument("--position_stride", type=int, default=16,
                     help="Window start spacing for the entropy protocol.")
     ap.add_argument("--median_q_idx", type=int, default=2)
@@ -255,7 +287,19 @@ def main() -> None:
                     help="Subsample size for the shift sensitivity check; 0 skips it.")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--summarise_csv", type=Path, default=None,
+                    help="Print window containment for an existing "
+                         "temporal_localisation.csv and exit; no model is loaded.")
     args = ap.parse_args()
+
+    if args.summarise_csv is not None:
+        print(json.dumps(window_containment(pd.read_csv(args.summarise_csv)), indent=2))
+        return
+    missing = [flag for flag in ("ckpt", "norms", "npz_dir", "manifest", "ed_es_csv", "out_dir")
+               if getattr(args, flag) is None]
+    if missing:
+        ap.error("the following arguments are required: "
+                 + ", ".join(f"--{flag}" for flag in missing))
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     set_global_seed(args.seed)
@@ -444,6 +488,8 @@ def main() -> None:
         "median_q_idx": med,
         **_stats("gt_win"),
         **_stats("ent_win"),
+        **{k: v for k, v in window_containment(results, "ent_win").items()
+           if k != "n_studies"},
     }
     metrics["ed_entropy_closer_frac"] = float(
         (results["ent_win_ed_dist"] < results["gt_win_ed_dist"]).mean()

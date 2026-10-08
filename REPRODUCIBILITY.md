@@ -338,6 +338,7 @@ deterministic kernels (`torch.backends.cudnn.deterministic = True`,
 | `scripts/build_manifest.py` against the manifest used for training | Byte-identical (`aa947265…`) |
 | `scripts/preprocess_to_npz.py` with the EchoROI model used for the stored clips | Re-preprocessed clips array-identical to the stored inputs (sample of three studies) |
 | `scripts/build_tracing_masks.py` against the archives used by the pointing game | 3,734 of 3,734 archives identical |
+| `scripts/eval_temporal_localisation.py --summarise_csv` on the stored per-study table of the reported model | Both phases in window 58.07%, exact ED 10.92%, exact ES 12.42% of 1,264 studies, matching the manuscript |
 | `scripts/build_ed_es_labels.py` against the ED/ES label table used by the temporal analyses | 9,931 rows in the same order; every column read by the analyses identical; the two area-proxy columns agree to 15 significant digits (the stored table was written at that precision) |
 | Refactored scripts (`summarise_nested_adaptation.py`, `eval_beat_readout_cross_policy.py`) against their stored outputs | Byte-identical |
 | Test suite in a clean environment built from `requirements-lock.txt` | All tests pass (`pytest -q`) |

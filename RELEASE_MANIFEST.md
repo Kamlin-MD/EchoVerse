@@ -13,7 +13,7 @@ other hash and compares.
 
 ## Contents at a glance
 
-- **222 files** (excluding this manifest), 2035 KiB total
+- **223 files** (excluding this manifest), 2040 KiB total
 - Every file is source code, configuration, documentation or release metadata
 - **No** data, imaging, clinical text, record-level outputs or model weights
 - Largest file is 68 KiB
@@ -62,7 +62,7 @@ No third-party source code is vendored into this repository.
 | `DATA_AND_MODEL_AVAILABILITY.md` | 5911 | `19049d76e9712b1912d91e6cd965ba519c831813f3f19ba6b8dbeb4fd590fdd3` |
 | `LICENSE` | 1073 | `a3b1a0950ff9dfd736631f16f1a1332ff708ccf38bfbd893eff1ea106f754cc9` |
 | `README.md` | 11348 | `f22937dfd5030e529ccfc016143063b4df9a0af90bf27e8bf454d672e1089b23` |
-| `REPRODUCIBILITY.md` | 18470 | `2df20b454f3fc395b8a9386e1780f1141de784c0492e7cdd4fa690242b2047eb` |
+| `REPRODUCIBILITY.md` | 18689 | `d9d31365ff5c6636889e4be9635c46989d3bf45e44c6dc125e11f4e9222bcb20` |
 | `docs/ablations.md` | 15964 | `0526e45cecddf8efccc4a462d53a8252b282c70e66ee3d697d405ca3f0a8491f` |
 | `docs/checkpoint_lineage.md` | 12232 | `e7511dcec633ecb15abd03cbbfe6bbd1780686ecb54fcc05474064c94e4f10f2` |
 | `docs/distribution_shift_bias.md` | 7227 | `b3163049438ba919c2dc165b364baf37e1f5e81762ba3c5e6e2d6c114860e1f1` |
@@ -74,7 +74,7 @@ No third-party source code is vendored into this repository.
 | `docs/predictions/uniform_95.json` | 2209 | `bcbd16e9fb51459577778eff8bc8a62b74a9746dbf8653c8c2d1f1a27d901024` |
 | `docs/preprocessing.md` | 20555 | `2e0f9e0eedfbf80ad9f870d0cbbaee1169acf3286381ba7d2a325e123042dbf6` |
 | `docs/probe_suite_design.md` | 13059 | `179db4ef30b651a5a3a0744e9e76b204482bbf0a826d358a4890a94d2698dd9e` |
-| `docs/temporal_analyses.md` | 9568 | `8679bcfc31fdf12d4a5e6f2b93db511b07f9e762023ffc893b5ce0d3c1741c39` |
+| `docs/temporal_analyses.md` | 10347 | `d58a985549a49d3957675e90376267baf1165b675c4b39bcea49e719bbcbad6c` |
 | `pyproject.toml` | 4402 | `5f87fdea2bc196d838b7c671be08b8faaad76c873a1389643bdca8f9e41e358d` |
 | `requirements-lock-published.txt` | 3410 | `db30de5985ba27cd95c1cc17cf8b6dc8cb176fbbfe7f5259b59a74b157a0a2b3` |
 | `requirements-lock.txt` | 2698 | `a9828492e50fbb1a34dbc571437aafdc8b17f4b3ac52eb134a3bf40f00e00845` |
@@ -158,7 +158,7 @@ No third-party source code is vendored into this repository.
 | `scripts/eval_cycle_shift_equivariance.py` | 24528 | `e55196450aa5543b4239dc394a8c0217f54ee298e72e02c55ebb5eb3ecc2fe7c` |
 | `scripts/eval_gsa_spatial.py` | 34296 | `ea075947418920287270825a9ed8c4df82fc445f9b07939029f7cb166000ec01` |
 | `scripts/eval_readout_arms.py` | 23987 | `f252bfb0b6e14046f40e27485a2edda1f4079303e0eb51716006649d4fef997f` |
-| `scripts/eval_temporal_localisation.py` | 22571 | `d67e58ea1a66d1704bbf31558ecf1513e9a1142dc0ef59632b821a61b3083068` |
+| `scripts/eval_temporal_localisation.py` | 24941 | `d6dee25c5bcb463e9ef1db3333a039328eb75c172c02aeb9834d34c3cbcda9db` |
 | `scripts/eval_window_policies.py` | 14282 | `8861d488ff9ca8d70f63203318729fa7bcdf4d91cb20cdf5af5822bcf62fab1b` |
 | `scripts/evaluate_probe_cascade.py` | 39302 | `4289824edaf0d05a96b7a715c4a21a04b8b77f93b7bfbfc049a8c9429416d343` |
 | `scripts/export_baseline_encoders.py` | 16827 | `e276fd4e3ef6f5c50ca57840ad663ae5fc4603b1911ec1b40a8ea77ec55a9fdb` |
@@ -299,6 +299,7 @@ No third-party source code is vendored into this repository.
 | `tests/test_signed_bias.py` | 8357 | `1c57f62c0722667ac4d2f39e46776b5c1ad340a7cafc77f56baf5c4afb312de8` |
 | `tests/test_smoke_pipeline.py` | 15700 | `69c7c1d16fd63f52dbefec444644acfd3d6d87659e4b0daec7cc728fbded0378` |
 | `tests/test_ssim_reference.py` | 5437 | `b177bdffa6e715d1bdbe2d2a1242dcaf806a624d3e2291d2acf811606247a869` |
+| `tests/test_temporal_containment.py` | 1827 | `2702245eac72e9819ec3da283bb612cfd4e29a1d973d4d18a945d4c7c503db7e` |
 | `tests/test_window_curves.py` | 1718 | `aca13c8f09b243392e2a0be52dee4d072db4aeb23152a695b27df315a21ab125` |
 | `tests/test_window_policy.py` | 6253 | `b58ce5f6ab9927799afac2fb45103870631c065f274483219e0b03de377871a1` |
 

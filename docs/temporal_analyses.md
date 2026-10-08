@@ -128,8 +128,9 @@ the nulls and sweep can be recomputed without a GPU), `nulls.json`,
 `tolerance_1`) and `run_provenance.json`.
 
 Reference values on the 243-study subset at one-chunk tolerance: top-ranked
-limb 42.0% against a 17.9% label-permutation null; global selector extrema
-16.5%.
+limb 42.0% against a 17.9% label-permutation null. `metrics.json` also reports
+the match rate of the global selector extrema on the same subset
+(`selector_hit_rate`).
 
 ## Window-shift equivariance
 
@@ -168,12 +169,29 @@ deployed candidate grid (`--position_stride 16`). It writes:
   (`--shift_deltas`, `--shift_max_studies`); `metrics.json`; `run_provenance.json`.
 
 Distances under `ent_win` are computed even when an annotation falls outside
-the chosen window. To score such annotations as failures, treat a traced frame
-`f` as inside the window only if
-`ent_win_start <= f <= ent_win_start + 31 * ent_win_stride`, that is, within the
-first and last sampled frames inclusive (the first and last entries of the
-`indices` array in `temporal_curves.npz`). The script reports distances and does
-not apply this rule itself.
+the chosen window. Window containment scores such annotations as failures: a
+traced frame `f` is inside the window when
+`ent_win_start <= f <= ent_win_start + 31 * ent_win_stride`, that is, between
+the first and last sampled frames inclusive. `metrics.json` reports, for the
+`ent_win` protocol:
+
+| Key | Meaning |
+|---|---|
+| `ent_win_both_in_window_frac` | both traced frames inside the chosen window |
+| `ent_win_ed_exact_in_window_frac`, `ent_win_es_exact_in_window_frac` | traced frame inside the window and its nearest tubelet is the selector's peak |
+| `ent_win_ed_in_window_frac`, `ent_win_es_in_window_frac` | traced frame inside the window |
+
+The same summary can be recomputed from an existing per-study table without a
+model:
+
+```bash
+python scripts/eval_temporal_localisation.py \
+    --summarise_csv outputs/paper/temporal/zs/temporal_localisation.csv
+```
+
+Reference values (reported model, 1,264 annotated EchoNet TEST studies): both
+phases inside the selected window 58.1%; exact ED and ES matches 10.9% and
+12.4%.
 
 `scripts/eval_cycle_pairs.py --curves_npz ... --curves_protocol ent_win` reuses
 these curves to apply the cycle decomposition to the deployed window without a
@@ -182,5 +200,6 @@ second inference pass.
 ## Tests
 
 ```bash
-python -m pytest tests/test_cycle_pairs.py tests/test_cycle_shift_equivariance.py -q
+python -m pytest tests/test_cycle_pairs.py tests/test_cycle_shift_equivariance.py \
+    tests/test_temporal_containment.py -q
 ```
