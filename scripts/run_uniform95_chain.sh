@@ -27,7 +27,7 @@ DRY="${ECHOVERSE_DRY_RUN:-0}"
 export PYTHONPATH="$REPO/probes:$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
 
 ARM=echoverse_uniform_95
-ENC="outputs/pretrain/tmi/uniform_95/checkpoints/final_encoder_only.pt"
+ENC="outputs/pretrain/uniform_95/checkpoints/final_encoder_only.pt"
 PROBE_OUT="$REPO/outputs/probe_results/uniform95_probe"
 CACHE="$REPO/outputs/probe_results/embedding_cache"
 PREDICTION="$REPO/docs/predictions/uniform_95.json"
@@ -136,9 +136,9 @@ finetune)
         --config configs/finetune_curve_mil_phase1.yaml \
         --set "run.out_dir=$p1" \
         --set "run.pretrained_encoder_ckpt=$ENC" \
-        --set "wandb.group=tmi-prediction-test" \
+        --set "wandb.group=masking-finetune" \
         --set "wandb.name=uniform_95_phase1" \
-        --wandb_tag uniform_95 --wandb_tag prediction_test || exit 1
+        --wandb_tag uniform_95 --wandb_tag masking_finetune || exit 1
   else
     echo "[$(date -Is)] SKIP  finetune_phase1 — already finished"
   fi
@@ -157,9 +157,9 @@ finetune)
         --config configs/finetune_curve_mil_phase2.yaml \
         --set "run.out_dir=$p2" \
         --set "run.pretrained_encoder_ckpt=${ck#$REPO/}/best_finetune.pt" \
-        --set "wandb.group=tmi-prediction-test" \
+        --set "wandb.group=masking-finetune" \
         --set "wandb.name=uniform_95_phase2" \
-        --wandb_tag uniform_95 --wandb_tag prediction_test || exit 1
+        --wandb_tag uniform_95 --wandb_tag masking_finetune || exit 1
   else
     echo "[$(date -Is)] SKIP  finetune_phase2 — already finished"
   fi

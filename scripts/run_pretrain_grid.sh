@@ -35,7 +35,7 @@ for job in "${JOBS[@]}"; do
   if [ ! -f "$cfg" ]; then
     echo "[$(date -Is)] SKIP $job — no config at $cfg"; continue
   fi
-  done_marker="$REPO/outputs/pretrain/tmi/${job}/checkpoints/final_encoder_only.pt"
+  done_marker="$REPO/outputs/pretrain/${job}/checkpoints/final_encoder_only.pt"
   if [ -f "$done_marker" ]; then
     echo "[$(date -Is)] SKIP $job — already finished ($done_marker)"; continue
   fi

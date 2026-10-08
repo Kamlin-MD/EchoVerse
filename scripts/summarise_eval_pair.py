@@ -9,7 +9,7 @@ Both window protocols are printed side by side: `entropy` is the reported one
 and `middle` the compute-matched baseline. Reporting both avoids choosing a
 protocol after seeing the held-out results.
 
-    python scripts/summarise_eval_pair.py --root outputs/eval_prediction_test
+    python scripts/summarise_eval_pair.py --root outputs/eval
 """
 from __future__ import annotations
 

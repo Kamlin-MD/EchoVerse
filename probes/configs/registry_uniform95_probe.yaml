@@ -50,10 +50,10 @@ wandb:
   # ECHOVERSE_DISABLE_WANDB=1 disables tracking.
   enable: true
   project: "echoverse-probe-grid"
-  group: "tmi-probe-cascade"
+  group: "probe-cascade"
   job_type: "probe"
-  name: "tmi_uniform95_probe"
-  tags: ["tmi", "probe", "uniform_95", "grid_extension"]
+  name: "uniform95_probe"
+  tags: ["probe", "uniform_95", "grid_extension"]
 
 runner:
   seeds: [0]
@@ -64,14 +64,14 @@ runner:
 
 encoders:
   - id: "echoverse_uniform_95"
-    checkpoint: "outputs/pretrain/tmi/uniform_95/checkpoints/final_encoder_only.pt"
+    checkpoint: "outputs/pretrain/uniform_95/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
   # Reference arms, re-measured under the same settings.
   - id: "echoverse_uniform_90"
-    checkpoint: "outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt"
+    checkpoint: "outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
   - id: "echoverse_flow_75"
-    checkpoint: "outputs/pretrain/tmi/flow_75/checkpoints/final_encoder_only.pt"
+    checkpoint: "outputs/pretrain/flow_75/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
   - id: "echoverse_random"
     checkpoint: null

@@ -12,7 +12,7 @@ comparison is paired on identical records. The 1,059-study A4C summary is *not*
 used: its composition differs.
 
 Predictions (nothing is re-run):
-- zero-shot: ``outputs/eval_prediction_test/uniform_90/mimic_bp_entropy``,
+- zero-shot: ``outputs/eval/uniform_90/mimic_bp_entropy``,
   the reported principal model (Phase 2, ``olm10c4l``), entropy top-3 window.
   Checked equal to the A4C-cohort file on the shared studies, since the model
   input (the A4C clip) is the same and only the label differs.
@@ -57,7 +57,7 @@ from echoverse_mae.data.manifest import sha256_file  # noqa: E402
 LABELS = REPO / "data/MIMIC-IV-ECHO-Ext-LVVolumes-A4C-ROI/FileList.csv"
 BP_MANIFEST = REPO / "manifests/mimic_bp_folds.csv"
 A4C_MANIFEST = REPO / "manifests/mimic_a4c_folds.csv"
-ZS_DIR = REPO / "outputs/eval_prediction_test/uniform_90"
+ZS_DIR = REPO / "outputs/eval/uniform_90"
 NESTED = REPO / "outputs/mimic_adapt_nested/uniform_90"
 NESTED_MANIFESTS = REPO / "manifests/mimic_bp_nested"
 ZS_CHECKPOINT_SHA = "1f5c82942bbca8821e75bd7200921fe60ed80990b211899bccafb56c284067dc"

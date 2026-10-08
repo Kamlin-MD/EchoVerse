@@ -104,7 +104,7 @@ require_file "$PRIMARY_VAL" \
   "build it: $PY scripts/build_probe_dataset.py --splits TRAIN VAL --prefix probe_candidates_split_honest ..."
 require_file "$CONFIGS/registry.yaml" "the Sweep A registry is missing from the repo"
 for arm in flow_50 flow_75 flow_90 uniform_50 uniform_75 uniform_90; do
-  require_file "$REPO/outputs/pretrain/tmi/$arm/checkpoints/final_encoder_only.pt" \
+  require_file "$REPO/outputs/pretrain/$arm/checkpoints/final_encoder_only.pt" \
     "pretraining arm $arm has not finished; see scripts/run_pretrain_grid.sh"
 done
 for ext in videomae_base_ssv2 videomae_base_k400 vivit_base_kinetics vit_base_imagenet; do
@@ -125,7 +125,7 @@ echo "== probe grid =="
 echo "repo    : $REPO"
 echo "python  : $PY"
 echo "outputs : $OUT"
-echo "wandb   : $([ "${ECHOVERSE_DISABLE_WANDB:-0}" = "1" ] && echo 'disabled (local record only)' || echo 'project echoverse-probe-grid, group tmi-probe-cascade')"
+echo "wandb   : $([ "${ECHOVERSE_DISABLE_WANDB:-0}" = "1" ] && echo 'disabled (local record only)' || echo 'project echoverse-probe-grid, group probe-cascade')"
 echo "stages  : ${JOBS[*]}"
 echo "carry   : $([ -n "$CARRY" ] && echo "$CARRY${CARRY_WHY:+ — $CARRY_WHY}" || echo 'from the cascade, if it names a winner')"
 echo "started : $(date -Is)"

@@ -51,7 +51,7 @@
 #   ECHOVERSE_ABL_FT=...        fine-tuning root (default: outputs/finetune_pretraining_ablation)
 #   ECHOVERSE_ABL_EVAL=...      evaluation root (default: outputs/eval_pretraining_ablation)
 #   ECHOVERSE_ABL_ENC=...       baseline encoder root (default: outputs/baseline_encoders)
-#   ECHOVERSE_WANDB_GROUP=...   W&B group (default: tmi-pretraining-ablation)
+#   ECHOVERSE_WANDB_GROUP=...   W&B group (default: pretraining-ablation)
 #   ECHOVERSE_DISABLE_WANDB=1   run without W&B
 #   ECHOVERSE_DRY_RUN=1         print the commands without running them
 set -u -o pipefail
@@ -62,7 +62,7 @@ FT="${ECHOVERSE_ABL_FT:-$REPO/outputs/finetune_pretraining_ablation}"
 EVAL_OUT="${ECHOVERSE_ABL_EVAL:-$REPO/outputs/eval_pretraining_ablation}"
 ENC="${ECHOVERSE_ABL_ENC:-$REPO/outputs/baseline_encoders}"
 LOGDIR="$REPO/logs/pretraining_ablation"
-GROUP="${ECHOVERSE_WANDB_GROUP:-tmi-pretraining-ablation}"
+GROUP="${ECHOVERSE_WANDB_GROUP:-pretraining-ablation}"
 DRY="${ECHOVERSE_DRY_RUN:-0}"
 NO_WANDB="${ECHOVERSE_DISABLE_WANDB:-0}"
 
@@ -102,14 +102,14 @@ REFERENCE_ARM="uniform_90"
 # published outputs are not modified: this script writes to the ablation roots,
 # and scripts/summarise_pretraining_ablation.py reports the published run as a
 # separate labelled row so that any environment drift is visible.
-PUBLISHED_FT="$REPO/outputs/finetune_prediction_test/$REFERENCE_ARM"
-PUBLISHED_EVAL="$REPO/outputs/eval_prediction_test/$REFERENCE_ARM"
+PUBLISHED_FT="$REPO/outputs/finetune/$REFERENCE_ARM"
+PUBLISHED_EVAL="$REPO/outputs/eval/$REFERENCE_ARM"
 
 # Per-arm encoder. The baselines are materialised by the export stage; the
 # reference already has a native encoder-only checkpoint from pretraining and so
 # skips that stage.
 declare -A ENCODER_SRC=(
-  [uniform_90]="$REPO/outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt"
+  [uniform_90]="$REPO/outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt"
 )
 encoder_for() {
   echo "${ENCODER_SRC[$1]:-$ENC/$1/final_encoder_only.pt}"
@@ -117,8 +117,7 @@ encoder_for() {
 
 STAGES_ALL=(export phase1 phase2 eval)
 
-# Wall-clock on one RTX 5090, measured on the uniform_90 / flow_75 pair
-# (logs/finetune_pair.out, logs/eval_pair.out).
+# Wall-clock on one RTX 5090, measured on the uniform_90 / flow_75 pair.
 declare -A ESTIMATE=(
   [export]="~1 min   per arm, CPU only — materialise the encoder checkpoint"
   [phase1]="~38 min  per arm, frozen encoder, 20 epochs, heads only"

@@ -34,7 +34,7 @@ def test_a_dotted_key_reaches_a_nested_value():
 
 def test_the_encoder_checkpoint_is_settable_and_is_what_distinguishes_the_arms():
     cfg = ft.apply_cli_overrides(
-        _cfg(), ["run.pretrained_encoder_ckpt=outputs/pretrain/tmi/uniform_90/"
+        _cfg(), ["run.pretrained_encoder_ckpt=outputs/pretrain/uniform_90/"
                  "checkpoints/final_encoder_only.pt"], [])
     assert "uniform_90" in cfg["run"]["pretrained_encoder_ckpt"]
 
@@ -80,10 +80,10 @@ def test_the_two_arms_cannot_collide_under_the_runner_s_settings():
     runs = {}
     for arm in ("uniform_90", "flow_75"):
         cfg = ft.apply_cli_overrides(_cfg(), [
-            f"run.out_dir=outputs/finetune_prediction_test/{arm}/phase1",
-            "wandb.group=tmi-prediction-test",
+            f"run.out_dir=outputs/finetune/{arm}/phase1",
+            "wandb.group=masking-finetune",
             f"wandb.name={arm}_phase1",
-            f"run.pretrained_encoder_ckpt=outputs/pretrain/tmi/{arm}/"
+            f"run.pretrained_encoder_ckpt=outputs/pretrain/{arm}/"
             "checkpoints/final_encoder_only.pt",
         ], [arm, "prediction_test"])
         runs[arm] = cfg

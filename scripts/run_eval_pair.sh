@@ -18,15 +18,15 @@
 #
 # Environment
 #   ECHOVERSE_PYTHON=...        interpreter (default: python3 on PATH)
-#   ECHOVERSE_FT_OUT=...        fine-tuning root (default: outputs/finetune_prediction_test)
-#   ECHOVERSE_EVAL_OUT=...      output root (default: outputs/eval_prediction_test)
+#   ECHOVERSE_FT_OUT=...        fine-tuning root (default: outputs/finetune)
+#   ECHOVERSE_EVAL_OUT=...      output root (default: outputs/eval)
 #   ECHOVERSE_DRY_RUN=1         print the commands without running them
 set -u -o pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="${ECHOVERSE_PYTHON:-$(command -v python3)}"
-FT="${ECHOVERSE_FT_OUT:-$REPO/outputs/finetune_prediction_test}"
-OUT="${ECHOVERSE_EVAL_OUT:-$REPO/outputs/eval_prediction_test}"
+FT="${ECHOVERSE_FT_OUT:-$REPO/outputs/finetune}"
+OUT="${ECHOVERSE_EVAL_OUT:-$REPO/outputs/eval}"
 LOGDIR="$REPO/logs/eval"
 DRY="${ECHOVERSE_DRY_RUN:-0}"
 

@@ -72,7 +72,7 @@ mkdir -p "$LOGDIR"
 echo "== preflight =="
 fail=0
 for arm in "${ARMS[@]}"; do
-  enc="outputs/pretrain/tmi/$arm/checkpoints/final_encoder_only.pt"
+  enc="outputs/pretrain/$arm/checkpoints/final_encoder_only.pt"
   [ -f "$REPO/$enc" ] || { echo "MISSING encoder: $enc"; fail=1; }
   pred="$REPO/docs/predictions/$arm.json"
   if [ -f "$pred" ]; then
@@ -115,14 +115,14 @@ run() {
 
 for arm in "${ARMS[@]}"; do
   echo "── $arm — ${NOTE[$arm]}"
-  enc="outputs/pretrain/tmi/$arm/checkpoints/final_encoder_only.pt"
+  enc="outputs/pretrain/$arm/checkpoints/final_encoder_only.pt"
   p1="$OUT/$arm/phase1"; p2="$OUT/$arm/phase2"
 
   if [ -z "$(find "$p1/checkpoints" -name 'final_finetune.pt' 2>/dev/null | head -1)" ]; then
     run "${arm}_phase1" "$PY" "$REPO/scripts/train_finetune_curve_mil.py" \
         --config configs/finetune_curve_mil_phase1.yaml \
         --set "run.out_dir=$p1" --set "run.pretrained_encoder_ckpt=$enc" \
-        --set "wandb.group=tmi-prediction-test" \
+        --set "wandb.group=masking-finetune" \
         --set "wandb.name=${arm}_phase1" \
         --wandb_tag "$arm" --wandb_tag matched_pair || continue
   else
@@ -139,7 +139,7 @@ for arm in "${ARMS[@]}"; do
         --config configs/finetune_curve_mil_phase2.yaml \
         --set "run.out_dir=$p2" \
         --set "run.pretrained_encoder_ckpt=${ck#$REPO/}/best_finetune.pt" \
-        --set "wandb.group=tmi-prediction-test" \
+        --set "wandb.group=masking-finetune" \
         --set "wandb.name=${arm}_phase2" \
         --wandb_tag "$arm" --wandb_tag matched_pair || continue
   else

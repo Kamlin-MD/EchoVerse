@@ -18,16 +18,16 @@ run:
   name: "pretrain"
   seed: 42
   device: "cuda"
-  out_dir: "outputs/pretrain/tmi/uniform_75"
-  resume: null  # Set to a checkpoint path to resume, e.g. "outputs/pretrain/tmi/uniform_75/checkpoints/last_pretrain.pt"
+  out_dir: "outputs/pretrain/uniform_75"
+  resume: null  # Set to a checkpoint path to resume, e.g. "outputs/pretrain/uniform_75/checkpoints/last_pretrain.pt"
 
 wandb:
   enable: true
   project: "echoverse-pretraining-grid"
-  group: "tmi-masking-grid"
+  group: "masking-grid"
   job_type: "pretrain"
-  name: "tmi_uniform_75"
-  tags: ["tmi", "pretrain", "mae", "train_only", "uniform_random", "75_masking"]
+  name: "uniform_75"
+  tags: ["pretrain", "mae", "train_only", "uniform_random", "75_masking"]
   resume_id: null  # Set to W&B run ID to resume logging into existing run
   recon_every_epochs: 10
   log_every_steps: 50

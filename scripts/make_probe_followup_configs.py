@@ -324,8 +324,8 @@ def main() -> None:
     # ── Sweep B ────────────────────────────────────────────────────────
     cfg_b = derived_config({
         "wandb": {
-            "name": "tmi_sweep_b_blocks_only",
-            "tags": ["tmi", "probe", "sweep_b", "blocks_only", "split_honest"],
+            "name": "sweep_b_blocks_only",
+            "tags": ["probe", "sweep_b", "blocks_only", "split_honest"],
         },
     })
     cfg_b["encoders"] = (
@@ -360,8 +360,8 @@ def main() -> None:
     # ── Sweep C ────────────────────────────────────────────────────────
     cfg_c = derived_config({
         "wandb": {
-            "name": "tmi_sweep_c_ablation",
-            "tags": ["tmi", "probe", "sweep_c", "ablation", "split_honest"],
+            "name": "sweep_c_ablation",
+            "tags": ["probe", "sweep_c", "ablation", "split_honest"],
         },
     })
     control = matched_control(winner)

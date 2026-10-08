@@ -180,7 +180,7 @@ arm name; this table maps each arm to its encoder file.
 | `videomae_base_ssv2_full` | VideoMAE-Base, Something-Something V2, converted | `ae97a59abe7049c47e2b99c67dbca9a8a014ae4f6d8390f92312549b0d7bdef6` |
 
 The pretrained arms are written to
-`outputs/pretrain/tmi/<arm>/checkpoints/final_encoder_only.pt`, the baseline
+`outputs/pretrain/<arm>/checkpoints/final_encoder_only.pt`, the baseline
 arms to `outputs/baseline_encoders/<arm>/final_encoder_only.pt`
 (`scripts/export_baseline_encoders.py`). Only the `uniform_90` encoder is part of
 the weights package. See [ablations.md](ablations.md) and

@@ -104,10 +104,10 @@ wandb:
   # ECHOVERSE_DISABLE_WANDB=1 disables tracking.
   enable: true
   project: "echoverse-probe-grid"
-  group: "tmi-probe-cascade"
+  group: "probe-cascade"
   job_type: "probe"
-  name: "tmi_sweep_a_selection"
-  tags: ["tmi", "probe", "sweep_a", "selection", "split_honest"]
+  name: "sweep_a_selection"
+  tags: ["probe", "sweep_a", "selection", "split_honest"]
 
 runner:
   seeds: [0, 1, 2, 3, 4]
@@ -123,24 +123,24 @@ encoders:
 
   # ── Flow-guided masking ──
   - id: "echoverse_flow_50"
-    checkpoint: "outputs/pretrain/tmi/flow_50/checkpoints/final_encoder_only.pt"
+    checkpoint: "outputs/pretrain/flow_50/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
   - id: "echoverse_flow_75"
-    checkpoint: "outputs/pretrain/tmi/flow_75/checkpoints/final_encoder_only.pt"
+    checkpoint: "outputs/pretrain/flow_75/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
   - id: "echoverse_flow_90"
-    checkpoint: "outputs/pretrain/tmi/flow_90/checkpoints/final_encoder_only.pt"
+    checkpoint: "outputs/pretrain/flow_90/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
 
   # ── Uniform random masking ──
   - id: "echoverse_uniform_50"
-    checkpoint: "outputs/pretrain/tmi/uniform_50/checkpoints/final_encoder_only.pt"
+    checkpoint: "outputs/pretrain/uniform_50/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
   - id: "echoverse_uniform_75"
-    checkpoint: "outputs/pretrain/tmi/uniform_75/checkpoints/final_encoder_only.pt"
+    checkpoint: "outputs/pretrain/uniform_75/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
   - id: "echoverse_uniform_90"
-    checkpoint: "outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt"
+    checkpoint: "outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
 
   # ── External models: blocks + adapted tubelet + CLS ──

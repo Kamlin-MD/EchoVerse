@@ -35,7 +35,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sweep_inference_alpha import load_cohort, predict  # noqa: E402
 
-REFERENCE_RUN = REPO / "outputs/finetune_prediction_test/uniform_90/phase1/checkpoints/v5t1w2vk"
+REFERENCE_PHASE1 = REPO / "outputs/finetune/uniform_90/phase1/checkpoints"
 
 
 def arm_metrics(windows_dir, alpha):
@@ -70,6 +70,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=REPO / "outputs/alpha_training_sweep")
     ap.add_argument("--out", type=Path, default=REPO / "outputs/paper/alpha_training_sweep")
+    ap.add_argument("--reference_run", type=Path, default=None,
+                    help="Phase-1 run directory of the reference arm (default: the latest "
+                         "run under outputs/finetune/uniform_90/phase1/checkpoints)")
     args = ap.parse_args()
 
     rows, missing = [], []
@@ -117,8 +120,9 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     per_arm.to_csv(args.out / "per_arm.csv", index=False)
     agg.to_csv(args.out / "by_alpha.csv", index=False)
-    ref_prov = json.loads((REFERENCE_RUN / "run_provenance.json").read_text())
-    check = {"reference_run": "v5t1w2vk", "reference_val_crps_norm": ref_prov["best_val_crps_norm"],
+    reference_run = args.reference_run or sorted(p for p in REFERENCE_PHASE1.iterdir() if p.is_dir())[-1]
+    ref_prov = json.loads((reference_run / "run_provenance.json").read_text())
+    check = {"reference_run": reference_run.name, "reference_val_crps_norm": ref_prov["best_val_crps_norm"],
              "reference_best_epoch": ref_prov["best_epoch"], "reference_torch": ref_prov["environment"]["torch"]}
     r = per_arm[(per_arm.alpha == 12.0) & (per_arm.seed == 42) & (per_arm.split == "val")]
     if len(r):

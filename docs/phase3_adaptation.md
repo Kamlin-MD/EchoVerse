@@ -60,7 +60,7 @@ bash scripts/run_eval_pair.sh --list        # cohorts, windows, arms
 bash scripts/run_eval_pair.sh uniform_90
 ```
 
-Output goes to `outputs/eval_prediction_test/<arm>/<cohort>_<window>/`, for
+Output goes to `outputs/eval/<arm>/<cohort>_<window>/`, for
 example `mimic_bp_entropy/`, written by `scripts/eval_curve_mil.py`
 (`predictions.csv`, `metrics.json`, `run_provenance.json`). In
 `predictions.csv` the key columns are `stem`, `edv_true_ml`, `esv_true_ml` and
@@ -164,7 +164,7 @@ bash scripts/run_mimic_adapt_nested.sh uniform_90
 | `ECHOVERSE_ADAPT_TARGET` | `bp` or `a4c`; selects the config and `manifests/mimic_<target>_nested/` | `bp` |
 | `ECHOVERSE_ADAPT_SEED` | `run.seed`; any value other than 42 is a replicate with its own output root | `42` |
 | `ECHOVERSE_ADAPT_OUT` | output root | `outputs/mimic_adapt_nested[_a4c][_seed<N>]` |
-| `ECHOVERSE_FT_OUT` | root holding the EchoNet Phase 2 starting checkpoints | `outputs/finetune_prediction_test` |
+| `ECHOVERSE_FT_OUT` | root holding the EchoNet Phase 2 starting checkpoints | `outputs/finetune` |
 | `ECHOVERSE_PYTHON` | interpreter | `python3` on `PATH` |
 | `ECHOVERSE_DRY_RUN` | `1` prints the commands without running them | `0` |
 

@@ -31,7 +31,7 @@ set -u -o pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="${ECHOVERSE_PYTHON:-$(command -v python3)}"
-FT="${ECHOVERSE_FT_OUT:-$REPO/outputs/finetune_prediction_test}"
+FT="${ECHOVERSE_FT_OUT:-$REPO/outputs/finetune}"
 TARGET="${ECHOVERSE_ADAPT_TARGET:-bp}"
 SEED="${ECHOVERSE_ADAPT_SEED:-42}"
 case "$TARGET" in bp|a4c) ;; *) echo "ECHOVERSE_ADAPT_TARGET must be bp or a4c"; exit 2;; esac
@@ -173,7 +173,7 @@ for arm in "${ARMS[@]}"; do
            --set "run.pretrained_encoder_ckpt=${p2#$REPO/}"
            --set "data.manifest=$manifest"
            ${SEED_SET[@]+"${SEED_SET[@]}"}
-           --set "wandb.group=tmi-mimic-adapt-nested"
+           --set "wandb.group=mimic-adapt-nested"
            --set "wandb.name=${arm}_${TARGET}_nested${SEED_SET[@]+_seed$SEED}_fold${fold}"
            --wandb_tag "$arm" --wandb_tag "mimic_adapt_nested")
       echo "[$(date -Is)] START $arm/fold$fold train  -> $log"

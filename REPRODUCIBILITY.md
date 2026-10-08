@@ -185,7 +185,7 @@ design is described in [docs/phase3_adaptation.md](docs/phase3_adaptation.md).
 ### Running the evaluations
 
 The runners look for the reported Phase 2 checkpoint at
-`outputs/finetune_prediction_test/uniform_90/phase2/checkpoints/<run>/`
+`outputs/finetune/uniform_90/phase2/checkpoints/<run>/`
 (`best_finetune.pt` and `norms.pt`). Copy the supplied `phase2/` files there,
 or point `ECHOVERSE_FT_OUT` at another root with the same layout. Every runner
 accepts `--list` and honours `ECHOVERSE_DRY_RUN=1`, and skips completed stages
@@ -200,7 +200,7 @@ on a re-run.
 Summaries:
 
 ```bash
-python scripts/summarise_eval_pair.py --root outputs/eval_prediction_test
+python scripts/summarise_eval_pair.py --root outputs/eval
 python scripts/summarise_nested_adaptation.py \
     --root outputs/mimic_adapt_nested \
     --out_json outputs/mimic_adapt_nested/summary.json
@@ -240,7 +240,7 @@ python scripts/train_finetune_curve_mil.py --config configs/release/phase2_selec
 | Phase 1, 20 epochs | `configs/release/phase1_selected.yaml` | about 38 min |
 | Phase 2, 5 epochs | `configs/release/phase2_selected.yaml` | about 17 min |
 
-Pretraining writes `outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt`,
+Pretraining writes `outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt`,
 which `phase1_selected.yaml` reads. Fine-tuning run directories are named after
 the W&B run identifier, or a timestamp when tracking is off. Phase 1 can also be
 started from the supplied encoder, and Phase 2 from the supplied Phase 1

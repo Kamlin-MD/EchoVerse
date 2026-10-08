@@ -35,6 +35,8 @@
 # Environment
 #   ECHOVERSE_PYTHON=...   interpreter (default: .venv/bin/python, else python3)
 #   ECHOVERSE_OUT=...      output root (default: outputs/paper/window_policies_external)
+#   ECHOVERSE_ZS_DIR=...   Phase-2 checkpoint directory (default: the latest run
+#                          under outputs/finetune/uniform_90/phase2/checkpoints)
 #   ECHOVERSE_DRY_RUN=1    print the commands without running them
 set -u -o pipefail
 
@@ -48,8 +50,10 @@ fi
 OUT="${ECHOVERSE_OUT:-outputs/paper/window_policies_external}"
 DRY="${ECHOVERSE_DRY_RUN:-0}"
 
-PUB_CKPT="outputs/finetune_prediction_test/uniform_90/phase2/checkpoints/olm10c4l/best_finetune.pt"
-PUB_NORMS="outputs/finetune_prediction_test/uniform_90/phase2/checkpoints/olm10c4l/norms.pt"
+ZS_DIR="${ECHOVERSE_ZS_DIR:-$(find outputs/finetune/uniform_90/phase2/checkpoints \
+  -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1)}"
+PUB_CKPT="$ZS_DIR/best_finetune.pt"
+PUB_NORMS="$ZS_DIR/norms.pt"
 NPZ="data/MIMIC-IV-ECHO-Ext-LVVolumes-A4C-ROI/npz"
 NESTED="outputs/mimic_adapt_nested/uniform_90"
 

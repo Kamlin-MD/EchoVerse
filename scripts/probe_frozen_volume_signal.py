@@ -266,7 +266,7 @@ def run_arm(cache_dir: Path, arm: str, labels: pd.DataFrame, how: str,
 
 # Fine-tuned EchoNet TEST (EDV r, EDV s.d. in mL), held here as the comparison
 # column and keyed by embedding-cache arm name. uniform_90 is the reported run
-# (outputs/eval_prediction_test/uniform_90); the controls come from
+# (outputs/eval/uniform_90); the controls come from
 # outputs/eval_pretraining_ablation.
 FINETUNED_TEST = {
     "echoverse_uniform_90": (0.877, 37.19),

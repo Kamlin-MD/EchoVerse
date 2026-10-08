@@ -284,7 +284,7 @@ def test_runner_refuses_to_overwrite_the_published_run():
     """The published uniform_90 output must be read-only to this runner."""
     body = (REPO_ROOT / "scripts/run_pretraining_ablation.sh").read_text()
     assert "refusing to write into the published" in body
-    assert 'PUBLISHED_FT="$REPO/outputs/finetune_prediction_test' in body
+    assert 'PUBLISHED_FT="$REPO/outputs/finetune' in body
 
 
 def test_runner_preflights_the_torch_build():

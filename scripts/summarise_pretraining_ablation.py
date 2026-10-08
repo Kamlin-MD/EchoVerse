@@ -88,8 +88,8 @@ PUBLISHED_ARM = "uniform_90_published"
 # Under --reference published the re-run is renamed to this, and the published
 # run takes REFERENCE_ARM's place.
 RERUN_ARM = "uniform_90_rerun"
-REFERENCE_FINETUNE = "outputs/finetune_prediction_test"
-REFERENCE_EVAL = "outputs/eval_prediction_test"
+REFERENCE_FINETUNE = "outputs/finetune"
+REFERENCE_EVAL = "outputs/eval"
 
 # Ordered so the table reads floor -> general video -> echo-specific.
 ARM_ORDER = [

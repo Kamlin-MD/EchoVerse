@@ -20,9 +20,9 @@
 # held-out predictions are produced fold by fold by run_mimic_adapt_nested.sh.
 #
 # Inputs (see REPRODUCIBILITY.md for how each is produced)
-#   outputs/finetune_prediction_test/uniform_90/phase2/checkpoints/<run>/
+#   outputs/finetune/uniform_90/phase2/checkpoints/<run>/
 #                                         reported Phase-2 checkpoint + norms.pt
-#   outputs/pretrain/tmi/<arm>/checkpoints/final_encoder_only.pt
+#   outputs/pretrain/<arm>/checkpoints/final_encoder_only.pt
 #   outputs/baseline_encoders/<arm>/final_encoder_only.pt
 #   data/echonet_dynamic/{FileList.csv,VolumeTracings.csv,echonet_ed_es_with_filelist.csv}
 #   data/echonet_dynamic_npz
@@ -32,7 +32,8 @@
 # Environment
 #   ECHOVERSE_PYTHON=...      interpreter (default: python3 on PATH)
 #   ECHOVERSE_PAPER_OUT=...   output root (default: outputs/paper)
-#   ECHOVERSE_ZS_DIR=...      Phase-2 checkpoint directory (default below)
+#   ECHOVERSE_ZS_DIR=...      Phase-2 checkpoint directory (default: the latest run
+#                             under outputs/finetune/uniform_90/phase2/checkpoints)
 #   ECHOVERSE_DRY_RUN=1       print the commands without running them
 set -u -o pipefail
 
@@ -45,7 +46,8 @@ DRY="${ECHOVERSE_DRY_RUN:-0}"
 export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
 
 # ---- the reported model ---------------------------------------------------
-ZS_DIR="${ECHOVERSE_ZS_DIR:-$REPO/outputs/finetune_prediction_test/uniform_90/phase2/checkpoints/olm10c4l}"
+ZS_DIR="${ECHOVERSE_ZS_DIR:-$(find "$REPO/outputs/finetune/uniform_90/phase2/checkpoints" \
+  -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1)}"
 
 # ---- data -----------------------------------------------------------------
 ECHONET_NPZ="$REPO/data/echonet_dynamic_npz"
@@ -267,7 +269,7 @@ if wanted gsa_pretrain; then
     [videomae_ssv2]="$REPO/outputs/baseline_encoders/videomae_base_ssv2_full/final_encoder_only.pt"
   )
   for arm in uniform_50 uniform_75 uniform_90 uniform_95 flow_50 flow_75 flow_90; do
-    ENC[$arm]="$REPO/outputs/pretrain/tmi/$arm/checkpoints/final_encoder_only.pt"
+    ENC[$arm]="$REPO/outputs/pretrain/$arm/checkpoints/final_encoder_only.pt"
   done
   for arm in uniform_90 random_init videomae_k400 videomae_ssv2 \
              uniform_50 uniform_75 uniform_95 flow_50 flow_75 flow_90; do

@@ -20,7 +20,7 @@
 #   python scripts/train_finetune_curve_mil.py --config configs/release/phase1_selected.yaml
 
 run: {name: phase1_selected, seed: 42, device: cuda, out_dir: outputs/release/phase1,
-  pretrained_encoder_ckpt: outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt}
+  pretrained_encoder_ckpt: outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt}
 data: {npz_dir: data/echonet_dynamic_npz, manifest: manifests/echonet_labelled.csv,
   fold: null, max_train_files: null, max_val_files: null, num_workers: 6, pin_memory: true}
 model:

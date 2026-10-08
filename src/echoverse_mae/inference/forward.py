@@ -38,8 +38,7 @@ def forward_windows(model, clips: Sequence[np.ndarray], device: torch.device,
 
     Clips may come from different studies as long as they share a shape, which
     lets a per-study window and its shifted copies go through together. Autocast
-    is used on CUDA, matching the evaluation path; the float16 precision this
-    implies is discussed in REPRODUCIBILITY.md.
+    is used on CUDA, matching the evaluation path.
     """
     results: List[Dict[str, np.ndarray]] = []
     for start in range(0, len(clips), batch_size):

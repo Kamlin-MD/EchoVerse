@@ -23,16 +23,16 @@
 #
 # Environment
 #   ECHOVERSE_PYTHON=...        interpreter (default: python3 on PATH)
-#   ECHOVERSE_FT_OUT=...        output root (default: outputs/finetune_prediction_test)
-#   ECHOVERSE_WANDB_GROUP=...   W&B group (default: tmi-prediction-test)
+#   ECHOVERSE_FT_OUT=...        output root (default: outputs/finetune)
+#   ECHOVERSE_WANDB_GROUP=...   W&B group (default: masking-finetune)
 #   ECHOVERSE_DRY_RUN=1         print the commands without running them
 set -u -o pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="${ECHOVERSE_PYTHON:-$(command -v python3)}"
-OUT="${ECHOVERSE_FT_OUT:-$REPO/outputs/finetune_prediction_test}"
+OUT="${ECHOVERSE_FT_OUT:-$REPO/outputs/finetune}"
 LOGDIR="$REPO/logs/finetune"
-GROUP="${ECHOVERSE_WANDB_GROUP:-tmi-prediction-test}"
+GROUP="${ECHOVERSE_WANDB_GROUP:-masking-finetune}"
 DRY="${ECHOVERSE_DRY_RUN:-0}"
 
 export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
@@ -82,7 +82,7 @@ mkdir -p "$LOGDIR"
 echo "== preflight =="
 fail=0
 for arm in "${ARMS[@]}"; do
-  ckpt="$REPO/outputs/pretrain/tmi/$arm/checkpoints/final_encoder_only.pt"
+  ckpt="$REPO/outputs/pretrain/$arm/checkpoints/final_encoder_only.pt"
   [ -f "$ckpt" ] || { echo "MISSING encoder checkpoint: $ckpt"; fail=1; }
 done
 [ -f "$REPO/manifests/echonet_labelled.csv" ] || {
@@ -137,11 +137,11 @@ run_stage() {
     --set "wandb.group=$GROUP"
     --set "wandb.name=${arm}_${phase}"
     --wandb_tag "$arm"
-    --wandb_tag "prediction_test"
+    --wandb_tag "masking_finetune"
   )
 
   if [ "$phase" = "phase1" ]; then
-    cmd+=(--set "run.pretrained_encoder_ckpt=outputs/pretrain/tmi/$arm/checkpoints/final_encoder_only.pt")
+    cmd+=(--set "run.pretrained_encoder_ckpt=outputs/pretrain/$arm/checkpoints/final_encoder_only.pt")
   else
     local p1_ckpt
     p1_ckpt="$(resolve_phase1_ckpt "$OUT/$arm/phase1")/best_finetune.pt"

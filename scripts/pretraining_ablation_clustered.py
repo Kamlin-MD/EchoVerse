@@ -11,7 +11,7 @@ every other MIMIC interval in the manuscript is. It uses 10,000 resamples, seed
 EF is in percentage points.
 
 ``--reference`` selects the uniform_90 run, as in the summariser. ``published``
-(``outputs/eval_prediction_test/uniform_90``) is what the manuscript reports.
+(``outputs/eval/uniform_90``) is what the manuscript reports.
 ``rerun`` (``outputs/eval_pretraining_ablation/uniform_90``) reproduces the
 table originally built against the re-trained reference.
 
@@ -33,7 +33,7 @@ from audit_reference_convention import cluster_resamples  # noqa: E402
 from summarise_pretraining_ablation import per_study_scores  # noqa: E402
 
 ABLATION = REPO / "outputs/eval_pretraining_ablation"
-REFERENCE_ROOT = {"published": REPO / "outputs/eval_prediction_test/uniform_90",
+REFERENCE_ROOT = {"published": REPO / "outputs/eval/uniform_90",
                   "rerun": ABLATION / "uniform_90"}
 CONTROLS = ("random_init", "videomae_base_k400_full", "videomae_base_ssv2_full")
 COHORTS = {"mimic_a4c": REPO / "manifests/mimic_a4c_folds.csv",

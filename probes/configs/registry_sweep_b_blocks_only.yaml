@@ -19,9 +19,8 @@
 
 extends: registry.yaml
 wandb:
-  name: tmi_sweep_b_blocks_only
+  name: sweep_b_blocks_only
   tags:
-  - tmi
   - probe
   - sweep_b
   - blocks_only
@@ -30,7 +29,7 @@ encoders:
 - id: echoverse_random
   checkpoint: null
 - id: echoverse_uniform_90_blocks_only
-  checkpoint: outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt
+  checkpoint: outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt
   transfer_mode: blocks_only
 - id: videomae_base_ssv2_blocks_only
   checkpoint: checkpoints/converted/videomae_base_ssv2_blocks_only.pt

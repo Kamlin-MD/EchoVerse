@@ -72,9 +72,9 @@ FT="${ECHOVERSE_RA_FT:-$REPO/outputs/finetune_readout_ablation}"
 EVAL_OUT="${ECHOVERSE_RA_EVAL:-$REPO/outputs/eval_readout_ablation}"
 EVAL_ENTROPY="${ECHOVERSE_RA_EVAL_ENTROPY:-$REPO/outputs/eval_readout_ablation_entropy}"
 SWEEPDIR="${ECHOVERSE_RA_SWEEPS:-$REPO/outputs/readout_ablation/sweeps}"
-ENCODER="${ECHOVERSE_RA_ENCODER:-$REPO/outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt}"
+ENCODER="${ECHOVERSE_RA_ENCODER:-$REPO/outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt}"
 LOGDIR="$REPO/logs/readout_ablation"
-GROUP="${ECHOVERSE_WANDB_GROUP:-tmi-readout-ablation}"
+GROUP="${ECHOVERSE_WANDB_GROUP:-readout-ablation}"
 PROJECT="${ECHOVERSE_WANDB_PROJECT:-echoverse-finetuning}"
 P1_TRIALS="${ECHOVERSE_RA_P1_TRIALS:-8}"
 P1_EPOCHS="${ECHOVERSE_RA_P1_EPOCHS:-12}"
@@ -158,8 +158,8 @@ has_stage() {
   case " ${STAGES[*]} " in *" $1 "*) return 0 ;; *) return 1 ;; esac
 }
 
-# Measured run times: Phase 1 takes 38 min for 20 frozen-encoder epochs and
-# Phase 2 takes 17 min for 5 LLRD epochs (logs/finetune_pair.out). The
+# Measured run times on one RTX 5090: Phase 1 takes 38 min for 20
+# frozen-encoder epochs and Phase 2 takes 17 min for 5 LLRD epochs. The
 # estimates below are scaled from these two values.
 P1_MIN_PER_EPOCH=190     # hundredths of a minute, to stay in integer arithmetic
 P2_MIN_PER_EPOCH=340

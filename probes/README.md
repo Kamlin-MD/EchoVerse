@@ -61,7 +61,7 @@ export PYTHONPATH=probes:src
   provenance sidecar. TEST studies are excluded. For the relaxed-window
   configuration, add `--window_match nearest --prefix probe_candidates_relaxed`.
 - Encoder checkpoints: the EchoVerse pretraining exports
-  (`outputs/pretrain/tmi/<arm>/checkpoints/final_encoder_only.pt`) and the
+  (`outputs/pretrain/<arm>/checkpoints/final_encoder_only.pt`) and the
   converted external encoders (`checkpoints/converted/`), built with
 
   ```bash

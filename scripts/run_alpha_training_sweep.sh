@@ -55,7 +55,7 @@ DRY="${ECHOVERSE_DRY_RUN:-0}"
 TRIAL="${ECHOVERSE_AS_TRIAL:-0}"
 read -r -a ALPHAS <<< "${ECHOVERSE_AS_ALPHAS:-12 4 32 8 24 16}"
 read -r -a SEEDS <<< "${ECHOVERSE_AS_SEEDS:-42 43 44}"
-ENCODER="outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt"
+ENCODER="outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt"
 MANIFEST="manifests/echonet_labelled.csv"
 NPZ="data/echonet_dynamic_npz"
 CONFIG="configs/finetune_curve_mil_phase1.yaml"
@@ -104,8 +104,6 @@ fi
 free_gb=$(df -BG --output=avail "$REPO" | tail -1 | tr -dc '0-9')
 need_gb=$(( ${#ALPHAS[@]} * ${#SEEDS[@]} + 5 ))
 [ "$free_gb" -ge "$need_gb" ] || { echo "only ${free_gb} GB free, need ~${need_gb} GB"; fail=1; }
-busy=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -1)
-[ -n "$busy" ] && [ "$busy" -gt 50 ] && echo "WARNING: GPU is ${busy}% busy; runtimes will be longer"
 [ "$fail" -eq 0 ] && echo "ok" || { echo; echo "preflight failed"; exit 1; }
 
 echo

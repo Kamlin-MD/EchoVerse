@@ -39,8 +39,8 @@ Usage
         --arm independent_attn --phase 1 \\
         --out_dir outputs/readout_ablation/sweeps \\
         --run_out_dir outputs/finetune_readout_ablation/independent_attn/phase1 \\
-        --epochs 10 --wandb_group tmi-readout-ablation \\
-        --set run.pretrained_encoder_ckpt=outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt
+        --epochs 10 --wandb_group readout-ablation \\
+        --set run.pretrained_encoder_ckpt=outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt
 
 Prints the path of the file it wrote, so a shell can pass it straight to
 ``wandb sweep``.
@@ -163,7 +163,7 @@ def main() -> None:
     ap.add_argument("--out_dir", required=True, type=Path)
     ap.add_argument("--run_out_dir", required=True, type=str,
                     help="Repo-relative output root for the trials of this arm and phase.")
-    ap.add_argument("--wandb_group", default="tmi-readout-ablation")
+    ap.add_argument("--wandb_group", default="readout-ablation")
     ap.add_argument("--project", default="echoverse-finetuning")
     ap.add_argument("--epochs", type=int, default=None,
                     help="Fixed epoch budget for every trial. Removes train.epochs "

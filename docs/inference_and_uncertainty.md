@@ -92,12 +92,12 @@ executes:
 
 ```bash
 python scripts/eval_curve_mil.py \
-  --ckpt     outputs/finetune_prediction_test/uniform_90/phase2/checkpoints/<run>/best_finetune.pt \
-  --norms    outputs/finetune_prediction_test/uniform_90/phase2/checkpoints/<run>/norms.pt \
+  --ckpt     outputs/finetune/uniform_90/phase2/checkpoints/<run>/best_finetune.pt \
+  --norms    outputs/finetune/uniform_90/phase2/checkpoints/<run>/norms.pt \
   --npz_dir  data/echonet_dynamic_npz \
   --manifest manifests/echonet_labelled.csv \
   --split    TEST \
-  --out_dir  outputs/eval_prediction_test/uniform_90/echonet_test_entropy \
+  --out_dir  outputs/eval/uniform_90/echonet_test_entropy \
   --batch_size 16 --num_workers 6 \
   --window entropy --entropy_position_stride 16 --entropy_top_k 3
 ```

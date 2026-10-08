@@ -57,5 +57,5 @@ suite_a:
   n_corruptions: 3
 
 wandb:
-  name: "tmi_sweep_a_relaxed"
-  tags: ["tmi", "probe", "sweep_a_relaxed", "sensitivity", "split_honest"]
+  name: "sweep_a_relaxed"
+  tags: ["probe", "sweep_a_relaxed", "sensitivity", "split_honest"]
