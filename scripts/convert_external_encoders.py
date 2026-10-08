@@ -2,58 +2,50 @@
 """Convert third-party video/image transformers into EchoVerse encoder checkpoints.
 
 The probe suite compares echo-specific pretraining against generic video and
-image pretraining. To make that comparison mean anything, the external weights
-have to be read out through *the same* architecture, so this script rewrites
-each published checkpoint into EchoVerse's own encoder state-dict layout and
-emits the two transfer tiers the suite consumes:
+image pretraining. For the comparison to be valid, the external weights must be
+read out through *the same* architecture, so this script rewrites each published
+checkpoint into EchoVerse's own encoder state-dict layout and emits the two
+transfer tiers the suite consumes:
 
 ``{name}_blocks_only.pt``  (Sweep B, Tier 1)
     Transformer blocks only. The tubelet embedding and CLS token stay randomly
-    initialised, so every encoder — external or EchoVerse — is read out through
+    initialised, so every encoder (external or EchoVerse) is read out through
     an identical tokenisation. This discards the tokeniser the external model
-    learned, which is a handicap, but it removes the lossy embedding adaptation
+    learned, which disadvantages it, but avoids the lossy embedding adaptation
     below.
 
 ``{name}_full.pt``  (Sweep A, Tier 2)
     Blocks plus an adapted tubelet embedding and, where the source has one, its
-    CLS token. Closer to how the model would actually be used, at the cost of an
-    adaptation that is genuinely lossy. The two sweeps handicap the external
-    models in opposite directions; a conclusion that survives both is the one to
-    report.
+    CLS token. Closer to how the model would be used in practice, at the cost
+    of a lossy adaptation. The two sweeps disadvantage the external models in
+    opposite directions; conclusions are drawn only where both sweeps agree.
 
-Both tiers are written from the same raw source in one pass, so they cannot
-drift apart.
+Both tiers are written from the same raw source in one pass, so they remain
+consistent.
 
-Why this script exists
-----------------------
-The converted checkpoints used to be produced by two separate scripts, only one
-of which survived, and the blocks-only conversion had no script at all. That
-made Sweep B's basis unverifiable, and it hid a defect: see below.
-
-The attention-bias defect this script fixes
--------------------------------------------
+Attention-bias conversion
+-------------------------
 EchoVerse blocks hold attention parameters in ``nn.MultiheadAttention``, which
 packs the query/key/value bias into one ``in_proj_bias`` of shape (3D,). HF ViT
-and ViViT store ``query.bias``/``key.bias``/``value.bias`` and concatenate
-cleanly. HF VideoMAE does not: following BEiT it keeps a learnable ``q_bias``
-and ``v_bias`` and a *fixed zero* key bias, so a converter that looks for
-``{query,key,value}.bias`` finds nothing and silently emits no bias at all.
+and ViViT store ``query.bias``/``key.bias``/``value.bias``, which concatenate
+directly. HF VideoMAE follows BEiT: it keeps a learnable ``q_bias`` and
+``v_bias`` and a *fixed zero* key bias, so a converter that looks only for
+``{query,key,value}.bias`` finds no bias.
 
-``nn.MultiheadAttention`` zero-initialises ``in_proj_bias``, so both VideoMAE
-arms previously ran with q/v bias identically zero in all 12 layers while ViT
-and ViViT received theirs — 132 of 144 block keys against 144 of 144. The
-dropped biases are not small: ``norm(q_bias)`` is 11-18 per layer, against
-2.7-6.7 for ViT's query bias and value-projection row norms near 1.3. That
-handicapped the closest comparator EchoVerse has (a video MAE trained with the
-same objective family), in both sweeps.
+Because ``nn.MultiheadAttention`` zero-initialises ``in_proj_bias``, such an
+omission leaves the q/v bias at zero in all 12 layers (132 of 144 block keys
+instead of 144). These biases are not negligible: ``norm(q_bias)`` is 11-18 per
+layer, against 2.7-6.7 for ViT's query bias and value-projection row norms near
+1.3. VideoMAE is the closest comparator to EchoVerse (a video MAE trained with
+the same objective family), so the omission would disadvantage it in both
+sweeps.
 
-The correct reconstruction is the one VideoMAE itself performs at runtime::
+The bias is reconstructed as VideoMAE itself does at runtime::
 
     in_proj_bias = cat([q_bias, zeros_like(q_bias), v_bias])
 
-``verify_block_coverage`` now asserts that every family delivers *all* expected
-block keys, so an omission of this shape fails the conversion instead of
-quietly producing an unfair sweep.
+``verify_block_coverage`` asserts that every family delivers *all* expected
+block keys, so a missing parameter fails the conversion.
 
 What is deliberately not transferred
 ------------------------------------
@@ -145,9 +137,9 @@ PATCH_BIAS_KEY = "embeddings.patch_embeddings.projection.bias"
 def expected_block_keys(depth: int = TARGET_DEPTH) -> Tuple[str, ...]:
     """Every transformer-block key an EchoVerse encoder of *depth* layers holds.
 
-    Named explicitly rather than read off a constructed model, so the contract
-    is visible in the diff when it changes and a conversion cannot be declared
-    complete against a model that itself lost a parameter.
+    Listed explicitly rather than read from a constructed model, so changes to
+    the contract are visible in the diff and a conversion cannot be checked
+    against a model that is itself missing a parameter.
     """
     per_layer = (
         "norm1.weight", "norm1.bias",
@@ -185,9 +177,9 @@ def target_state_dict_shapes() -> Dict[str, torch.Size]:
 def verify_block_coverage(state_dict: Dict[str, torch.Tensor], name: str) -> None:
     """Fail unless *state_dict* carries every expected block key, correctly shaped.
 
-    This is the guard that the previous converter lacked. A family whose
-    attention bias is stored unusually silently contributed 132 of 144 keys and
-    ran with a zero bias; the sweep still completed and still printed a ranking.
+    Without this check, a family whose attention bias is stored in a different
+    layout would contribute 132 of 144 keys and run with a zero bias, and the
+    sweep would still complete and produce a ranking.
     """
     expected = expected_block_keys()
     shapes = target_state_dict_shapes()
@@ -238,9 +230,9 @@ def convert_attention_bias(
     """Rebuild ``in_proj_bias`` (3D,) for one layer from the source's layout.
 
     ``split`` concatenates the three published biases. ``beit`` reconstructs the
-    key bias as zeros, which is exactly what the source model does at runtime —
-    the zero is structural, not missing data, so materialising it here is
-    faithful rather than a substitution.
+    key bias as zeros, as the source model does at runtime. The zero key bias
+    is part of the architecture, not missing data, so writing it explicitly
+    reproduces the source model exactly.
     """
     attn = f"{prefix}attention.attention."
 
@@ -310,13 +302,13 @@ def adapt_patch_embed(
 ) -> Tuple[torch.Tensor, Optional[torch.Tensor], Dict[str, str]]:
     """Adapt a published patch/tubelet projection to EchoVerse's tokeniser.
 
-    Three reshapes, each lossy, which is why Sweep B exists as the counterweight:
+    Three reshapes, each lossy (Sweep B avoids them):
 
     1. Channel   3-channel RGB -> 1-channel grayscale, by mean over inputs. The
        mean (not sum) keeps the response scale of a grayscale input comparable
        to the RGB input the filter was trained on.
     2. Temporal  a 2D image kernel becomes t=2 by replication, halved so the
-       convolution's magnitude survives being summed over two frames. Sources
+       convolution's magnitude is preserved when summed over two frames. Sources
        already 3D at t=2 pass through; any other depth is interpolated.
     3. Spatial   16x16 -> 8x8 by bilinear interpolation per filter.
     """

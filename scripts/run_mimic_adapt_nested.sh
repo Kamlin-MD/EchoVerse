@@ -36,7 +36,7 @@ TARGET="${ECHOVERSE_ADAPT_TARGET:-bp}"
 SEED="${ECHOVERSE_ADAPT_SEED:-42}"
 case "$TARGET" in bp|a4c) ;; *) echo "ECHOVERSE_ADAPT_TARGET must be bp or a4c"; exit 2;; esac
 # The reported BP run keeps its original names; every other target/seed pair
-# gets a suffix so nothing can land on top of it.
+# gets a suffix so that it cannot overwrite the reported run.
 TAG=""; [ "$TARGET" != "bp" ] && TAG="_$TARGET"; [ "$SEED" != "42" ] && TAG="${TAG}_seed$SEED"
 OUT="${ECHOVERSE_ADAPT_OUT:-$REPO/outputs/mimic_adapt_nested$TAG}"
 LOGDIR="$REPO/logs/mimic_adapt_nested$TAG"
@@ -92,11 +92,11 @@ for arm in "${ARMS[@]}"; do
 done
 [ -f "$REPO/$CONFIG" ] || { echo "MISSING $CONFIG"; fail=1; }
 
-# The entire point of this runner is a TEST partition that informed neither
-# gradients nor selection, so that is verified here rather than trusted. The
-# evaluator re-derives the same property from the manifest at scoring time and
-# refuses to write metrics if it fails; this preflight only means a bad split
-# costs a second instead of an hour.
+# The TEST partition must have contributed to neither gradients nor checkpoint
+# selection, so this is verified before training. The evaluator re-checks the
+# same property from the manifest at scoring time and does not write metrics if
+# it fails; this preflight detects an invalid split before any training time is
+# spent.
 for fold in "${FOLDS[@]}"; do
   m="$REPO/$NESTED_DIR/outer${fold}.csv"
   s="$REPO/$NESTED_DIR/outer${fold}.nested.json"
@@ -125,7 +125,7 @@ ov = s.get("partitions", {}).get("patient_overlap", {})
 if s.get("split_level") != "group" or not ov or any(v != 0 for v in ov.values()):
     print(f"  outer {s.get('outer_fold')}: NOT patient-disjoint (overlap={ov})")
     sys.exit(1)
-# A relabelled manifest is only a control if its partitions still equal the
+# A relabelled manifest is a valid control only if its partitions equal the
 # template's: same studies, same patients, same split, row for row.
 tpl = s.get("partitions_from")
 if tpl:
@@ -160,11 +160,11 @@ for arm in "${ARMS[@]}"; do
     log="$LOGDIR/${arm}_fold${fold}.log"
     manifest="$NESTED_DIR/outer${fold}.csv"
 
-    # Finished = final weights on disk, or a provenance file that recorded them.
-    # The second matters because slim_finetune_checkpoints.py --drop_final
-    # deletes final_finetune.pt, and without it a slimmed run would be
-    # retrained on top of itself. Provenance is first written at the start of
-    # training, so only the end-of-run entry for final_checkpoint counts.
+    # A fold is finished if its final weights are on disk or its provenance file
+    # records them. The second condition is needed because
+    # slim_finetune_checkpoints.py --drop_final deletes final_finetune.pt, and a
+    # slimmed run would otherwise be retrained. Provenance is first written at
+    # the start of training, so only the end-of-run final_checkpoint entry counts.
     if [ -z "$(find "$out/checkpoints" -name 'final_finetune.pt' 2>/dev/null | head -1)" ] &&
        [ -z "$(grep -l '"final_checkpoint"' "$out"/checkpoints/*/run_provenance.json 2>/dev/null | head -1)" ]; then
       cmd=("$PY" "$REPO/scripts/train_finetune_curve_mil.py"
@@ -190,7 +190,8 @@ for arm in "${ARMS[@]}"; do
       echo "[$(date -Is)] SKIP  $arm/fold$fold train — already finished"
     fi
 
-    # Score the TEST partition, which chose neither the weights nor the epoch.
+    # Score the TEST partition, which was used for neither the weights nor the
+    # epoch selection.
     # eval_curve_mil.py routes a TEST split through assert_untouched_by_selection,
     # so it checks the records against TRAIN and VAL, and against both at
     # patient level, before it writes anything.

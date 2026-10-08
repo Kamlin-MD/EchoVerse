@@ -1,21 +1,20 @@
 """EchoVerse encoder construction hook.
 
-Transfer is verified, not assumed
----------------------------------
-Every arm of the probe suite is the same architecture with different weights, so
-a checkpoint that fails to populate part of it does not error — it silently
-leaves those parameters at their random or zero initialisation and the sweep
-still produces a ranking. That happened: a converter that could not find
-VideoMAE's BEiT-style attention bias emitted 132 of 144 block keys, so both
-VideoMAE arms ran with a zero query/value bias while ViT and ViViT received
-theirs, and nothing in the run said so.
+Transfer verification
+---------------------
+Every arm of the probe suite has the same architecture with different weights.
+A checkpoint that fails to populate part of the model raises no error: the
+missing parameters stay at their random or zero initialisation and the sweep
+still produces a ranking. For example, a converter that does not find
+VideoMAE's BEiT-style attention bias emits 132 of 144 block keys, leaving the
+VideoMAE arms with a zero query/value bias while ViT and ViViT receive theirs.
 
-:func:`assert_transfer_coverage` therefore states, per transfer mode, exactly
-which parameters the checkpoint is required to supply, and raises when one is
-missing. The parameters a mode deliberately leaves random — the tubelet
-embedding and CLS token under ``blocks_only`` — are excluded by name rather than
-by tolerance, so "intended to be random" and "failed to load" cannot be
-confused. The report is returned so the runner can record it.
+:func:`assert_transfer_coverage` therefore lists, per transfer mode, the
+parameters the checkpoint must supply, and raises when one is missing. The
+parameters a mode deliberately leaves random (the tubelet embedding and CLS
+token under ``blocks_only``) are excluded by name, so intended random
+initialisation is distinguished from a failed load. The report is returned so
+the runner can record it.
 """
 from __future__ import annotations
 from typing import Any, Dict, List, Optional
@@ -69,9 +68,9 @@ def assert_transfer_coverage(
             f"{source}: transfer mode {mode!r} requires {len(required)} "
             f"parameters but the checkpoint supplies {len(required) - len(missing)}. "
             f"Missing, e.g.: {missing[:4]}.\n"
-            "Those parameters would stay at their random or zero initialisation, "
-            "which handicaps this arm against the others without any sign of it "
-            "in the results. Regenerate the checkpoint "
+            "Those parameters would stay at their random or zero initialisation "
+            "and disadvantage this arm without any indication in the results. "
+            "Regenerate the checkpoint "
             "(scripts/convert_external_encoders.py for external sources) rather "
             "than proceeding."
         )
@@ -279,8 +278,8 @@ def build_echoverse_encoder(
                     encoder_state = state_dict
                 
                 # A native EchoVerse export must supply the whole encoder: blocks,
-                # tubelet and CLS. The 50%-of-keys heuristic this replaces would
-                # pass a checkpoint that had lost every attention bias.
+                # tubelet and CLS. A looser check, such as requiring half of the
+                # keys, would accept a checkpoint missing every attention bias.
                 report = assert_transfer_coverage(
                     base.encoder, encoder_state, mode, ckpt_path.name)
                 missing, unexpected = base.encoder.load_state_dict(
@@ -291,7 +290,7 @@ def build_echoverse_encoder(
                 print(f"[echoverse_builder] Native transfer: "
                       f"{report['n_required']} parameters verified")
         else:
-            # Warning-and-continue would hand back a randomly initialised
+            # Continuing with a warning would return a randomly initialised
             # encoder under a pretrained arm's name, and the sweep would rank it
             # as though the checkpoint had loaded.
             raise FileNotFoundError(
@@ -311,8 +310,8 @@ def build_echoverse_encoder(
         p.requires_grad_(False)
 
     wrapper = EncoderWrapper(base, cfg)
-    # Carried on the wrapper so the runner can write it into the run manifest:
-    # what a sweep actually loaded is part of the result, not a log line.
+    # Stored on the wrapper so the runner can write it into the run manifest as
+    # part of the result.
     wrapper.transfer_report = report
     return wrapper
 
@@ -332,18 +331,18 @@ def _apply_ablation(base: nn.Module, ablation: Dict[str, Any]) -> None:
             that grid with the temporal slice zeroed.
 
             All of these are test-time interventions, not transfer ablations:
-            every checkpoint is pretrained with the flat code either way, so a
-            drop shows the read-out depends on the code it was trained with, not
-            that pretraining ignored position. The informative comparison is
-            ``"grid"`` against ``"grid_no_time"`` — same parameterisation,
-            differing only in whether temporal position is present — because
-            each against ``"flat"`` also changes the parameterisation.
+            every checkpoint is pretrained with the flat code, so a drop shows
+            that the read-out depends on the code it was trained with, not that
+            pretraining ignored position. The primary comparison is ``"grid"``
+            against ``"grid_no_time"``: the same parameterisation, differing only
+            in whether temporal position is present. Comparing either with
+            ``"flat"`` also changes the parameterisation.
         cls_token: "random"
             Re-randomise the CLS token after loading. The probe reads patch
-            tokens, so this should be inert; it is a control on that claim.
+            tokens, so this is expected to have no effect; it is a control.
 
-    Unknown keys raise, rather than being ignored — a silently misspelled
-    ablation would produce an unablated run wearing an ablation's name.
+    Unknown keys raise rather than being ignored, because a misspelled
+    ablation would otherwise produce an unablated run under an ablation's name.
     """
     if not ablation:
         return

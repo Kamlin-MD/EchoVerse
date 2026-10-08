@@ -1,14 +1,13 @@
 """Suite A's contrasts must measure the properties they are named for.
 
-The suite used to rank encoders on ``csp_auc``, a *level* of representational
-shift. A level cannot distinguish an encoder that integrates temporal context
-from one that is merely unstable, and it carried no phase-versus-arbitrary
-comparison at all, so it could not speak to specificity even in principle.
+An earlier version ranked encoders on ``csp_auc``, a *level* of
+representational shift. A level cannot distinguish an encoder that integrates
+temporal context from one that is merely unstable, and it includes no
+phase-versus-arbitrary comparison, so it cannot measure specificity.
 
 These tests drive the suite with synthetic encoders whose context dependence is
-known by construction, and assert that each contrast separates the cases it is
-supposed to separate. If a future change breaks that, the metric stops meaning
-what docs/probe_suite_design.md says it means.
+known by construction, and check that each contrast separates the cases it is
+designed to separate, as defined in docs/probe_suite_design.md.
 """
 from __future__ import annotations
 
@@ -221,7 +220,7 @@ def test_context_dependent_encoders_register_a_shift():
 
 
 def test_locality_contrast_separates_local_from_uniform_dependence():
-    """The point of normalising by the shuffled-chunk count.
+    """Normalising by the shuffled-chunk count separates local from uniform dependence.
 
     Both encoders read context, so both show a positive *raw* decay. Only the
     local one concentrates its influence near the target, and only the
@@ -268,7 +267,7 @@ def test_levels_and_contrasts_are_both_recorded():
 
 
 def test_legacy_target_selection_yields_no_specificity_contrast():
-    """The old setting must not silently produce a contrast it cannot support."""
+    """The legacy target selection produces no specificity contrast."""
     out = run_suite_a(
         model=LocalNeighbourhood(), batch=_batch(), model_cfg=MODEL_CFG,
         window_sizes=WINDOWS, n_corruptions=2, target_selection="mixed",
@@ -286,7 +285,7 @@ def test_a_single_window_size_is_refused():
 
 
 def test_a_degenerate_largest_radius_is_refused():
-    """The defect in the shipped configuration.
+    """A largest radius that shuffles nothing is refused.
 
     At a radius that preserves the whole clip nothing is shuffled, the shift is
     zero by construction, and the locality contrast reads as perfect for every
@@ -297,7 +296,7 @@ def test_a_degenerate_largest_radius_is_refused():
                     window_sizes=(0, 4), n_corruptions=1)
 
 
-def test_the_shipped_registry_uses_non_degenerate_radii():
+def test_registry_uses_non_degenerate_radii():
     from echoverse_probe_suite.config import load_yaml
     from echoverse_probe_suite.suites.suite_a_context import validate_window_sizes
 

@@ -44,8 +44,8 @@ declare -A FT_ROOT=(
 )
 
 # Cohorts and window policies come from the shared protocol definition, so that
-# this runner and scripts/run_pretraining_ablation.sh cannot evaluate their arms
-# on subtly different things and have the difference read as an encoder effect.
+# this runner and scripts/run_pretraining_ablation.sh evaluate their arms on
+# identical data and a difference between arms reflects the encoder only.
 # shellcheck source=lib/eval_cohorts.sh
 source "$REPO/scripts/lib/eval_cohorts.sh"
 

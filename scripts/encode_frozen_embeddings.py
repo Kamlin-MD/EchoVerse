@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
 """Encode a manifest split with each frozen encoder, for readout-free analysis.
 
-``scripts/probe_frozen_volume_signal.py`` asks whether an arm's *frozen*
-features carry per-study volume signal, and answers it with ridge regression.
-It reads the probe suite's embedding cache, which covers the probe dataset --
-EchoNet studies with exactly matched phase annotations, on probe windowing --
-so the control is reported on 205 VAL studies while the collapse it explains is
-reported on 1,277 TEST studies. That is a seam worth closing.
+``scripts/probe_frozen_volume_signal.py`` tests, with ridge regression, whether
+an arm's *frozen* features carry per-study volume signal. The probe suite's
+embedding cache covers only the probe dataset (EchoNet studies with exactly
+matched phase annotations, on probe windowing), so from that cache alone the
+control is available on 205 VAL studies, whereas the collapse it explains is
+reported on 1,277 TEST studies.
 
-This closes it. The window here is the *evaluator's* ``middle`` policy, taken
-from ``NPZWindowedEvalDataset`` rather than reimplemented, so the clips are the
-ones the ablation's matched-baseline evaluation fed the fine-tuned models. That
-needs no phase annotation, so every study in a split is encoded rather than the
-annotated subset, and TEST becomes available.
+This script removes that mismatch. The window is the *evaluator's* ``middle``
+policy, taken from ``NPZWindowedEvalDataset`` rather than reimplemented, so the
+clips are those the ablation's matched-baseline evaluation gave the fine-tuned
+models. No phase annotation is needed, so every study in a split is encoded
+rather than the annotated subset, including TEST.
 
 Encoders are built through the probe suite's own
 ``build_echoverse_encoder``, so tubelet adaptation, positional-encoding
-interpolation, CLS handling and the query/value-bias reconstruction are the
-same code path the probe results came from. A second conversion
-implementation here would be a second thing to get wrong.
+interpolation, CLS handling and the query/value-bias reconstruction follow the
+same code path as the probe results, with no second conversion implementation.
 
-Output is the probe suite's cache format -- ``z`` [N, chunks, dim], ``ed``,
-``es``, ``stems`` -- so the analysis script reads both sources with one loader.
+Output is the probe suite's cache format (``z`` [N, chunks, dim], ``ed``,
+``es``, ``stems``), so the analysis script reads both sources with one loader.
 ``ed``/``es`` are written as -1: this path has no phase labels and the volume
 probe does not use them. Anything that needs phases must use the probe cache.
 

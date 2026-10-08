@@ -125,19 +125,20 @@ def test_analyse_arm_keeps_studies_aligned_to_their_own_periods():
 
 # ── The permutation control ───────────────────────────────────────────────
 #
-# These pin the fix for a design error the untrained arm exposed: correlating
-# cycle_return against the period measures the decay of similarity with lag, not
-# cardiac tracking, and scores *highest* where there is no cycle at all.
+# Correlating cycle_return against the period measures the decay of similarity
+# with lag, not cardiac tracking, and scores *highest* where there is no cycle at
+# all; the untrained arm showed this. These tests check the permutation control
+# that replaces that statistic.
 
 
 def _plateauing(period_unused: float, t: int = T, dim: int = 128,
                 rho_ar: float = 0.7, seed: int = 0) -> np.ndarray:
-    """No cycle, but the decay shape the real encoders actually have.
+    """No cycle, but the decay shape observed in the real encoders.
 
-    An AR(1) sequence has autocorrelation ``rho^k`` — steep at first, then flat
-    near zero. A random walk was the wrong null here: its similarity keeps
+    An AR(1) sequence has autocorrelation ``rho^k``: steep at first, then flat
+    near zero. A random walk is not a suitable null here: its similarity keeps
     falling across the whole lag range, which flips the artefact's sign and
-    would have let the retired statistic look harmless. The sign turns on where
+    would make the retired statistic appear harmless. The sign depends on where
     the plateau falls relative to the periods in play: at rho_ar 0.7 the acf is
     flat by lag ~6 and the artefact is strongly positive, as in the real data;
     by 0.9 it is still descending and the sign inverts.
@@ -150,12 +151,12 @@ def _plateauing(period_unused: float, t: int = T, dim: int = 128,
     return z
 
 
-def test_the_retired_statistic_would_have_favoured_the_null():
-    """The error itself, pinned: no cycle correlates with period *better*.
+def test_cycle_return_tracks_period_without_a_cycle():
+    """Without a cycle, cycle_return correlates with the period *more* strongly.
 
     A drifting sequence has no cardiac structure, yet cycle_return tracks the
-    period strongly because both lags scale with it. This is why the measure
-    was retired, and the test exists so it cannot quietly come back.
+    period strongly because both lags scale with it. The suite therefore does
+    not use cycle_return as a cyclicality measure.
     """
     from scipy.stats import spearmanr
     rng = np.random.default_rng(5)
@@ -170,8 +171,8 @@ def test_the_retired_statistic_would_have_favoured_the_null():
         return spearmanr(periods, cr).statistic
 
     assert rho(drift) > 0.5, "the artefact should be present in the null"
-    # The genuinely cyclic set need not correlate at all — which is the point,
-    # and is what the real data showed: untrained +0.79, pretrained +0.23/-0.17.
+    # The cyclic set need not correlate at all. The real data showed the same
+    # pattern: untrained +0.79, pretrained +0.23/-0.17.
     assert rho(drift) > rho(cyclic)
 
 
@@ -221,9 +222,9 @@ def test_the_vectorised_path_matches_the_scalar_one():
 
 # ── Trajectory shape ──────────────────────────────────────────────────────
 #
-# Added after the ring plots were actually looked at: flow zigzagged while
-# uniform and random traced arcs, and planarity — the metric in place at the
-# time — reported all three as identical.
+# In the ring plots, flow zigzagged while uniform and random traced arcs, yet
+# planarity reported all three as identical. The shape measures tested below
+# separate these cases.
 
 
 def _zigzag(t: int = T, dim: int = D, sweeps: int = 3, seed: int = 0) -> np.ndarray:
@@ -279,7 +280,7 @@ def test_winding_is_exact_on_whole_laps_and_ordered_on_partial_ones():
 
 
 def test_planarity_cannot_tell_these_apart():
-    """Why it was demoted: it asks if the path is flat, not what shape it is."""
+    """Planarity measures whether the path is flat, not what shape it has."""
     shapes = {n: cyc.trajectory_shape(z)
               for n, z in (("loop", _cyclic(8.0)), ("zigzag", _zigzag()),
                            ("arc", _arc()))}
@@ -290,11 +291,12 @@ def test_planarity_cannot_tell_these_apart():
 
 
 def test_a_local_turning_cosine_would_miss_the_zigzag():
-    """Pins why reversal_frac is angular, not step-to-step.
+    """reversal_frac is angular rather than step-to-step, for this reason.
 
     The zigzag is built from long smooth sweeps, so consecutive steps point the
     same way almost everywhere and a lag-1 direction cosine reads as smooth. On
-    real data it scored the zigzagging arm *higher* than the looping one.
+    real data, a lag-1 cosine scored the zigzagging arm *higher* than the
+    looping one.
     """
     def turning_cos(z):
         x = z - z.mean(0, keepdims=True)

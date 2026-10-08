@@ -2,16 +2,16 @@
 
 Scores each frozen encoder on the probe-validation partition and ranks them.
 
-What the runner guarantees
---------------------------
+Properties of the runner
+------------------------
 *Sample weighting.* Every suite returns one value per study; means are taken
 over studies, not over mini-batches, so a short final batch cannot over-weight
 the studies that happen to fall in it.
 
 *Uncertainty.* Every reported mean carries a percentile bootstrap interval over
 studies, and every encoder is compared to the best-scoring one with a paired
-bootstrap on the shared study set. A ranking on a few hundred studies is not
-meaningful without them.
+bootstrap on the shared study set, since a ranking on a few hundred studies
+requires an estimate of sampling noise.
 
 *Seeds.* Probe heads are refit under each seed in ``runner.seeds``. Bootstrap
 intervals describe uncertainty from the finite study sample; the across-seed
@@ -31,7 +31,7 @@ Run::
 
     PYTHONPATH=probes python -m echoverse_probe_suite.run_probes \\
         --config probes/configs/registry.yaml \\
-        --outdir outputs/probe_results/tier1
+        --outdir outputs/probe_results/sweep_a_selection
 """
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ import pandas as pd
 import torch
 
 from .config import load_yaml, resolve_paths
-# Re-exported: callers and notebooks import EmbeddingCache from here.
+# Re-exported so that callers can import EmbeddingCache from this module.
 from .heads import (  # noqa: F401
     EMBEDDING_CACHE_FORMAT,
     EmbeddingCache,
@@ -82,24 +82,23 @@ HIGHER_IS_BETTER = {
 # would reward the wrong thing.
 #
 # csp_auc / csp_w* / csp_ctrl_*
-#     Levels of representational shift. A large shift means either genuine
-#     context integration or plain instability under perturbation, and a random
-#     encoder can produce the largest shift of all. The ranking quantities are
-#     the contrasts ``csp_spec_frac`` and ``csp_decay_frac``, which are
-#     dimensionless and so cannot be won on scale alone.
+#     Levels of representational shift. A large shift indicates either context
+#     integration or instability under perturbation, and a random encoder can
+#     produce the largest shift of all. The ranked quantities are the
+#     dimensionless contrasts, which do not depend on scale.
 # entropy_bits
 #     Sharpness of the soft-extrema weights. Ranking it lower-is-better would
-#     prefer a confidently wrong read-out over a hedged correct one. It is a
-#     diagnostic to read next to the accuracy, not a criterion.
+#     prefer a confident incorrect read-out over an uncertain correct one. It
+#     is a diagnostic reported alongside the accuracy, not a criterion.
 # csp_ctrl_edge_match
 #     An audit of how often the control chunk kept its position match. A
 #     property of the label geometry, identical across encoders by construction.
 # csp_decay / csp_decay_frac
 #     The unnormalised decay of the shift with the preserved-window radius. It
-#     falls for any context-dependent encoder simply because a wider window
-#     leaves fewer chunks to shuffle, so ranking it would reward context
-#     dependence of any shape as though it were locality. ``csp_local_frac``
-#     divides out the shuffled-chunk count and is the ranked quantity.
+#     falls for any context-dependent encoder because a wider window leaves
+#     fewer chunks to shuffle, so ranking it would treat context dependence of
+#     any shape as locality. ``csp_local_frac`` divides out the shuffled-chunk
+#     count and is the ranked quantity.
 NOT_RANKABLE = ("csp_auc", "csp_ctrl_auc", "csp_ctrl_edge_match", "entropy_bits",
                 "csp_decay", "csp_decay_frac")
 NOT_RANKABLE_PREFIXES = ("csp_w", "csp_ctrl_w")
@@ -126,12 +125,12 @@ def _suite_a_seed_invariant(checkpoint: str | None, transfer_mode: str,
     therefore reaches it only through encoder weights that are randomly
     initialised rather than loaded. Under ``native`` or ``full`` transfer the
     whole encoder comes from the checkpoint, so repeating the suite per seed
-    recomputes an identical answer — the expensive part of the run, for nothing.
+    recomputes an identical result, which is the most expensive part of the run.
 
     Under ``blocks_only`` the tubelet embedding and CLS token stay random, and
-    with no checkpoint the entire encoder is random, so both genuinely vary. So
-    does any ablation that re-randomises a component, which is why the ablation
-    block is inspected rather than assumed inert.
+    with no checkpoint the entire encoder is random, so both vary with the seed.
+    So does any ablation that re-randomises a component, so the ablation block
+    is inspected as well.
     """
     if checkpoint is None or transfer_mode not in ("native", "full"):
         return False
@@ -167,15 +166,15 @@ def run(cfg_path: str, outdir: str, embedding_cache: str | None = None) -> None:
     runner_cfg = cfg.get("runner", {})
     seeds: List[int] = list(runner_cfg.get("seeds", [42]))
     suites = runner_cfg.get("suites", ["A", "B1", "B2"])
-    # Resolved before anything expensive happens: a misspelled suite name should
-    # fail in the first second, not after an hour of encoding.
+    # Resolved before any encoding, so a misspelled suite name fails immediately.
     active_suites = resolve_suites(suites)
     print("[probe] suites: " + ", ".join(f"{s_.name}({s_.kind})"
                                          for s_ in active_suites))
     n_boot = int(runner_cfg.get("n_boot", DEFAULT_N_BOOT))
     alpha = float(runner_cfg.get("ci_alpha", DEFAULT_ALPHA))
     boot_seed = int(runner_cfg.get("bootstrap_seed", 0))
-    # CLI wins over config so a one-off run can borrow, or skip, a shared cache.
+    # The command-line option overrides the config, so a single run can use or
+    # skip a shared cache.
     cache_dir = embedding_cache or runner_cfg.get("embedding_cache")
     if cache_dir:
         print(f"[probe] embedding cache: {cache_dir}")
@@ -198,9 +197,8 @@ def run(cfg_path: str, outdir: str, embedding_cache: str | None = None) -> None:
 
     tracker = _make_tracker(cfg, outdir, cfg_path)
 
-    # encoder_id -> what the checkpoint actually supplied. Written out with the
-    # results: a sweep whose external arms silently lost a parameter block is
-    # not comparable, and the only way to know afterwards is to have recorded it.
+    # encoder_id -> what the checkpoint supplied. Written out with the results,
+    # so it can be checked afterwards that no arm lost a parameter block.
     transfer_reports: Dict[str, Any] = {}
 
     # (suite, head, metric) -> encoder_id -> stem -> [value per seed]
@@ -247,9 +245,9 @@ def run(cfg_path: str, outdir: str, embedding_cache: str | None = None) -> None:
             for name in ("fit", "inner_val", "val")
         }
 
-        # Everything an embedding depends on. Anything omitted here is something
-        # that could change while a stale cache is still served, so the model and
-        # data blocks go in whole rather than field by field.
+        # Everything an embedding depends on. Anything omitted here could change
+        # while a stale cache is still served, so the model and data blocks are
+        # included whole rather than field by field.
         cache_spec = {
             "format": EMBEDDING_CACHE_FORMAT,
             "checkpoint": _checkpoint_fingerprint(ckpt),
@@ -292,7 +290,7 @@ def run(cfg_path: str, outdir: str, embedding_cache: str | None = None) -> None:
 
             # A suite that fits nothing gives the same answer under every seed
             # once the encoder is fully loaded, so it runs once rather than per
-            # seed. This is the expensive half of the run.
+            # seed. This is the more expensive half of the run.
             def wanted(suite) -> bool:
                 if suite.fits_head or seed == seeds[0] or not seed_invariant:
                     return True
@@ -428,10 +426,10 @@ def _write_outputs(outdir, metrics_path, store, seed_means, n_boot, alpha, boot_
 
 
 def _print_headline(rankings: pd.DataFrame) -> None:
-    """Print the ED/ES localisation ranking, the suite the encoder choice rests on."""
+    """Print the Suite B1 ED/ES localisation ranking (linear head)."""
     # Filtered by head as well as metric. With both heads probed there are two
-    # rank-1 rows, and printing them interleaved makes the headline unreadable —
-    # the same defect that once let an unfiltered read pick the wrong winner.
+    # rank-1 rows; filtering keeps the linear-head ranking separate from the
+    # MLP capacity control.
     key = rankings[(rankings["suite"] == "B1")
                    & (rankings["metric"] == "combined_top1")
                    & (rankings["head"] == "linear")]

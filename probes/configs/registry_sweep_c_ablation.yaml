@@ -5,15 +5,16 @@
 # Base encoder: echoverse_uniform_90 (carried forward by hand).
 # Rationale: Probe profile, attention inspection and Phase-1/2 CRPS; the gates named no winner (see cascade.md)
 #
-# Each arm removes or replaces one thing the checkpoint or the input supplied,
-# so the drop attributes the phase signal to that component. The intact arm
-# repeats the Sweep A entry and is the reference the others are read against.
+# Each arm removes or replaces one component supplied by the checkpoint or the
+# input, so the resulting drop attributes the phase signal to that component.
+# The intact arm repeats the Sweep A entry and is the reference for the others.
 #
-# Run on the winner AND on its ratio-matched counterpart under the other masking
-# strategy. An ablation on one encoder shows only that a component matters for
-# that encoder; it is the DIFFERENCE BETWEEN THE TWO ENCODERS' DROPS that says
-# whether the masking strategy is what put the signal there. Holding the mask
-# ratio fixed is what makes the pair a controlled comparison.
+# The ablations are run on the base encoder and on its ratio-matched
+# counterpart under the other masking strategy. An ablation on one encoder
+# shows only that a component matters for that encoder; the difference between
+# the two encoders' drops indicates whether the masking strategy placed the
+# signal there. Holding the mask ratio fixed makes the pair a controlled
+# comparison.
 #
 #   _pe_grid           Positional code re-parameterised as independent
 #                      sinusoids over t, h and w. The pretrained code is a
@@ -24,27 +25,27 @@
 #                      neighbour reads as 14 steps where a w neighbour reads as
 #                      1. The factorised code separates them.
 #   _pe_grid_no_time   The same factorised code with the temporal slice zeroed.
-#                      Spatial position survives, temporal position does not —
-#                      an ablation the flat code cannot express at all.
-#                      _pe_grid vs _pe_grid_no_time is the informative contrast:
-#                      same parameterisation, differing only in whether the
-#                      model is told *when*. Either against _intact also
-#                      changes the parameterisation, so read that pair first.
+#                      Spatial position is kept and temporal position removed,
+#                      which the flat code cannot express.
+#                      _pe_grid vs _pe_grid_no_time is the primary contrast:
+#                      the same parameterisation, differing only in temporal
+#                      position. Comparing either with _intact also changes the
+#                      parameterisation.
 #   _no_pe             Positional embedding suppressed entirely.
 #   _random_cls        CLS token re-randomised. The probe reads patch tokens, so
-#                      this should be inert; it is a control on that claim.
+#                      this is expected to have no effect; it is a control.
 #   _random_tubelet    Pretrained blocks with a randomly initialised tokeniser.
-#                      Did pretraining put phase information into the tubelet or
-#                      into the transformer blocks?
+#                      Separates phase information in the tubelet embedding
+#                      from that in the transformer blocks.
 #   _shuffled_chunks   Temporal chunk order permuted per study, with the ED/ES
 #                      labels carried along so the task stays answerable. Frames
-#                      are untouched, so a drop separates genuine temporal
-#                      dynamics from per-frame appearance.
+#                      are untouched, so a drop separates temporal dynamics
+#                      from per-frame appearance.
 #
-# EVERY POSITIONAL ARM IS A TEST-TIME INTERVENTION, not a transfer ablation. All
-# checkpoints are pretrained with the flat code, so a drop shows the read-out
-# depends on the code it was trained with — not that pretraining failed to
-# encode position. Describe them that way.
+# The positional arms are test-time interventions, not transfer ablations. All
+# checkpoints are pretrained with the flat code, so a drop shows that the
+# read-out depends on the code it was trained with, not that pretraining failed
+# to encode position.
 #
 # Run
 #   PYTHONPATH=probes python -m echoverse_probe_suite.run_probes \

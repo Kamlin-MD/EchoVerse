@@ -1,6 +1,6 @@
 """
 Temporally-coherent augmentations for echocardiography videos.
-Optimized for RTX 5090 / modern CUDA GPUs.
+Vectorised for execution on CUDA GPUs.
 
 Design principles:
   - All augmentations apply identical transforms across all frames in a clip
@@ -151,7 +151,7 @@ class TemporallyCoherentAugmentation:
     
     def _echo_dropout(self, video: torch.Tensor) -> torch.Tensor:
         """
-        EchoDropout - FULLY BATCHED (no Python loop).
+        EchoDropout, batched over the clip (no Python loop).
         
         Creates all masks in single kernel launch.
         Multiplier broadcasts over T (time) and C (channels).
@@ -211,7 +211,7 @@ class TemporallyCoherentAugmentation:
 
 
 # ============================================================================
-# Presets (unchanged API)
+# Presets
 # ============================================================================
 
 def get_augmentation_light() -> TemporallyCoherentAugmentation:

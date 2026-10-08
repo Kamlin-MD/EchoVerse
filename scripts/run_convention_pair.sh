@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 # A4C-adapted vs BP-adapted: the same A4C clips, trained toward each reference.
 #
-# The BP-adapted arm already exists (outputs/mimic_adapt_nested/uniform_90,
-# the reported Phase 3). This queue adds what the comparison needs, through
-# scripts/run_mimic_adapt_nested.sh so that every run goes through one code
-# path with the same preflight, the same budget and the same TEST-only scoring:
+# The BP-adapted arm is the reported Phase 3 (outputs/mimic_adapt_nested/
+# uniform_90). This script runs the remaining arms through
+# scripts/run_mimic_adapt_nested.sh, so that every run shares one code path
+# with the same preflight checks, training budget and TEST-only scoring:
 #
-#   1  a4c, seed 42   the control arm; with it the experiment is complete
-#   2  bp,  seed 43   replicate of the reported arm: the training-noise floor
+#   1  a4c, seed 42   control arm; completes the comparison
+#   2  bp,  seed 43   replicate of the reported arm (training-noise floor)
 #   3  a4c, seed 43   replicate of the control arm
 #
-# Why the replicates. The directional test compares, per study, BP-adapted
-# minus A4C-adapted against BP minus A4C. Two fine-tuned models also differ by
-# run-to-run noise (cuDNN autotuning makes even a same-seed rerun inexact, and
-# the selected epoch moves), so without a replicate a weak correlation could
-# mean "no convention signal" or "signal buried in noise". Stage 2 alone gives
-# the null: BP(43) - BP(42) has no target change at all. Stage 3 gives a second
-# independent estimate of the per-study difference, so its reliability can be
-# measured instead of assumed. Stage 1 is decisive and runs first.
+# Replicates. The directional test compares, per study, BP-adapted minus
+# A4C-adapted predictions against BP minus A4C reference volumes. Two
+# fine-tuned models also differ by run-to-run noise (cuDNN autotuning makes
+# same-seed reruns inexact, and the selected epoch varies), so without a
+# replicate a weak correlation cannot be distinguished from a signal masked by
+# noise. Stage 2 provides the null distribution: BP(43) - BP(42) involves no
+# change of target. Stage 3 gives a second independent estimate of the
+# per-study difference, so its reliability can be measured. Stage 1 runs first.
 #
 #   bash scripts/run_convention_pair.sh            # all three stages
 #   bash scripts/run_convention_pair.sh 1          # stage 1 only

@@ -1,10 +1,10 @@
 """Read-out heads for the architectural ablation.
 
-The project's encoder work varies what the encoder *is* and holds the read-out
-fixed. This module supplies the other axis: one encoder, six read-outs, so the
-contribution of the shared-volume quantile MIL can be measured rather than
-argued. See ``docs/ablations.md`` for the design and
-``scripts/run_readout_ablation.sh`` for the queue.
+The encoder experiments vary the encoder and hold the read-out fixed. This
+module varies the read-out instead: one encoder, six read-outs, so that the
+contribution of the shared-volume quantile MIL head can be measured. See
+``docs/ablations.md`` for the design and ``scripts/run_readout_ablation.sh``
+for the run sequence.
 
 The arms form a ladder, each step adding exactly one structural commitment:
 
@@ -21,22 +21,21 @@ The arms form a ladder, each step adding exactly one structural commitment:
 
 Why attention pooling and not a mean pool
 -----------------------------------------
-An earlier draft of this ablation read the baseline heads off a global mean over
-tokens. That is not an expressiveness-matched control: EDV and ESV are extrema
-over time, and a mean over the temporal axis cannot represent an extremum at
-all, so such a baseline would lose for a reason that has nothing to do with
-independence. ``attn`` gives each baseline head its own learned temporal
-aggregation (single-layer attention MIL, Ilse et al.), which can implement a
-soft extremum. ``cls`` is kept alongside it because a CLS read-out is the
-standard ViT practice a reader will expect, and because attention over the full
+A baseline that read its heads off a global mean over tokens would not be
+matched in expressiveness: EDV and ESV are extrema over time, and a mean over
+the temporal axis cannot represent an extremum, so such a baseline would
+underperform for reasons unrelated to independence. ``attn`` gives each
+baseline head its own learned temporal aggregation (single-layer attention MIL,
+Ilse et al.), which can implement a soft extremum. ``cls`` is included as well,
+because a CLS read-out is standard ViT practice and attention over the full
 token grid can also represent an extremum.
 
-One asymmetry to keep in view when reading the table: the CLS token's *output*
-was never supervised during MAE pretraining — ``EchoVerseMAE.forward`` drops it
-before the decoder — so a ``cls`` arm reads a representation that pretraining
-shaped only indirectly. The ``attn`` arms read the same patch tokens the
-proposed model reads. A gap between ``*_cls`` and ``*_attn`` is that asymmetry,
-not an effect of independence, which is why both are run.
+The two baseline families differ in one respect. The CLS token's *output* is
+not supervised during MAE pretraining (``EchoVerseMAE.forward`` drops it before
+the decoder), so a ``cls`` arm reads a representation that pretraining shaped
+only indirectly, whereas the ``attn`` arms read the same patch tokens as the
+proposed model. A gap between ``*_cls`` and ``*_attn`` reflects this difference
+rather than an effect of independence, which is why both are run.
 
 The ordering property
 ---------------------
@@ -54,9 +53,9 @@ coordinate. ``echoverse_mae.metrics.ordering`` measures it, and
 ``tests/test_readout_heads.py`` pins it as a property.
 
 Every other arm in the ladder loses it, including ``decoupled_selector``, whose
-selector scores are free of the values being pooled. That is the cleanest
-available statement of what the coupling buys, and unlike an accuracy
-difference it does not depend on a seed.
+selector scores do not depend on the values being pooled. This property is the
+most direct consequence of the coupling and, unlike an accuracy difference, it
+does not depend on a seed.
 """
 from __future__ import annotations
 
@@ -70,9 +69,8 @@ import torch.nn.functional as F
 from echoverse_mae.models.encoder import EchoVerseEncoder
 from echoverse_mae.models.vivit_curve_mil import EchoVerseViViTQuantileCurveMIL
 
-# The proposed model is the reference arm, and it is this class unchanged rather
-# than a reimplementation: an ablation whose reference is a second copy of the
-# model measures the copy.
+# The reference arm is the proposed model class itself, unchanged, rather than a
+# reimplementation, so the ablation compares against the reported model.
 SHARED_MIL = "shared_mil"
 
 
@@ -186,10 +184,10 @@ def head_spec(name: str) -> ReadoutSpec:
 # ── building blocks ──────────────────────────────────────────────────────────
 # Both share the proposed head's shape (LayerNorm, two GELU layers at
 # head_hidden, linear output) so that no arm differs from the reference in
-# depth or width. The independent arms therefore carry two such trunks and so
-# roughly twice the head capacity of the reference; if anything that favours
-# them, which is the safe direction for a comparison whose purpose is to check
-# that the reference is not worse.
+# depth or width. The independent arms therefore carry two such trunks and
+# roughly twice the head capacity of the reference. Any resulting advantage
+# favours the baselines, which makes the comparison conservative for the
+# reference.
 
 
 def _quantile_trunk(in_dim: int, hidden: int, dropout: float) -> nn.Sequential:
@@ -429,13 +427,12 @@ class IndependentQuantileHeads(_ReadoutModel):
 class EFQuantileHead(_ReadoutModel):
     """A single quantile regressor on EF. No component volumes exist.
 
-    The arm the review calls "direct EF regression". It keeps the pinball loss
-    and the same five quantile levels, so its EF predictive distribution is
-    *fitted* rather than propagated from volume marginals — which is an
-    advantage for it on EF interval scores, and is expected to show as one.
-    What it cannot do is report EDV or ESV, so no component bias, no scale
-    audit under reference shift, and no decomposition of an EF interval into
-    the two measurements EF is defined from.
+    Direct EF regression. It keeps the pinball loss and the same five quantile
+    levels, so its EF predictive distribution is *fitted* rather than
+    propagated from volume marginals, which is expected to favour it on EF
+    interval scores. It does not report EDV or ESV, so it supports no component
+    bias, no scale audit under reference shift, and no decomposition of an EF
+    interval into the two measurements EF is defined from.
     """
 
     def __init__(self, spec: ReadoutSpec, **kwargs):

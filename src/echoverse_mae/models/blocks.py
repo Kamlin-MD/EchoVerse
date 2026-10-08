@@ -28,7 +28,7 @@ def sinusoidal_pos_embed_grid(
     ``sinusoidal_pos_embed`` treats the token sequence as one flat line of
     ``t*h*w`` positions, so the code distance between two tokens depends only on
     their difference in the *flattened* index, ``196*dt + 14*dh + dw`` for a
-    16x14x14 grid. Three consequences, none of them intended:
+    16x14x14 grid. This has three consequences:
 
     * the axes are entangled — a displacement of 196 spatial tokens and a
       displacement of one temporal chunk produce the same code change, so
@@ -36,7 +36,7 @@ def sinusoidal_pos_embed_grid(
     * the two spatial axes are asymmetric — an ``h`` neighbour is 14 index steps
       away and a ``w`` neighbour is 1, so equivalent spatial displacements are
       encoded as very different distances;
-    * the scales are wildly unequal. Measured at dim 768: adjacent spatial
+    * the scales differ widely. Measured at dim 768: adjacent spatial
       tokens sit at cosine distance 0.027, adjacent chunks at 0.638.
 
     This version embeds each axis separately and concatenates, so the three
@@ -245,7 +245,7 @@ class ScenicViViTBlock(nn.Module):
 
         if return_attn:
             h_out, attn_probs = self._mha_forward_return_probs(h)  # Chefer-safe
-            # no need for retain_grad unless you want attn_probs.grad later
+            # retain_grad is only needed to read attn_probs.grad afterwards
         else:
             h_out = self.attn(h, h, h, need_weights=False)[0]
             attn_probs = None

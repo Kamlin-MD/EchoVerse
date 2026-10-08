@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Attach the MIMIC-IV-ECHO patient identifier to a LV-volume label file.
 
-Why this exists
----------------
+Purpose
+-------
 ``FileList_BP.csv`` and ``FileList_A4C.csv`` are keyed by DICOM study identifier
 and carry no patient key, so folds built from them are *study*-level: two studies
 from one patient can land on opposite sides of a split, and the resulting

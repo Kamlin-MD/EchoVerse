@@ -1,10 +1,10 @@
 """Period estimation from a similarity sequence, shared by pixels and embeddings.
 
-The cyclicality question compares a period measured in pixel space against one
-measured in embedding space. If the two sides estimated their periods by
-different means, a difference between them would be uninterpretable — it could
-be the estimator rather than the representation. So both call this module, and
-the only thing that varies is what went into the similarity matrix.
+The cyclicality analysis compares a period measured in pixel space with one
+measured in embedding space. If the two used different estimators, a
+difference between them could reflect the estimator rather than the
+representation. Both therefore use this module, and only the input to the
+similarity matrix differs.
 
 The estimator is autocorrelation of a similarity matrix: entry (i, j) is how
 alike positions i and j are, so the mean k-th off-diagonal is how alike things
@@ -17,10 +17,9 @@ from typing import List, Optional, Tuple
 
 import numpy as np
 
-# Physiological bounds on the search, deliberately wider than the resting range
-# validation checks against: the estimator should be free to return an
-# implausible period so that we can see it, rather than being clipped into
-# looking right.
+# Search bounds, deliberately wider than the resting range used in validation,
+# so that an implausible period is returned and visible rather than clipped
+# into the plausible range.
 MIN_BPM, MAX_BPM = 30.0, 200.0
 
 # A peak this close to twice another is treated as that one's harmonic. An
@@ -34,8 +33,8 @@ def cosine_similarity_matrix(seq: np.ndarray) -> np.ndarray:
     """Cosine similarity between mean-centred rows of *seq*, as one matmul.
 
     *seq* is (N, ...) — frames, or chunk embeddings. Centring each row removes
-    its overall level, so what is left is structure. One matmul rather than N^2
-    pairwise calls is what makes a full-recording estimate affordable.
+    its overall level, leaving only its structure. A single matmul instead of
+    N^2 pairwise calls keeps a full-recording estimate fast.
     """
     x = seq.reshape(len(seq), -1).astype(np.float32).copy()
     x -= x.mean(axis=1, keepdims=True)
@@ -55,9 +54,9 @@ def autocorrelation(sim: np.ndarray, max_lag: int) -> np.ndarray:
 def _local_maxima(acf: np.ndarray, lo: int, hi: int) -> List[int]:
     """Lags that rise above both neighbours and strictly above at least one.
 
-    The strictness matters: with ``>=`` on both sides every point of a flat
-    autocorrelation qualifies, and a study with no detectable cardiac motion
-    then reports a confident period at the shortest allowed lag.
+    The strict condition is required: with ``>=`` on both sides every point of
+    a flat autocorrelation qualifies, and a study with no detectable cardiac
+    motion would report a period at the shortest allowed lag.
     """
     return [k for k in range(max(lo, 1), min(hi, len(acf) - 1))
             if acf[k] >= acf[k - 1] and acf[k] >= acf[k + 1]
@@ -69,8 +68,8 @@ def estimate_period(acf: np.ndarray, lo: int,
     """The fundamental period in *acf* within [lo, hi], and its prominence.
 
     The strongest peak is taken, then demoted to its own sub-harmonic when one
-    exists and is nearly as strong — an autocorrelation peaks at every multiple
-    of the period, so the tallest peak is not reliably the first.
+    exists and is nearly as strong. An autocorrelation peaks at every multiple
+    of the period, so the tallest peak is not reliably the fundamental.
 
     Returns ``(None, prominence)`` for a peak that fails to clear its
     surroundings and ``(None, None)`` where nothing peaked at all, so the two
@@ -93,7 +92,7 @@ def estimate_period(acf: np.ndarray, lo: int,
         return None, None
     prominence = float(acf[best] - window.mean())
     # A "peak" at or below the window average is a plateau artefact, not a
-    # cycle. Observed on real studies, where it tracks acquisition quality.
+    # cycle. On real studies its occurrence tracks acquisition quality.
     if prominence <= 0:
         return None, prominence
     return float(best), prominence
@@ -102,8 +101,8 @@ def estimate_period(acf: np.ndarray, lo: int,
 def acf_at(acf: np.ndarray, lag: float) -> float:
     """Autocorrelation at a fractional *lag*, linearly interpolated.
 
-    A cardiac period is not a whole number of chunks, and rounding it to one
-    would quantise the very quantity the cyclicality test is keyed on.
+    A cardiac period is not a whole number of chunks, and rounding it would
+    quantise the quantity on which the cyclicality test is keyed.
     """
     if lag <= 0 or lag > len(acf) - 1:
         return float("nan")

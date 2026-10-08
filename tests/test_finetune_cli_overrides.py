@@ -1,9 +1,9 @@
 """The CLI overrides carry a fine-tuning run's whole identity.
 
 Which encoder is loaded, where the outputs go, and what the W&B run is called
-all arrive through `--set` and `--wandb_tag`. Getting any of them wrong means
-the two arms of a comparison land on top of each other under one name, and the
-mistake is only visible afterwards — the numbers themselves look fine.
+all arrive through `--set` and `--wandb_tag`. If any of them is wrong, the two
+arms of a comparison are written to the same place under one name, and the
+metrics themselves give no sign of the error.
 """
 from __future__ import annotations
 
@@ -49,15 +49,15 @@ def test_tags_stay_a_list_and_append():
     assert all(isinstance(t, str) and len(t) > 1 for t in cfg["wandb"]["tags"])
 
 
-def test_setting_tags_through_set_would_have_been_wrong():
-    """Kept as the reason --wandb_tag exists: --set casts to a scalar."""
+def test_set_casts_tags_to_a_scalar_string():
+    """--set casts a value to a scalar, which is why --wandb_tag exists."""
     cfg = ft.apply_cli_overrides(_cfg(), ["wandb.tags=uniform_90"], [])
     assert cfg["wandb"]["tags"] == "uniform_90"      # a string, not a list
     assert list(cfg["wandb"]["tags"])[0] == "u"      # which W&B would iterate
 
 
-def test_the_shipped_phase1_config_carries_no_arm_specific_tag():
-    """It said 'flow_guided', which would have mislabelled every uniform run."""
+def test_phase1_config_carries_no_arm_specific_tag():
+    """The shared Phase-1 config must not name a masking strategy in its tags."""
     tags = _cfg(PHASE1)["wandb"]["tags"]
     assert not any(t in ("flow_guided", "uniform", "flow") for t in tags)
 
@@ -76,7 +76,7 @@ def test_a_malformed_override_is_refused():
 
 
 def test_the_two_arms_cannot_collide_under_the_runner_s_settings():
-    """What run_finetune_pair.sh actually passes, for both arms."""
+    """The overrides run_finetune_pair.sh passes, for both arms."""
     runs = {}
     for arm in ("uniform_90", "flow_75"):
         cfg = ft.apply_cli_overrides(_cfg(), [

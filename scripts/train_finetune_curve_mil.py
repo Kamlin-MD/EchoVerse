@@ -63,10 +63,10 @@ def _set_nested(cfg: dict, dotted_key: str, value):
 def apply_cli_overrides(cfg: dict, overrides, wandb_tags=()) -> dict:
     """Apply ``--set KEY=VALUE`` and ``--wandb_tag TAG`` to a loaded config.
 
-    Separated from ``main`` so the plumbing can be tested. It carries the whole
-    identity of a run — which encoder is loaded, where the outputs go, what the
-    W&B run is called — and getting it wrong means two arms of a comparison land
-    on top of each other under the same name.
+    Separated from ``main`` so it can be tested. These overrides determine a
+    run's identity (which encoder is loaded, where the outputs go and what the
+    W&B run is called), so an error here could make two arms of a comparison
+    write to the same location under the same name.
     """
     for kv in overrides:
         if "=" not in kv:
@@ -172,7 +172,7 @@ def entropy_selector(p: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
 def smoothness_l2_d1(v50: torch.Tensor) -> torch.Tensor:
     """
     First-difference L2 penalty on median volume curve.
-    Encodes physiological prior: volume is continuous (doesn't teleport).
+    Encodes the physiological prior that volume varies continuously in time.
     
     Args:
         v50: (B, T) median curve in normalized volume space
@@ -187,7 +187,7 @@ def smoothness_l2_d1(v50: torch.Tensor) -> torch.Tensor:
     return (dv * dv).mean()
 
 
-# ========== Regularizers (kept from before) ==========
+# ========== Regularizers ==========
 def quantile_crossing_penalty(v_q: torch.Tensor) -> torch.Tensor:
     """Penalize quantile crossings along the quantile axis.
 
@@ -298,9 +298,9 @@ def get_param_groups_llrd(
     #
     # "Head" is every parameter outside encoder_module, rather than a list of
     # the reported model's own two submodules. For that model the two
-    # definitions pick out exactly the same tensors; for the read-out ablation's
-    # arms they do not, and naming the submodules would silently drop an arm's
-    # head into the trailing "other_embed" group at the *tubelet* learning rate.
+    # definitions select the same tensors; for the read-out ablation's arms
+    # they do not, and naming the submodules would place an arm's head in the
+    # trailing "other_embed" group at the *tubelet* learning rate.
     # See src/echoverse_mae/models/readout_ablation.py.
     layer_id = 0
     lr = base_lr * (decay ** layer_id)
@@ -455,8 +455,7 @@ def evaluate(
 
     ``targets="volumes"`` reproduces the reported behaviour exactly, including
     the ``val/crps_norm`` selection metric. ``targets="ef"`` is for an arm that
-    predicts EF and nothing else: it has no component scores, which is part of
-    what that arm demonstrates rather than a gap to be filled in.
+    predicts EF and nothing else, so it has no component scores.
 
     ``val/ef_mae`` is emitted for every arm, so the per-epoch history carries
     one quantity that is defined the same way regardless of read-out.
@@ -490,7 +489,7 @@ def evaluate(
         wis_ef = float(wis_from_quantiles(ef_true[ok], ef_q_den[ok], taus_np))
         return {
             # The selection metric for this arm. It is not on the same scale as
-            # a volume CRPS and must never be compared with one.
+            # a volume CRPS and is not comparable with one.
             "val/crps_ef": crps_ef,
             "val/wis_ef": wis_ef,
             "val/ef_mae": float(np.mean(np.abs(ef_q_den[ok, med_idx] - ef_true[ok]))),
@@ -536,7 +535,7 @@ def train_with_cfg(cfg: dict) -> float:
     out_dir = repo_root / cfg["run"]["out_dir"]
     out_dir.mkdir(parents=True, exist_ok=True)
     
-    # ========== NEW: Create run-specific subdirectory ==========
+    # ========== Create run-specific subdirectory ==========
     if cfg.get("wandb", {}).get("enable", False):
         # W&B run ID will be available after init
         run_id = None
@@ -608,8 +607,8 @@ def train_with_cfg(cfg: dict) -> float:
     taus_t = torch.tensor(taus, dtype=torch.float32, device=device)
 
     # ========== Read-out arm ==========
-    # Defaults to the reported model, so a config that says nothing about a head
-    # trains exactly what it trained before. Every other value selects an arm of
+    # Defaults to the reported model, so a config that does not specify a head
+    # trains the reported model. Every other value selects an arm of
     # the read-out ablation; the arm decides what is predicted, in which
     # coordinate system, and therefore which loss and which selection metric.
     # See docs/ablations.md.
@@ -700,7 +699,7 @@ def train_with_cfg(cfg: dict) -> float:
     # single mean and standard deviation fitted to EDV and ESV together, which
     # is what puts both outputs on one scale; an independent-head arm fits one
     # per volume, and an EF arm fits one on the EF fractions. The payload keys
-    # are chosen so the existing evaluator's norms loader already reads them.
+    # are chosen so the evaluator's norms loader reads them unchanged.
     norms = TargetNorms.fit(edv_train, esv_train, mode=spec.normalisation)
     vol_norm = norms.edv  # retained for the messages and provenance below
     print(f"[norms] mode={norms.mode} "
@@ -780,8 +779,7 @@ def train_with_cfg(cfg: dict) -> float:
     # Model
     #
     # build_readout_model returns EchoVerseViViTQuantileCurveMIL itself for the
-    # default head, so the reported configuration constructs the same object it
-    # always did.
+    # default head, so the reported configuration constructs the same model.
     mcfg = cfg["model"]
     model = build_readout_model(
         head=spec.name,
@@ -842,8 +840,8 @@ def train_with_cfg(cfg: dict) -> float:
         print(f"[Phase 1] Encoder FROZEN, {len(head_names)} head tensors trainable")
     
     else:
-        # Phase 2: FULL FINETUNING with Layer-wise LR Decay (LLRD)
-        # No longer use block unfreezing - train entire model with LLRD
+        # Phase 2: full fine-tuning with layer-wise LR decay (LLRD); the
+        # entire model is trained, without progressive block unfreezing.
         pre_ckpt = cfg["run"].get("pretrained_encoder_ckpt", None)
         if pre_ckpt:
             ckpt_path = (repo_root / pre_ckpt).resolve()
@@ -998,8 +996,8 @@ def train_with_cfg(cfg: dict) -> float:
     global_step = 0
 
     # Per-epoch metric history, written to disk after every epoch. evaluate()
-    # computes nine validation metrics; without this only two reach stdout, and
-    # the rest would be recoverable only from W&B.
+    # computes nine validation metrics, of which only two are printed; the
+    # history keeps all of them locally, independent of W&B.
     metrics_history: list[dict] = []
 
     med_idx = int(np.where(np.isclose(taus, 0.5))[0][0])
@@ -1029,9 +1027,8 @@ def train_with_cfg(cfg: dict) -> float:
             vol_norm={"mean": float(vol_norm.mean), "std": float(vol_norm.std)},
             trainable_params=int(n_trainable),
             total_params=int(n_total),
-            # Which arm of the read-out ablation this is, and what its structure
-            # does and does not give it. Recorded on every run, so the reported
-            # configuration says "shared_mil" rather than saying nothing.
+            # The read-out ablation arm and its structural properties. Recorded on
+            # every run, including the reported configuration ("shared_mil").
             readout={
                 "head": spec.name,
                 "targets": spec.targets,
@@ -1078,9 +1075,9 @@ def train_with_cfg(cfg: dict) -> float:
             # An EF arm's target is not one the dataset carries, so it is
             # derived from the raw millilitre labels and normalised here. Label
             # noise is not applied to it: the perturbation kernel is defined on
-            # the volume pair, and pushing it through a ratio would give a
-            # different noise model than the volume arms receive. Every arm of
-            # the read-out ablation runs with noise off.
+            # the volume pair, and propagating it through a ratio would give a
+            # different noise model from the volume arms. Every arm of the
+            # read-out ablation runs with noise off.
             if targets == "ef":
                 if noise_cfg.enable:
                     raise RuntimeError(
@@ -1128,7 +1125,7 @@ def train_with_cfg(cfg: dict) -> float:
 
                 # ========== Smoothness on median curve ==========
                 # Only defined where a latent value sequence exists. An arm
-                # without one is not silently given a different regulariser;
+                # without one receives no substitute regulariser, and
                 # run_provenance records that it ran without this term.
                 if smooth_enable and lambda_smooth > 0.0 and "v_q" in out:
                     v_q = out["v_q"]  # (B, Q, T)
@@ -1259,8 +1256,8 @@ def train_with_cfg(cfg: dict) -> float:
     best_record = next((r for r in metrics_history if r["epoch"] == best_epoch), None)
     provenance.add(
         best_epoch=best_epoch,
-        # The value of whatever this arm was selected on, under a name that
-        # does not assert which metric that was.
+        # The value of the metric this arm was selected on, under a
+        # metric-agnostic name.
         best_selection_metric=selection_metric,
         best_selection_value=float(best),
         best_epoch_metrics=best_record,
@@ -1278,9 +1275,9 @@ def train_with_cfg(cfg: dict) -> float:
     if wandb_run is not None:
         # ========== Update summary for sweep dashboard visibility ==========
         # val/selection_best is the arm-agnostic key a sweep should optimise:
-        # it is whichever metric this arm was actually selected on. The two
-        # crps_norm keys are what the existing sweep configs name, and are
-        # written only when that is in fact the selection metric.
+        # it is the metric this arm was selected on. The two crps_norm keys
+        # are those named in the existing sweep configs, and are written
+        # only when crps_norm is the selection metric.
         wandb_run.summary["val/selection_best"] = best
         wandb_run.summary["val/selection_metric"] = selection_metric
         if selection_metric == "val/crps_norm":

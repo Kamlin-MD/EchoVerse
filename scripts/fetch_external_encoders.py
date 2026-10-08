@@ -8,15 +8,14 @@ fetches them and writes one raw state dict per source into
 ``checkpoints/external/``. ``scripts/convert_external_encoders.py`` then rewrites
 them into EchoVerse's encoder layout.
 
-Two scripts rather than one, deliberately: fetching needs network access and is
-the step a reproducer may have to do by hand behind a proxy or from a local
-mirror, while conversion is offline, deterministic and the part that has to be
-auditable. Splitting them means the conversion can be re-run and re-verified
-without re-downloading 1.4 GB.
+Fetching and conversion are separate scripts. Fetching needs network access
+and may have to be done by hand behind a proxy or from a local mirror, while
+conversion is offline and deterministic. The conversion can therefore be re-run
+and re-verified without re-downloading 1.4 GB.
 
 What is saved
 -------------
-The *base* model's state dict — the encoder tower without any task head — taken
+The *base* model's state dict (the encoder tower without any task head), taken
 from the ``…Model`` class rather than a ``…ForVideoClassification`` wrapper, so
 the keys are unprefixed (``embeddings.…``, ``encoder.layer.N.…``). The converter
 depends on that layout. Classifier heads are irrelevant to a frozen-encoder
@@ -33,8 +32,8 @@ Local name                    Hugging Face repository
 ``vit_base_imagenet``         ``google/vit-base-patch16-224-in21k``
 ============================  =========================================
 
-All four are ViT-Base sized (12 layers, 768 dim, 12 heads), which is what makes
-them loadable into the EchoVerse encoder at all. Check each repository's card
+All four are ViT-Base sized (12 layers, 768 dim, 12 heads), which is required
+for loading them into the EchoVerse encoder. Check each repository's card
 for its licence and citation before publishing a comparison against it.
 
 Usage
@@ -127,8 +126,8 @@ def fetch_one(name: str, spec: dict, out_dir: Path, cache_dir: Path | None,
     )
     state_dict = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
-    # A key count that has drifted means the upstream architecture changed, and
-    # the converter's key mapping is written against the layout recorded here.
+    # A different key count means the upstream architecture has changed; the
+    # converter's key mapping assumes the layout recorded here.
     if len(state_dict) != spec["expected_keys"]:
         print(f"  [{name}] warning: {len(state_dict)} keys, expected "
               f"{spec['expected_keys']}. The converter's key mapping may no "

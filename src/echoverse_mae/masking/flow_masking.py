@@ -192,7 +192,7 @@ def flow_to_token_scores(
 
 
 # ============================================================
-# Batch-safe stochastic masking (validated in notebook 02b)
+# Batch-safe stochastic masking
 # ============================================================
 
 def rank_tokens_batch(
@@ -214,7 +214,7 @@ def rank_tokens_batch(
         scores: (B, Ttok, Htok, Wtok) or (B, N) token motion scores
         score_noise_std: Gaussian noise standard deviation for stochastic ranking
                          σ=0.0: deterministic (debugging)
-                         σ=0.02: conservative stochasticity (recommended, validated in 02b)
+                         σ=0.02: conservative stochasticity (recommended)
                          σ>0.05: high diversity (may dilute motion guidance)
         normalize: If True, per-sample min-max normalize to [0,1] before adding noise
                    Ensures consistent noise scaling across samples with varying flow magnitudes

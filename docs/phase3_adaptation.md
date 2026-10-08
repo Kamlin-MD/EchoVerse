@@ -111,7 +111,7 @@ python scripts/generate_nested_cv_manifests.py \
     --partitions_from manifests/mimic_bp_nested
 ```
 
-The second command cuts nothing: it copies `stem`, `group_id`, `split` and
+The second command draws no new partition: it copies `stem`, `group_id`, `split` and
 `outer_fold` from the biplane manifests row for row and takes only the A4C
 volumes, so both adaptation targets use identical TRAIN, VAL and TEST patients.
 Each `outer{k}.nested.json` sidecar records the partition sizes, the realised

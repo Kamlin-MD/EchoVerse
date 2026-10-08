@@ -7,7 +7,7 @@ read-out ablation a single training run can settle, so it is pinned here as a
 property rather than checked once on a trained model's predictions.
 
 The rest of the file guards the things that would make the ablation's arms
-quietly incomparable: a head whose parameters the optimiser groups as if they
+incomparable without an error: a head whose parameters the optimiser groups as if they
 were encoder weights, a Phase-1 freeze that trains the wrong tensors, or a
 normalisation payload that decodes to a different scale than it was fitted on.
 """

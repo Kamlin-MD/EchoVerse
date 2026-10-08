@@ -28,7 +28,7 @@ Pipeline
    rows are sorted by ``ED_area_proxy`` (stable).
 
 The per-study table is round-tripped through CSV text before the merge, so the
-floats are those the original two-stage pipeline produced.
+floats match those of the original two-stage pipeline.
 
 Example
 -------

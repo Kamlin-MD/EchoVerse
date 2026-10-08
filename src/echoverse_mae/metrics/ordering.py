@@ -1,32 +1,31 @@
 """Structural validity of a volume read-out: ordering, sign, and derived EF.
 
 The shared-coordinate MIL head cannot predict an end-diastolic volume below the
-end-systolic volume of the same quantile index. That is a property of the
-construction rather than something the loss asks for — see
-``echoverse_mae.models.readout_ablation`` for the statement and its proof
-sketch — and the functions here measure the property so the claim is checked on
-real predictions instead of asserted.
+end-systolic volume of the same quantile index. This follows from the
+construction, not from the loss (see ``echoverse_mae.models.readout_ablation``
+for the statement and a proof sketch). The functions here measure the property
+on real predictions.
 
-Everything in this module is a deterministic count over predictions. It needs
-no seed, no bootstrap and no held-out comparison to mean something: either an
-arm emitted an inadmissible measurement or it did not. That makes it the one
-part of the read-out comparison that a single training run can settle, which is
-why it is reported first.
+Every quantity in this module is a deterministic count over predictions and
+needs no seed, bootstrap or held-out comparison: an arm either emitted an
+inadmissible measurement or it did not. It is therefore the part of the
+read-out comparison that a single training run can establish, and it is
+reported first.
 
 Three kinds of inadmissibility are separated, because they have different
 clinical readings:
 
 ``ordering``   EDV_q < ESV_q. The ventricle is predicted to be smaller at
-               end-diastole than at end-systole, which is not a measurement
-               error of degree but a statement that cannot be true.
+               end-diastole than at end-systole, which is physically
+               impossible rather than an error of degree.
 ``sign``       a predicted volume at or below zero. Possible for any arm that
                regresses in a z-scored coordinate without a positivity
                constraint, including the proposed one.
 ``ef_domain``  a derived EF outside [0, 1). For the proposed head this can only
                come from a non-positive EDV, since ordering is guaranteed.
 
-A rate of zero is reported as zero rather than omitted: "no violations" is the
-result for the reference arm and it has to be visible in the table.
+A rate of zero is reported as zero rather than omitted, so that the absence of
+violations for the reference arm is visible in the table.
 """
 from __future__ import annotations
 
@@ -94,9 +93,9 @@ def ordering_statistics(
             (gap[:, median_idx] < 0.0)[np.isfinite(gap[:, median_idx])].mean()
         ) if n_studies else float("nan"),
         "median_idx": int(median_idx),
-        # Magnitude matters separately from rate: a 0.2 mL crossing is a
-        # numerically indistinguishable pair, a 40 mL crossing is a different
-        # failure. Both are inadmissible; only the second is also absurd.
+        # Magnitude is reported separately from rate: a 0.2 mL crossing is a
+        # numerically indistinguishable pair, whereas a 40 mL crossing is a
+        # gross error. Both are inadmissible.
         "ordering_gap_min_ml": float(np.nanmin(gap)) if n_levels else float("nan"),
         "ordering_gap_mean_ml": float(np.nanmean(gap)) if n_levels else float("nan"),
     }
@@ -160,8 +159,8 @@ def ef_from_volume_quantiles(
     """EF as the ratio of median volumes, the manuscript's point estimate.
 
     Returns NaN where EDV is too small to divide by, rather than a large
-    number: a study whose EDV prediction collapsed has no EF, and silently
-    emitting one would put an arbitrary value into every downstream mean.
+    number. A study with a collapsed EDV prediction has no defined EF, and an
+    arbitrary value would distort every downstream mean.
     """
     edv = _as_2d(edv_q)[:, median_idx]
     esv = _as_2d(esv_q)[:, median_idx]

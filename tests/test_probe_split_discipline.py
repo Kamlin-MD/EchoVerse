@@ -1,6 +1,6 @@
 """The probe partition must be held out, and the same for every arm.
 
-Three properties, each of which the suite previously lacked:
+Three properties are checked:
 
 1. probe-train and probe-validation come from the EchoNet TRAIN and VAL splits,
    so no study the downstream evaluation holds out informs encoder selection;
@@ -131,13 +131,13 @@ def test_inner_split_is_disjoint_from_fit():
 
 @pytest.mark.parametrize("key", ["csv_path", "train_ratio", "val_ratio"])
 def test_pooled_split_configuration_is_refused(key):
-    """The shape that re-partitioned the pool at random must not be silently reread."""
+    """The retired pooled configuration, which re-partitioned at random, is refused."""
     with pytest.raises(ValueError, match="retired pooled-split keys"):
         _reject_legacy_pooled_config({key: "anything"})
 
 
 def test_registry_configures_an_inner_holdout_and_scores_only_val():
-    """The shipped registry must not stop on the partition it reports."""
+    """The released registry must not early-stop on the partition it reports."""
     from echoverse_probe_suite.config import load_yaml
 
     cfg = load_yaml(str(REPO_ROOT / "probes/configs/registry.yaml"))

@@ -254,7 +254,7 @@ def test_combinatorial_null_counts_ordered_pairs_exactly():
 def test_null_rises_with_the_candidate_count():
     values = [combinatorial_null(16, 5, 8, 1, k) for k in range(1, 6)]
     assert values == sorted(values)
-    assert values[-1] > 2 * values[0], "an enumerated set buys hits for free"
+    assert values[-1] > 2 * values[0], "enumerating candidates alone should not produce hits"
 
 
 def test_prominence_matches_scipy_for_interior_peaks():

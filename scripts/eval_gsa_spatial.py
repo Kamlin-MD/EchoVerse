@@ -1,10 +1,10 @@
-"""Does gated structural attention land on the myocardium, and does it beat chance?
+"""Measure whether gated structural attention falls on the myocardium more than chance.
 
 ``analyse_gsa_maps.py`` describes the *shape* of the attention map per temporal
-chunk across a cohort. This script asks the anatomical question instead: at the
-chunk the selector calls end-diastole, and again at end-systole, how much of the
-gate-weighted attention falls inside the left ventricle — and how much would fall
-there by chance, given how much of the frame the structure occupies.
+chunk across a cohort. This script measures anatomical localisation: at the chunk
+the selector identifies as end-diastole, and again at end-systole, how much of
+the gate-weighted attention falls inside the left ventricle, and how much would
+fall there by chance given how much of the frame the structure occupies.
 
 Two regions, both derived from the ``VolumeTracings`` polygon:
 
@@ -13,34 +13,34 @@ Two regions, both derived from the ``VolumeTracings`` polygon:
                the cavity: the bright myocardium
 
 The wall ring is the primary region. The model is supervised on volume change,
-which is carried by wall motion, so its read-out has no reason to be organised
-around the dark lumen; scoring only against the cavity would measure the wrong
-structure and under-report localisation. Both are reported.
+which is carried by wall motion, so its read-out is not expected to focus on the
+dark lumen; scoring only against the cavity would under-report localisation.
+Both regions are reported.
 
 Two scores per region, both at the encoder's native 14x14 patch resolution
-rather than at upsampled pixel resolution, because upsampling invents structure
+rather than at upsampled pixel resolution, because upsampling adds structure
 that the attention does not have:
 
-    pointing game   is the single highest-attention patch inside the region?
-    mass fraction   what share of the total attention falls inside it?
+    pointing game   whether the single highest-attention patch is inside the region
+    mass fraction   the share of total attention that falls inside it
 
-The null for both is the region's own patch coverage — the score a uniform map
-would get. It is computed per study and reported alongside, because a large
-ventricle makes both scores easier and a cohort mean without the null is
-uninterpretable.
+The null for both is the region's own patch coverage, i.e. the score of a
+uniform map. It is computed per study and reported alongside, because a large
+ventricle raises both scores and a cohort mean is not interpretable without the
+null.
 
 The ``--mask_dir`` archives are built from ``VolumeTracings.csv`` and
 ``FileList.csv`` by ``scripts/build_tracing_masks.py``.
 
 Masks are optional. Without ``--mask_dir`` the script still exports the per-study
-maps and the selector's ED/ES chunk indices, which is what the overlay figures
-need on a cohort with no tracings.
+maps and the selector's ED/ES chunk indices, which the overlay figures use on a
+cohort with no tracings.
 
-Interpretation limits, which the outputs cannot enforce:
+Interpretation limits (not enforced by the outputs):
 
   - **Attention mass is not information.** A region can dominate the map and
-    contribute nothing to the prediction. Showing contribution needs an
-    ablation, not a heatmap. This is an audit of where the read-out looks.
+    contribute nothing to the prediction. Showing contribution requires an
+    ablation. This script audits where the read-out attends.
   - Maps are normalised within a chunk, so comparison across chunks is of shape,
     not magnitude, and maps must not be compared across conditions that add or
     remove tokens.
@@ -48,7 +48,7 @@ Interpretation limits, which the outputs cannot enforce:
     from the window the entropy protocol selected, whose ED/ES frames need not
     be the traced ones; the comparison assumes the ventricle has not moved
     spatially between them. That holds for a fixed probe and fails under probe
-    motion, which is a source of pessimism here, not optimism.
+    motion, which would lower the scores rather than inflate them.
 
 Example
 -------
@@ -116,19 +116,19 @@ def fill_cavity(cavity: np.ndarray) -> np.ndarray:
 
     ``VolumeTracings`` is a *fan of chords*, not a closed outline,
     and the gaps between adjacent chords are open at the ends rather than
-    enclosed — so ``binary_fill_holes`` finds no hole and returns the input
-    unchanged. Measured: ``fill_cavity(c).sum() == c.sum()`` exactly, on every
-    study checked.
+    enclosed, so ``binary_fill_holes`` finds no hole and returns the input
+    unchanged (``fill_cavity(c).sum() == c.sum()`` exactly, on every study
+    checked).
 
-    The consequences were that the "cavity" was the chord fan rather than the
-    blood pool, and roughly 17 % of the "wall ring" — the dilation minus those
-    chords — actually lay inside the cavity, because the inter-chord gaps were
-    counted as myocardium.
+    With this fallback the "cavity" is the chord fan rather than the blood
+    pool, and roughly 17 % of the "wall ring" (the dilation minus those chords)
+    lies inside the cavity, because the inter-chord gaps are counted as
+    myocardium.
 
-    ``cavity_from_tracings`` reconstructs the real cavity instead and is used
-    whenever ``--tracings`` is supplied. This function remains only so a run
-    without the tracings CSV still produces something, and such a run is
-    flagged in the provenance. See docs/interpretability.md.
+    ``cavity_from_tracings`` reconstructs the actual cavity and is used
+    whenever ``--tracings`` is supplied. This function is kept so that a run
+    without the tracings CSV still produces output; such a run is flagged in
+    the provenance. See docs/interpretability.md.
     """
     return binary_fill_holes(cavity)
 
@@ -169,9 +169,9 @@ def cavity_for(stem: str, original_frame: int, chord_mask: np.ndarray,
                tracings: Optional[Dict[str, Dict[int, pd.DataFrame]]]) -> np.ndarray:
     """The cavity region: polygon when the tracings are available, else chords.
 
-    Falling back silently is the thing to avoid here, so the caller counts the
-    fallbacks and the provenance records them; a run with no tracings at all
-    also says so in its effective config.
+    The fallback is never silent: the caller counts fallbacks and the
+    provenance records them, and a run with no tracings at all records this in
+    its effective config.
     """
     if tracings is not None:
         rows = tracings.get(stem, {}).get(int(original_frame))
@@ -230,9 +230,9 @@ def region_scores(attention: np.ndarray, patches: np.ndarray) -> Dict[str, float
 class EncoderOnly(torch.nn.Module):
     """Adapter so a bare encoder answers the same call as the MIL model.
 
-    Only ``attn`` is produced. There are no selector weights, because there is
-    no MIL head — which is the point: this mode asks what the *representation*
-    attends to, before any volume supervision exists to organise it.
+    Only ``attn`` is produced. There are no selector weights because there is
+    no MIL head; this mode measures what the *representation* attends to before
+    any volume supervision.
     """
 
     def __init__(self, encoder: torch.nn.Module):
@@ -274,10 +274,9 @@ def equal_weight_heads(n_layers: int, n_heads: int) -> List[Dict[str, float]]:
 
     Head *selection* scores a head by the total variation between its maps at
     the model's predicted ED and ES chunks, so it needs MIL selectors and
-    cannot be run on a bare encoder. Rather than invent a substitute criterion,
-    this mode drops selection entirely: with all 144 heads at equal weight
-    there is nothing to select and nothing to confound a comparison across
-    encoders.
+    cannot be run on a bare encoder. Instead of a substitute criterion, this
+    mode omits selection: all 144 heads have equal weight, so head selection
+    cannot confound a comparison across encoders.
     """
     weight = 1.0 / float(n_layers * n_heads)
     return [{"layer": layer, "head": head, "gate_weight_norm": weight}
@@ -288,9 +287,9 @@ def window_covering(n_frames: int, required: Sequence[int]) -> Optional[List[int
     """First strided window whose sampled frames span every required frame.
 
     Used when the phase comes from the annotation rather than a selector: the
-    window has to contain the traced ED and ES frames for the comparison to
-    mean anything. Studies with no such window are skipped and counted, never
-    snapped to the nearest boundary.
+    window must contain the traced ED and ES frames for the comparison to be
+    valid. Studies with no such window are skipped and counted, not snapped to
+    the nearest boundary.
     """
     for _, _, indices in generate_strided_windows(n_frames, L=L):
         lo, hi = int(indices[0]), int(indices[-1])
@@ -334,9 +333,8 @@ def study_maps(model, video: np.ndarray, heads, t_chunks: int, s_tokens: int,
     out = model(clip.to(device), return_attn=True)
     maps = gated_attention_maps(out["attn"], heads, t_chunks, s_tokens, grid_hw, query_tokens)
     if chunks is not None:
-        # Phase supplied by the annotation. Nothing in the forward pass chooses
-        # it, which is what makes this a measure of the representation rather
-        # than of the selector.
+        # Phase supplied by the annotation. The forward pass does not choose
+        # it, so this measures the representation rather than the selector.
         ed_chunk, es_chunk = int(chunks[0]), int(chunks[1])
     else:
         ed_chunk = int(out["w_ed"][0, med_idx].argmax().item())
@@ -443,8 +441,8 @@ def main() -> None:
     print(f"Token grid: {t_chunks} chunks x {s_tokens} spatial {grid_hw}")
 
     # With --fold the split is derived from the fold column: VAL is the fold's
-    # held-out rows. Selecting every row instead would read studies the model
-    # trained on, so the split is always passed explicitly.
+    # held-out rows. Selecting every row would include studies the model
+    # was trained on, so the split is always passed explicitly.
     manifest = load_manifest(args.manifest, split=args.split.upper(), fold=args.fold)
     stems = list(manifest.stems)
     train_stems = set(manifest.stems_for_split("TRAIN"))
@@ -598,8 +596,8 @@ def main() -> None:
                     frame_ed, frame_es = int(z["frame_ed"]), int(z["frame_es"])
                     orig_ed = int(z["frame_ed_original"])
                     orig_es = int(z["frame_es_original"])
-                # Export the region that was actually scored, so an overlay
-                # drawn from this archive cannot disagree with the numbers.
+                # Export the region that was scored, so an overlay drawn from
+                # this archive matches the numbers.
                 exported[f"{stem}/cavity_ed"] = cavity_for(
                     stem, orig_ed, masks[frame_ed], tracings)
                 exported[f"{stem}/cavity_es"] = cavity_for(

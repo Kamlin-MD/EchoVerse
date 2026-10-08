@@ -1,10 +1,10 @@
 """Guards for the pretraining-ablation tooling.
 
-The ablation's whole value is that its arms differ only in the encoder weights
-and that the differences it reports are the ones the evaluator would report.
-These tests pin the two places that could quietly stop being true: the
-per-study reconstruction of the metrics, and the shared cohort definition that
-keeps two runners evaluating the same thing.
+The ablation is valid only if its arms differ only in the encoder weights and
+the differences it reports match those the evaluator would report. These tests
+check the two places where this could fail without an error: the per-study
+reconstruction of the metrics, and the shared cohort definition that keeps two
+runners evaluating the same studies.
 """
 from __future__ import annotations
 
@@ -169,23 +169,24 @@ def test_reference_arm_is_the_reported_encoder(summarise):
 
 
 def test_published_run_is_a_separate_arm_from_the_rerun_reference(summarise):
-    """The published nightly run must not be silently merged into the reference.
+    """The published run (nightly torch build) is kept separate from the reference.
 
-    The gap between them is environment and session drift. Collapsing the two
-    would hide the only yardstick available for judging a small encoder gap.
+    The difference between them reflects the software environment and the
+    training session. Merging the two would hide that difference, which is the
+    scale against which small differences between encoders are judged.
     """
     assert summarise.PUBLISHED_ARM != summarise.REFERENCE_ARM
     assert summarise.PUBLISHED_ARM in summarise.ARM_ORDER
     assert summarise.REFERENCE_ARM in summarise.ARM_ORDER
-    # The published row is last, so it reads as an addendum to the table.
+    # The published row is last, as an addendum to the table.
     assert summarise.ARM_ORDER[-1] == summarise.PUBLISHED_ARM
     assert summarise.ARM_ORDER[-2] == summarise.REFERENCE_ARM
-    # Its label has to say which build it came from, since that is its purpose.
+    # Its label must name the torch build it was trained with.
     assert "nightly" in summarise.ARM_LABEL[summarise.PUBLISHED_ARM].lower()
 
 
 def test_cross_environment_fallback_is_announced(summarise, tmp_path):
-    """Standing the published run in for the reference must be stated loudly."""
+    """Using the published run in place of the reference is reported with a warning."""
     ft = pd.DataFrame([{"arm": summarise.REFERENCE_ARM, "phase": "phase1",
                         "val/crps_norm": 0.19}])
     empty = pd.DataFrame()
@@ -213,10 +214,11 @@ def _sourced_cohorts(script: str) -> dict:
 
 
 def test_both_runners_evaluate_the_same_cohorts_and_windows():
-    """The reason scripts/lib/eval_cohorts.sh exists, asserted.
+    """Both runners take their cohorts and windows from scripts/lib/eval_cohorts.sh.
 
-    If these two ever diverge, the ablation's arms and the reference arm were
-    scored on different data and every difference in the table is confounded.
+    If the two diverged, the ablation's arms and the reference arm would be
+    scored on different data, and every difference in the table would be
+    confounded.
     """
     pair = _sourced_cohorts("run_eval_pair.sh")
     ablation = _sourced_cohorts("run_pretraining_ablation.sh")
@@ -251,7 +253,7 @@ def test_baseline_arms_cover_both_contrasts(exporter):
     assert len(external) == 2
     for name in external:
         # `full`, not `blocks_only`: a random tubelet embedding would confound
-        # "general video does not transfer" with "we discarded the tokeniser".
+        # "general video does not transfer" with "the tokeniser was discarded".
         assert arms[name]["transfer_mode"] == "full"
         assert arms[name]["state_key"] == "encoder_full"
         assert arms[name]["source"].endswith(f"{name}.pt")
@@ -264,10 +266,10 @@ def test_exporter_and_summariser_agree_on_the_arm_names(exporter, summarise):
 
 
 def test_runner_runs_every_arm_the_summariser_tabulates(summarise):
-    """The queue and the table must not drift apart.
+    """The runner and the summariser must list the same arms.
 
-    An arm the runner trains but the summariser ignores is wasted GPU time; an
-    arm the summariser expects but the runner never trains is a blank row.
+    An arm the runner trains but the summariser ignores is never reported; an
+    arm the summariser expects but the runner never trains leaves an empty row.
     """
     body = (REPO_ROOT / "scripts/run_pretraining_ablation.sh").read_text()
     listed = re.search(r"^ARMS_DEFAULT=\((.*?)\)", body, re.M).group(1).split()
@@ -286,7 +288,7 @@ def test_runner_refuses_to_overwrite_the_published_run():
 
 
 def test_runner_preflights_the_torch_build():
-    """One build across all arms, checked before hours of GPU time are spent."""
+    """One torch build for all arms, checked before any training starts."""
     body = (REPO_ROOT / "scripts/run_pretraining_ablation.sh").read_text()
     assert "TORCH MISMATCH" in body
     assert "ECHOVERSE_EXPECT_TORCH" in body

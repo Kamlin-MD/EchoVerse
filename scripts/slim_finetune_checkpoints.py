@@ -2,10 +2,9 @@
 """Drop optimiser state from fine-tuning checkpoints, and optionally the final ones.
 
 ``save_checkpoint`` writes ``model``, ``opt`` and sometimes ``scaler`` into one
-file so a run can resume. Once a run is finished the optimiser state is dead
-weight: on this model it is roughly two thirds of a 1 GB file, and nothing
-downstream loads it. A completed sweep therefore costs several times what its
-results need.
+file so a run can resume. Once a run is finished the optimiser state is not
+needed: on this model it is roughly two thirds of a 1 GB file, and nothing
+downstream loads it.
 
 This rewrites ``best_finetune.pt`` in place without ``opt``/``scaler``, keeping
 every other key -- ``model``, ``cfg``, ``epoch``, ``step``, ``best_loss``,
@@ -16,18 +15,14 @@ does not reproduce its source is an error, and the original stays.
 
 ``--drop_final`` additionally deletes ``final_finetune.pt``. That is the
 last-epoch weights, which no reported result loads when a selected checkpoint
-exists beside it; it is off by default because "no result loads it" is a claim
-about this repository at one moment, not a law.
+exists beside it. It is off by default.
 
 Rewriting a file changes its SHA-256, and the run's ``run_provenance.json``
-records the hash of the file it wrote. Rather than leave that chain broken, each
-rewrite drops a ``<name>.slim.json`` sidecar carrying the original hash, the new
-one and the keys removed, so a provenance check can still be followed through.
-Slim a checkpoint an audit is going to verify by hash only if you are prepared
-to follow that extra hop.
+records the hash of the file it wrote. Each rewrite therefore writes a
+``<name>.slim.json`` sidecar with the original hash, the new hash and the keys
+removed, so a provenance check can still be followed through the sidecar.
 
-Provenance, metrics history and predictions are never touched, so a run stays
-fully readable as a record even after its weights shrink.
+Provenance, metrics history and predictions are not modified.
 
     python scripts/slim_finetune_checkpoints.py --root outputs/mimic_adapt_nested --dry_run
     python scripts/slim_finetune_checkpoints.py --root outputs/mimic_adapt_nested --drop_final
@@ -82,8 +77,7 @@ def slim_one(path: Path, dry_run: bool) -> tuple[int, int]:
     tmp = path.with_suffix(".pt.slim-tmp")
     torch.save(slim, tmp)
 
-    # Verify before replacing. Dropping keys should be trivially safe; the point
-    # is that "should be" is not the standard a checkpoint gets held to.
+    # Verify before replacing the original file.
     reloaded = torch.load(tmp, map_location="cpu", weights_only=False)
     source, rewritten = payload["model"], reloaded["model"]
     if set(source) != set(rewritten):

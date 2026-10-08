@@ -2,14 +2,15 @@
 
 The deployed selector reads EDV and ESV off the global argmax and argmin of the
 predicted volume curve (``cycles.decompose`` records this as
-``selector_pair_is_limb``). Nothing forces those two chunks to belong to one
-beat, so on a multi-beat window the reported stroke volume can be the largest
-end-diastole of one beat against the smallest end-systole of another --
-an excursion no single cardiac cycle ever performed.
+``selector_pair_is_limb``). The two chunks are not constrained to belong to one
+beat, so on a multi-beat window the reported stroke volume can pair the largest
+end-diastole of one beat with the smallest end-systole of another, an excursion
+that no single cardiac cycle produced.
 
-Every arm here is a different answer to "which limb do we read?", evaluated on
-cached curves. The read-out arm is orthogonal to the window policy: the policy
-picks *which clip*, the arm picks *which beat inside it*.
+Each arm defined here is a different rule for choosing the limb to read, and all
+arms are evaluated on cached curves. The read-out arm is independent of the
+window policy: the policy selects the clip, and the arm selects the beat within
+it.
 
 Ranking keys
 ------------
@@ -22,27 +23,27 @@ Ranking keys
                A limb is only as well-defined as its weaker turning point, so
                the minimum is the conservative reduction; the product breaks the ties
                amplitude alone leaves.
-``centre``     limb whose midpoint sits nearest the window centre. Carries no
-               amplitude preference at all, which makes it the control that
-               isolates how much of any gain is just "pick the biggest beat".
+``centre``     limb whose midpoint sits nearest the window centre. It has no
+               amplitude preference, so it serves as a control for the effect
+               of selecting the largest beat.
 ``mean``       average the volume *quantiles* over every admissible limb, then
-               derive one EF. This follows the project's existing ensemble rule.
+               derive one EF, following the window-ensemble averaging rule.
 ``mean_ef_dominant``
                as ``mean_ef`` but averaging only limbs within 50 % of the
                window's deepest amplitude. Unweighted averaging over every limb
-               is not a fair rendering of a beat-to-beat protocol: 9.8 % of
-               enumerated limbs are shallow partial excursions (<15 mL) whose
-               EFs sit at 3-8 %, and giving those equal weight is an artefact
-               of enumeration, not a property of averaging beats.
+               does not represent a beat-to-beat protocol well: 9.8 % of
+               enumerated limbs are shallow partial excursions (<15 mL) with
+               EFs of 3-8 %, and weighting them equally reflects the
+               enumeration rather than the beats.
 ``mean_ef``    derive an EF per limb and average the *EFs*. This is the
                EchoNet-Dynamic-style beat-to-beat protocol. It is not the same
                estimator as ``mean``: EF is a nonlinear ratio, so by Jensen's
                inequality the mean of the ratios is not the ratio of the means,
-               and the two can disagree by more than the effect under test.
+               and the two can differ by more than the effect being measured.
                Reported EDV/ESV stay the limb averages, so for this arm alone
                ``ef_pred_pct`` is deliberately *not* recoverable from them.
 
-No arm may read labels.
+No arm reads labels.
 """
 from __future__ import annotations
 
@@ -62,7 +63,7 @@ def _nanmean(values) -> float:
     """Mean of the non-NaN entries; NaN when there are none.
 
     The ``selector`` and ``global`` arms record no limb statistics, so an
-    all-NaN list is expected rather than an error worth warning about.
+    all-NaN list is expected and is not treated as an error.
     """
     kept = [float(v) for v in values if v is not None and np.isfinite(float(v))]
     return float(np.mean(kept)) if kept else float("nan")
@@ -91,9 +92,8 @@ def window_readout(v_q, edv_q, esv_q, taus, arm, min_prominence_ml=2.0,
     """Volume quantiles for one window under one arm, plus what the curve looked like.
 
     Falls back to the selector read-out when the curve yields no descending
-    limb -- a flat or monotone window has no beat to find. The fallback is
-    counted, never silent: a gain that is really "most windows fell back" is
-    not a gain from beat selection.
+    limb, as for a flat or monotone window. Fallbacks are counted and reported,
+    so that their contribution can be separated from that of beat selection.
     """
     if arm not in ARMS:
         raise ValueError(f"unknown arm {arm!r}")
@@ -153,8 +153,8 @@ def study_arms(stem, group, v_q, edv, esv, starts, scores, taus, edv_true, esv_t
     """Every read-out arm under one fixed window policy, on identical candidates.
 
     The policy is resolved once from the *selector* EF and sigma, so all arms
-    see exactly the same windows. Letting each arm reselect would confound the
-    beat question with the window question.
+    see exactly the same windows. Reselecting per arm would confound beat
+    selection with window selection.
     """
     if not (np.isfinite(edv_true) and np.isfinite(esv_true)
             and edv_true > 0 and 0 <= esv_true <= edv_true):

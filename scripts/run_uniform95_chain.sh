@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Pretrain a 95%-masked uniform encoder, probe it, then fine-tune it — with a
-# gate in the middle that refuses to fine-tune until a prediction is registered.
+# Pretrain a 95%-masked uniform encoder, probe it, then fine-tune it. A gate
+# between probing and fine-tuning blocks fine-tuning until a prediction of the
+# downstream result has been registered.
 #
-# Why the check. A probe-to-downstream relationship estimated on the arms it
-# then ranks is in-sample; a further arm predicted before it is fine-tuned is an
-# out-of-sample check, provided the prediction demonstrably comes first. The
-# check makes that ordering a property of the pipeline
-# (scripts/register_prediction.py).
+# Rationale. A probe-to-downstream relationship estimated on the same arms it
+# ranks is an in-sample fit. Predicting a further arm before it is fine-tuned
+# gives an out-of-sample check, provided the prediction verifiably comes first.
+# The gate enforces that order (scripts/register_prediction.py).
 #
 #   bash scripts/run_uniform95_chain.sh              # run to the next stage that is due
 #   bash scripts/run_uniform95_chain.sh --list       # stages and estimates
 #   bash scripts/run_uniform95_chain.sh probe        # a named stage only
 #
-# Stages are skipped when their outputs exist, so this resumes. Expect to invoke
-# it more than once: it stops at the gate by design.
+# Stages are skipped when their outputs exist, so the script resumes where it
+# stopped. It stops at the gate, so it is run more than once.
 #
 # Environment
 #   ECHOVERSE_PYTHON=...    interpreter (default: python3 on PATH)
@@ -39,9 +39,9 @@ declare -A ESTIMATE=(
   [probe]="~35 min  suites B1 and C; the reference arms are already cached"
   [gate]="you      register the prediction, then run this script again"
   [finetune]="~1 h    Phase 1 then Phase 2, identical settings to the pair run"
-  # run() is called with these, not with "finetune", so they need their own
-  # entries. The lookup below is guarded anyway: a missing label must never be
-  # what kills an hour of GPU time.
+  # run() is called with these labels rather than "finetune", so they need
+  # their own entries. The lookup below is also guarded, so a missing label
+  # cannot abort a run.
   [finetune_phase1]="~40 min  frozen encoder, 20 epochs, heads only"
   [finetune_phase2]="~17 min  full fine-tune with LLRD, 5 epochs"
 )
@@ -120,9 +120,8 @@ print('  cycle_return   :', round(r['measured']['cycle_return'],4))
         --period_reference outputs/probe_results/ssim_reference/period_reference.csv \\
         --out docs/predictions/uniform_95.json
 
-  Read what it writes and keep it whether or not it turns out right — a
-  prediction that is revised after the result is not one. Then run this
-  script again and it will continue to the fine-tune.
+  Keep the registered prediction unchanged after the result is known. Then
+  run this script again to continue to the fine-tune.
 
 EOF
     exit 0
@@ -143,9 +142,9 @@ finetune)
   else
     echo "[$(date -Is)] SKIP  finetune_phase1 — already finished"
   fi
-  # Named after the W&B run id, so it cannot be known in advance. If Phase 1
-  # finished without leaving one, stop here rather than handing Phase 2 a path
-  # that is just "/best_finetune.pt".
+  # Named after the W&B run id, so it is not known in advance. If Phase 1
+  # finished without creating one, stop here rather than pass Phase 2 an
+  # invalid path ("/best_finetune.pt").
   ck="$(find "$p1/checkpoints" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)"
   if [ "$DRY" != "1" ] && [ ! -f "$ck/best_finetune.pt" ]; then
     echo "[$(date -Is)] FAIL  finetune_phase2 — no Phase-1 checkpoint under" \

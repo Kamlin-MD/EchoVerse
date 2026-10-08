@@ -14,10 +14,9 @@ from echoverse_mae.masking.flow_masking import (
     uniform_random_masking_indices,
 )
 
-# Masking strategies the MAE accepts. The dispatch below is exhaustive on
-# purpose: an unrecognised name used to fall through to flow-guided masking,
-# so a typo in a config produced a run that silently was not the ablation it
-# claimed to be.
+# Masking strategies the MAE accepts. An unrecognised name raises an error
+# rather than falling back to flow-guided masking, so a misspelt strategy in a
+# config cannot silently run a different masking scheme.
 MASKING_STRATEGIES = ("flow_guided", "uniform_random", "random_center_biased")
 
 
@@ -78,8 +77,9 @@ class EchoVerseMAE(nn.Module):
         - Reconstruction: ConvTranspose3D head for pixel-space targets
     
     Training objective:
-        Minimize pixel-space MSE on masked regions only (75% mask ratio).
-        High-motion tokens (identified via optical flow) are preferentially masked.
+        Minimize pixel-space MSE on masked regions only (mask_ratio, default 0.75;
+        the reported model uses 0.90). Under flow-guided masking, high-motion
+        tokens (identified via optical flow) are preferentially masked.
     
     Key design choices:
         1. CLS token as spectator: Participates in encoding but not in masking
@@ -211,7 +211,7 @@ class EchoVerseMAE(nn.Module):
             1. Compute flow-guided masking indices (on-the-fly scoring)
             2. Tokenize video via tubelet embedding
             3. Add fixed positional encoding
-            4. Encode visible tokens only (90% masked = 314/3136 visible)
+            4. Encode visible tokens only (e.g. 90% masked = 314/3136 visible)
             5. Unshuffle encoded tokens + append mask tokens to restore full sequence
             6. Decode full sequence (visible + masked)
             7. Reconstruct video in pixel space via ConvTranspose3D
@@ -291,7 +291,7 @@ class EchoVerseMAE(nn.Module):
         cls_tok = tokens_full[:, :1, :]    # (B, 1, enc_dim) - spectator
         patches = tokens_full[:, 1:, :]    # (B, N, enc_dim) - video tokens
 
-        # 4. Keep only visible tokens (25% of 3136 = 784 tokens)
+        # 4. Keep only visible tokens ((1 - mask_ratio) of the 3136 patch tokens)
         N_mask = ids_mask.shape[1]
 
         idx_keep = ids_keep.unsqueeze(-1).expand(-1, -1, self.enc_dim)  # (B, N_keep, enc_dim)

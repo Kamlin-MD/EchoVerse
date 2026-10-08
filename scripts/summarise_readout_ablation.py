@@ -1,43 +1,40 @@
 #!/usr/bin/env python3
 """Assemble the read-out ablation into one comparison against the proposed head.
 
-Reads what ``scripts/run_readout_ablation.sh`` produced — each arm's two
+Reads the outputs of ``scripts/run_readout_ablation.sh`` (each arm's two
 Bayesian sweeps, the trial each was selected on, and the four cohort
-evaluations — and writes the tables the manuscript needs.
+evaluations) and writes the manuscript tables.
 
 The comparison is reported in three groups, in this order, because they support
-claims of different strengths and conflating them is how an ablation gets
-oversold.
+claims of different strength.
 
 **1. Structural validity.** Whether an arm can emit an inadmissible
 measurement: EDV below ESV, a non-positive volume, an EF outside [0, 1). These
 are deterministic counts. The proposed head's ordering property is a
 consequence of pooling one value sequence with opposing weights and holds for
-every input, so a zero here is not a lucky run and a non-zero elsewhere is not
-noise. This group needs no interval and does not depend on the seed.
+every input, so these counts are not subject to sampling variation. This group
+needs no interval and does not depend on the seed.
 
 **2. Accuracy.** Component and EF error, with a paired percentile bootstrap
 against the proposed head. One seed per arm, so a gap smaller than the
-fine-tuning pipeline's seed-to-seed spread is not resolved here — and that
-spread has never been measured for this pipeline. Intervals that contain zero
-are reported as containing zero, and a difference this design cannot resolve is
-described as unresolved rather than as a tie in the proposed head's favour.
+fine-tuning pipeline's seed-to-seed spread is not resolved here; that spread
+has not been measured for this pipeline. Intervals that contain zero are
+reported as such, and a difference this design cannot resolve is described as
+unresolved.
 
-**3. Uncertainty, and what it rests on.** Coverage and width for whatever each
+**3. Uncertainty and its assumptions.** Coverage and width for whatever each
 arm predicts, plus the correlation sweep. A volume arm's EF interval is
 propagated from two marginals through an assumed Gaussian copula; an EF arm's
 is fitted. The second needs no dependence assumption and is expected to score
-better on EF interval metrics for that reason. The table says which is which
-next to every number, because a reader comparing them without that context
-would draw the wrong conclusion.
+better on EF interval metrics for that reason. The table states which
+construction applies next to every number.
 
-Why the search budgets are in the first table
----------------------------------------------
-The comparison only means anything if each read-out was given the same chance.
+Search budgets
+--------------
+The comparison is valid only if each read-out received the same tuning budget.
 The trial count, the epoch budget, the search space and the winning
-hyperparameters are therefore reported per arm before any result, so a reader
-can check that the baselines were not run on the proposed head's settings —
-which is the objection this experiment exists to remove.
+hyperparameters are therefore reported per arm before any result, so that it
+can be checked that the baselines were not run on the proposed head's settings.
 
 Usage
 -----
@@ -70,9 +67,8 @@ from echoverse_mae.models.readout_ablation import (  # noqa: E402
     head_spec,
 )
 
-# Imported rather than restated: the interval construction and the table
-# rendering are the same ones the pretraining ablation reports through, and two
-# summaries that build their intervals differently cannot be read side by side.
+# Imported rather than redefined, so that the interval construction and table
+# rendering match the pretraining ablation summary.
 from summarise_pretraining_ablation import (  # noqa: E402
     markdown_table,
     paired_bootstrap,
@@ -98,9 +94,9 @@ VALIDITY_COLS = [
 # Group 2.
 ACCURACY_COLS = [
     "edv_mae_ml", "esv_mae_ml", "ef_mae",
-    # The per-volume CRPS is carried as well as the averaged one: it is what the
-    # entropy-protocol evaluator writes, and without it the protocol contrast in
-    # section 4 has nothing on the centred-window side to difference against.
+    # The per-volume CRPS is carried as well as the averaged one, because the
+    # entropy-protocol evaluator writes it and the protocol contrast in section 4
+    # compares against it.
     "crps_edv_ml", "crps_esv_ml", "crps_vol_ml", "ef_crps",
     "edv_r", "esv_r", "ef_r",
     "edv_bias_ml", "esv_bias_ml", "ef_bias_pp",
@@ -115,16 +111,15 @@ UNCERTAINTY_COLS = [
 ]
 
 # Per-study scores the paired bootstrap runs on. Which of them exist depends on
-# the arm: an EF arm has no component scores, and that absence is the result
-# rather than a missing value to impute.
+# the arm: an EF arm has no component scores, and these are not imputed.
 PAIRED_METRICS = ["ef_mae", "ef_crps", "crps_edv_ml", "crps_esv_ml",
                   "edv_mae_ml", "esv_mae_ml"]
 
 
 # The entropy protocol is scored by scripts/eval_curve_mil.py, whose metrics.json
 # carries a different and smaller key set than the ablation evaluator's. Only
-# keys both write are compared, so a protocol contrast is never assembled from
-# two different definitions of a metric.
+# keys both write are compared, so a protocol contrast always uses one
+# definition of each metric.
 ENTROPY_COLS = ["edv_mae_ml", "esv_mae_ml", "ef_mae", "ef_bias_pp",
                 "crps_edv_ml", "crps_esv_ml", "ef_crps"]
 
@@ -226,9 +221,9 @@ def read_eval(root: Path, arm: str) -> List[Dict]:
         for key in VALIDITY_COLS + ACCURACY_COLS + UNCERTAINTY_COLS:
             row[key] = blob.get(key)
         if row.get("reports_components") is False:
-            # "False" here would read as "this arm violates the ordering". It
-            # does not: it never states the pair whose order is in question, so
-            # the property is not applicable rather than absent.
+            # The ordering property is not applicable to this arm, because it
+            # does not predict both volumes; "False" would wrongly suggest a
+            # violation.
             row["ordering_guaranteed_by_construction"] = None
         rows.append(row)
     return rows
@@ -291,7 +286,7 @@ def per_study_scores(eval_dir: Path) -> Optional[pd.DataFrame]:
 
 
 def check_against_reported(scores: pd.DataFrame, eval_dir: Path) -> List[str]:
-    """Recomputed means must match metrics.json, or the intervals mean nothing."""
+    """Check that the recomputed means match metrics.json before computing intervals."""
     reported = json.loads((eval_dir / "metrics.json").read_text())
     problems = []
     for metric in scores.columns:
@@ -499,9 +494,8 @@ def build_report(
             out.append(f"- manifest sha256: `{sha}`\n")
     if not search.empty:
         # Arms that predict volumes must have been selected on the same
-        # quantity, or their winning checkpoints were chosen by different
-        # criteria and the comparison is between two selection procedures as
-        # well as two read-outs.
+        # quantity; otherwise the comparison would also differ in the
+        # selection criterion.
         for phase in sorted(set(search["phase"])):
             sub = search[search["phase"] == phase]
             volume_metrics = sorted(set(
@@ -532,7 +526,7 @@ def build_report(
 
 
 def write_paper_table(search: pd.DataFrame, ev: pd.DataFrame, path: Path) -> None:
-    """The manuscript table: the ladder, its guarantees, and what it costs."""
+    """The manuscript table: each read-out arm, its structural guarantees and its cost."""
     if ev.empty:
         print("paper table skipped: no eval rows")
         return
@@ -544,9 +538,9 @@ def write_paper_table(search: pd.DataFrame, ev: pd.DataFrame, path: Path) -> Non
     def num(value, digits: int = 2, scale: float = 1.0, absent: str = "—") -> str:
         """A number, or a mark saying the arm does not produce one.
 
-        An arm that never predicts EDV has no EDV error. Printing a blank or a
-        NaN invites it to be read as a missing measurement rather than as a
-        quantity the read-out cannot state.
+        An arm that does not predict EDV has no EDV error. A blank or NaN would
+        suggest a missing measurement rather than a quantity the read-out does
+        not produce.
         """
         if value is None or (isinstance(value, float) and np.isnan(value)):
             return absent
@@ -559,9 +553,8 @@ def write_paper_table(search: pd.DataFrame, ev: pd.DataFrame, path: Path) -> Non
         spec = head_spec(arm)
         t = test.loc[arm]
         row = {
-            # Both the identifier and the description. The supplement's tables
-            # and the Methods ladder key on the identifier, so a table carrying
-            # only prose cannot be joined to them by a reader.
+            # Both the identifier and the description, because the supplementary
+            # tables and the Methods refer to arms by identifier.
             "Read-out": f"`{arm}`",
             "Construction": ARM_LABEL[arm],
             "Components": "yes" if spec.reports_components else "no",

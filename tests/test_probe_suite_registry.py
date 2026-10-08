@@ -81,7 +81,7 @@ def test_a_zero_radius_keeps_the_neighbours_as_hard_negatives():
 
 
 def test_a_majority_classifier_scores_chance_not_eighty_seven_percent():
-    """The whole reason the suite is scored on balanced accuracy."""
+    """Always predicting "other" scores chance under balanced accuracy, which the suite uses."""
     labels = sd.chunk_labels(torch.tensor([4]), torch.tensor([11]), T, 1)
     logits = torch.zeros(1, T, 3)
     logits[..., sd.OTHER] = 10.0                     # predicts "other" always
@@ -194,9 +194,9 @@ def test_a_symmetric_classifier_has_no_asymmetry():
 
 # ── Suite E: position residualisation ─────────────────────────────────────
 #
-# The raw suite saturated at 1.000 for every arm including the untrained one.
-# These pin the correction's contract, not its outcome — which is that neither
-# condition discriminates between arms.
+# Without this correction the suite saturated at 1.000 for every arm, including
+# the untrained one. These tests check the correction's contract, not its
+# outcome (in the reported runs, neither condition discriminates between arms).
 
 
 class _Cache:
@@ -242,8 +242,8 @@ def test_residualising_leaves_the_labels_and_stems_untouched():
 
 
 def test_an_encoder_that_is_only_position_residualises_to_nothing():
-    """echoverse_random lost 99.9% of its variance this way; the limiting case
-    is exactly zero."""
+    """A code that depends only on position is removed entirely. In the
+    reported runs, echoverse_random lost 99.9% of its variance this way."""
     code = torch.randn(T, 8)
     cache = _Cache(code.unsqueeze(0).expand(12, -1, -1).clone())
     out = se.residualise(cache, se.position_means(cache))

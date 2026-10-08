@@ -1,10 +1,10 @@
 """Run tracking: a local record always, Weights & Biases when enabled.
 
-Every stage of the pipeline records the same thing twice. The local record is a
-newline-delimited JSON file under the run's output directory and is the
-authoritative artefact: it needs no account, no network, and no service that has
-to still exist when someone reproduces the work. The Weights & Biases mirror is
-for live monitoring and cross-run comparison during development.
+Every stage of the pipeline writes the same metrics to two places. The local
+record is a newline-delimited JSON file under the run's output directory and is
+the authoritative artefact: it requires no account, network access or external
+service. The Weights & Biases mirror is for live monitoring and cross-run
+comparison during development.
 
 Enabling
 --------
@@ -19,7 +19,7 @@ W&B is on when the config says so *and* the environment does not veto it::
 The veto exists so a published configuration can stay exactly as it was run
 while a third party reproduces it without an account. ``RunTracker`` degrades to
 local-only if the package is absent or ``wandb.init`` fails, so a tracking
-outage never takes a training run with it.
+failure does not stop a training run.
 
 Usage
 -----

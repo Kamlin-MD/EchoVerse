@@ -5,10 +5,9 @@ Reads the ``metrics.json`` written under each evaluation directory by
 ``scripts/eval_curve_mil.py`` and prints one row per (arm, cohort, window),
 plus the arm-versus-arm difference on each cohort.
 
-Deliberately prints both window protocols side by side. `entropy` is the
-reported one and `middle` the compute-matched baseline; showing only whichever
-looks better after the fact is the freedom a held-out evaluation exists to
-remove.
+Both window protocols are printed side by side: `entropy` is the reported one
+and `middle` the compute-matched baseline. Reporting both avoids choosing a
+protocol after seeing the held-out results.
 
     python scripts/summarise_eval_pair.py --root outputs/eval_prediction_test
 """
@@ -22,8 +21,8 @@ from typing import Dict, List, Optional
 import pandas as pd
 
 # Lower is better for all of these; they are the quantities the manuscript
-# reports. Anything absent from a metrics.json is simply left blank rather than
-# defaulted, so a partial run is visibly partial.
+# reports. A metric absent from a metrics.json is left blank rather than
+# defaulted, so an incomplete run is visible as such.
 METRICS = ["crps_norm", "crps_edv_ml", "crps_esv_ml", "edv_mae_ml", "esv_mae_ml",
            "ef_mae"]
 

@@ -1,8 +1,8 @@
 """Signed bias with bootstrap confidence intervals.
 
 Absolute error cannot distinguish a model that systematically underestimates from
-one that systematically overestimates, and under distribution shift that
-distinction is the finding rather than a detail. These helpers report the signed
+one that systematically overestimates, and under distribution shift the
+direction of the error is often the main result. These helpers report the signed
 quantity alongside a percentile bootstrap interval.
 
 Sign convention, used everywhere in this repository:

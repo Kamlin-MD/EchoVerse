@@ -4,7 +4,7 @@
 files are the ones that were published. An archive fetched from Zenodo carries no
 Git metadata, so the verifier has to work without it, and the Git-based and
 scan-based inventories have to agree — otherwise `--check` would pass in a clone
-and fail on the archive users actually download.
+and fail on the archive users download.
 """
 from __future__ import annotations
 

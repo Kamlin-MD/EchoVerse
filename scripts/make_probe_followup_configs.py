@@ -6,7 +6,7 @@ used; ``scripts/evaluate_probe_cascade.py`` then applies fixed pass criteria
 and records any arm that satisfies all of them in ``cascade_selection.json``.
 This script reads the base encoder from there, or from ``ECHOVERSE_PROBE_CARRY``
 in ``scripts/run_probe_grid.sh``, and writes the two sweeps that depend on it, so
-the base encoder is never typed into the configs by hand.
+the base encoder is not entered into the configs by hand.
 
 ``--rankings`` remains as a fallback for reading a raw ``rankings.csv``, but it
 reflects only the Gate 3 ordering and not the gates, so a winner obtained that
@@ -19,21 +19,21 @@ Sweep B — external fairness
     The four external checkpoints, plus the winner, transferred blocks-only.
     External embeddings must be adapted to fit 1-channel 112x112 clips, and that
     adaptation is lossy; probing blocks-only removes it by giving every encoder
-    the same randomly-initialised tokenisation. Sweep A and Sweep B handicap the
-    external models in opposite directions, so a claim that holds in both is
-    worth more than either alone.
+    the same randomly-initialised tokenisation. Sweep A and Sweep B disadvantage
+    the external models in opposite directions, so a result that holds in both
+    is more robust than either alone.
 
 Sweep C — component ablation on the winner
     Four arms that each remove one thing the checkpoint supplied, to attribute
     the phase signal:
 
-    random tubelet   Pretrained blocks, randomly-initialised tubelet. Did
-                     pretraining put phase information into the tokeniser or
-                     into the blocks? (Identical to the winner's Sweep B arm,
-                     and read from there rather than recomputed.)
-    no PE            Suppress the fixed sinusoidal positional embedding. Is
-                     chunk identity recoverable from content alone? This is a
-                     test-time intervention, not a transfer ablation: the
+    random tubelet   Pretrained blocks, randomly-initialised tubelet. Tests
+                     whether pretraining placed phase information in the
+                     tokeniser or in the blocks. (Identical to the winner's
+                     Sweep B arm, and read from there rather than recomputed.)
+    no PE            Suppress the fixed sinusoidal positional embedding. Tests
+                     whether chunk identity is recoverable from content alone.
+                     This is a test-time intervention, not a transfer ablation: the
                      encoder is pretrained with these embeddings either way, so
                      a drop shows the read-out leans on position, not that
                      pretraining ignored it.
@@ -166,9 +166,9 @@ def matched_control(winner: str) -> Optional[str]:
     """The winner's ratio-matched counterpart under the other masking strategy.
 
     ``echoverse_flow_75`` -> ``echoverse_uniform_75``, and back. Returns None
-    when the winner's id does not name a strategy — an external arm, or an
-    encoder whose id does not follow the grid's convention — in which case the
-    ablation sweep runs on the winner alone and says so.
+    when the winner's id does not name a strategy (an external arm, or an
+    encoder whose id does not follow the grid's convention); the ablation sweep
+    then runs on the winner alone and reports this.
     """
     for strategy in STRATEGIES:
         token = f"_{strategy}_"
@@ -184,9 +184,9 @@ def ablation_arms(encoder_id: str, checkpoint: str) -> List[dict]:
     One arm per thing the checkpoint or the input supplied, so each drop
     attributes the phase signal to that component. Run identically for the
     winner and for its matched control, because an ablation on one encoder shows
-    only that the component matters *for that encoder* — it is the difference
-    between the two encoders' drops that says whether the masking strategy put
-    the signal there.
+    only that the component matters *for that encoder*. The difference between
+    the two encoders' drops indicates whether the masking strategy placed the
+    signal there.
     """
     native = {"checkpoint": checkpoint, "transfer_mode": "native"}
     return [
@@ -199,8 +199,8 @@ def ablation_arms(encoder_id: str, checkpoint: str) -> List[dict]:
          "ablation": {"positional_embedding": False}},
         {"id": f"{encoder_id}_random_cls", **native,
          "ablation": {"cls_token": "random"}},
-        # Pretrained blocks, randomly initialised tokeniser: did pretraining put
-        # the phase signal into the tubelet or into the blocks?
+        # Pretrained blocks, randomly initialised tokeniser: tests whether
+        # pretraining placed the phase signal in the tubelet or in the blocks.
         {"id": f"{encoder_id}_random_tubelet", "checkpoint": checkpoint,
          "transfer_mode": "blocks_only"},
         {"id": f"{encoder_id}_shuffled_chunks", **native,
@@ -226,9 +226,9 @@ def derived_config(overrides: dict) -> dict:
 
     Emitting `extends: registry.yaml` rather than a full copy means the model
     block, the seeds, the partition CSVs and the suite hyperparameters of a
-    follow-up sweep are the primary sweep's by construction. A copy would let
-    them drift, and a follow-up run under settings that no longer match Sweep A
-    cannot be read against it.
+    follow-up sweep are the primary sweep's by construction. A copy could
+    diverge from Sweep A, and the follow-up results would then not be
+    comparable with it.
     """
     cfg = {"extends": BASE_CONFIG.name}
     cfg.update(yaml.safe_load(yaml.safe_dump(overrides)))
@@ -282,8 +282,7 @@ def main() -> None:
     base_cfg = yaml.safe_load(BASE_CONFIG.read_text())
 
     # The generated configs inherit via `extends: registry.yaml`, which the probe
-    # loader resolves relative to the child. Written elsewhere, they would look
-    # for a parent that is not there.
+    # loader resolves relative to the child, so they must be written next to it.
     if args.out_dir.resolve() != BASE_CONFIG.parent.resolve():
         print(f"[warn] --out_dir is not {BASE_CONFIG.parent}, so the generated "
               f"`extends: {BASE_CONFIG.name}` will not resolve from there. Copy "
@@ -316,8 +315,8 @@ def main() -> None:
         )
 
     winner_ckpt = checkpoint_for(base_cfg, winner)
-    # Recorded in both generated headers. A derived sweep that does not say how
-    # its base encoder was chosen invites the reader to assume a gate decision.
+    # Recorded in both generated headers, so that each derived sweep states how
+    # its base encoder was chosen.
     provenance = f"# Base encoder: {winner} ({origin})."
     if args.rationale:
         provenance += f"\n# Rationale: {args.rationale}"
@@ -344,12 +343,12 @@ def main() -> None:
 # regenerate.
 {provenance}
 #
-# Transformer blocks are loaded and the tubelet embedding and CLS token stay
+# Transformer blocks are loaded; the tubelet embedding and CLS token stay
 # randomly initialised, so every encoder is read out through the same
-# tokenisation. That removes the lossy embedding adaptation the external models
-# need under full transfer, at the cost of discarding the tokeniser they
-# learned. Sweep A handicaps them the other way; a conclusion that survives both
-# is the one to report.
+# tokenisation. This avoids the lossy embedding adaptation that full transfer
+# requires for the external models, but discards the tokeniser they learned.
+# Sweep A has the opposite limitation, so conclusions are drawn only where the
+# two sweeps agree.
 #
 # Run
 #   PYTHONPATH=probes python -m echoverse_probe_suite.run_probes \\
@@ -378,10 +377,9 @@ def main() -> None:
             control = None
 
     cfg_c["encoders"] = [
-        # The cascade gates every arm against a randomly initialised encoder, so
-        # an ablation arm can be asked whether it still *has* each probed
-        # property rather than only how far it falls behind the intact arm.
-        # rankings.csv answers the second question, against the intact arm.
+        # The cascade compares every arm with a randomly initialised encoder, so
+        # it tests whether an ablation arm still *has* each probed property.
+        # rankings.csv reports how far the arm falls behind the intact arm.
         {"id": "echoverse_random", "checkpoint": None},
         *ablation_arms(winner, winner_ckpt),
     ]
@@ -398,15 +396,16 @@ def main() -> None:
 # regenerate.
 {provenance}
 #
-# Each arm removes or replaces one thing the checkpoint or the input supplied,
-# so the drop attributes the phase signal to that component. The intact arm
-# repeats the Sweep A entry and is the reference the others are read against.
+# Each arm removes or replaces one component supplied by the checkpoint or the
+# input, so the resulting drop attributes the phase signal to that component.
+# The intact arm repeats the Sweep A entry and is the reference for the others.
 #
-# Run on the winner AND on its ratio-matched counterpart under the other masking
-# strategy. An ablation on one encoder shows only that a component matters for
-# that encoder; it is the DIFFERENCE BETWEEN THE TWO ENCODERS' DROPS that says
-# whether the masking strategy is what put the signal there. Holding the mask
-# ratio fixed is what makes the pair a controlled comparison.
+# The ablations are run on the base encoder and on its ratio-matched
+# counterpart under the other masking strategy. An ablation on one encoder
+# shows only that a component matters for that encoder; the difference between
+# the two encoders' drops indicates whether the masking strategy placed the
+# signal there. Holding the mask ratio fixed makes the pair a controlled
+# comparison.
 #
 #   _pe_grid           Positional code re-parameterised as independent
 #                      sinusoids over t, h and w. The pretrained code is a
@@ -417,27 +416,27 @@ def main() -> None:
 #                      neighbour reads as 14 steps where a w neighbour reads as
 #                      1. The factorised code separates them.
 #   _pe_grid_no_time   The same factorised code with the temporal slice zeroed.
-#                      Spatial position survives, temporal position does not —
-#                      an ablation the flat code cannot express at all.
-#                      _pe_grid vs _pe_grid_no_time is the informative contrast:
-#                      same parameterisation, differing only in whether the
-#                      model is told *when*. Either against _intact also
-#                      changes the parameterisation, so read that pair first.
+#                      Spatial position is kept and temporal position removed,
+#                      which the flat code cannot express.
+#                      _pe_grid vs _pe_grid_no_time is the primary contrast:
+#                      the same parameterisation, differing only in temporal
+#                      position. Comparing either with _intact also changes the
+#                      parameterisation.
 #   _no_pe             Positional embedding suppressed entirely.
 #   _random_cls        CLS token re-randomised. The probe reads patch tokens, so
-#                      this should be inert; it is a control on that claim.
+#                      this is expected to have no effect; it is a control.
 #   _random_tubelet    Pretrained blocks with a randomly initialised tokeniser.
-#                      Did pretraining put phase information into the tubelet or
-#                      into the transformer blocks?
+#                      Separates phase information in the tubelet embedding
+#                      from that in the transformer blocks.
 #   _shuffled_chunks   Temporal chunk order permuted per study, with the ED/ES
 #                      labels carried along so the task stays answerable. Frames
-#                      are untouched, so a drop separates genuine temporal
-#                      dynamics from per-frame appearance.
+#                      are untouched, so a drop separates temporal dynamics
+#                      from per-frame appearance.
 #
-# EVERY POSITIONAL ARM IS A TEST-TIME INTERVENTION, not a transfer ablation. All
-# checkpoints are pretrained with the flat code, so a drop shows the read-out
-# depends on the code it was trained with — not that pretraining failed to
-# encode position. Describe them that way.
+# The positional arms are test-time interventions, not transfer ablations. All
+# checkpoints are pretrained with the flat code, so a drop shows that the
+# read-out depends on the code it was trained with, not that pretraining failed
+# to encode position.
 #
 # Run
 #   PYTHONPATH=probes python -m echoverse_probe_suite.run_probes \\

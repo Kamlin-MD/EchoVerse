@@ -30,10 +30,9 @@ def _resize_tensor_with_pad(x: torch.Tensor, target_hw: Tuple[int, int] = TARGET
     so the original aspect ratio is preserved.  Uses torch.nn.functional.interpolate
     so no additional dependencies (e.g. cv2) are required.
 
-    Added for MIMIC compatibility: MIMIC NPZ files store raw 256×256 frames
-    under the 'frames' key, whereas EchoNet stores pre-resized 112×112 frames
-    under the 'video' key.  Calling this at dataset load time avoids any
-    offline preprocessing step.
+    MIMIC NPZ files store raw 256×256 frames under the 'frames' key, whereas
+    EchoNet stores pre-resized 112×112 frames under the 'video' key. Resizing at
+    dataset load time avoids a separate offline preprocessing step.
 
     Args:
         x:         (1, T, H, W) float32 tensor in [0, 1].

@@ -40,8 +40,8 @@ EF_THRESHOLD = T.HF_EF_THRESHOLD
 def load_arm(arm_dir: Path, eval_suffix: str) -> Optional[pd.DataFrame]:
     """Concatenate an arm's per-fold predictions, or None if none are present.
 
-    Fails loudly on a partial arm: four folds pooled and called five is the
-    kind of thing that survives review and should not.
+    Raises an error on a partial arm, so that fewer than five folds are never
+    pooled and reported as the full cohort.
     """
     paths = sorted(arm_dir.glob(f"fold*_{eval_suffix}/predictions.csv"))
     if not paths:

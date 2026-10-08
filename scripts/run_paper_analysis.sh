@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Inference-time and interpretability analyses for the reported model.
 #
-# Everything here reads the reported uniform-90 Phase-2 checkpoint, applied
-# unchanged (zero-shot), or the pretrained encoders themselves. Nothing here
-# trains a model or changes a reported prediction: the principal metrics come
+# Every stage reads either the reported uniform-90 Phase-2 checkpoint, applied
+# unchanged (zero-shot), or the pretrained encoders. No stage trains a model or
+# changes a reported prediction: the principal metrics come
 # from scripts/run_eval_pair.sh, and the external adaptation from
 # scripts/run_mimic_adapt_nested.sh. This script adds the per-study latent
 # volume-time curves, the temporal analyses and the encoder attention read-out.
@@ -15,7 +15,7 @@
 # Completed stages are skipped on a re-run, so an interrupted queue resumes.
 # Run times are measured on one RTX 5090.
 #
-# Adapted (Phase-3) models are deliberately absent. The reported adaptation is
+# Adapted (Phase-3) models are not included. The reported adaptation is
 # nested and patient-disjoint, so there is no single adapted model; its
 # held-out predictions are produced fold by fold by run_mimic_adapt_nested.sh.
 #
@@ -98,7 +98,7 @@ done
 
 mkdir -p "$LOGDIR" "$OUT"
 
-# ---- preflight: refuse to start on a missing input -----------------------
+# ---- preflight: stop if a required input is missing ----------------------
 echo "== preflight =="
 fail=0
 for f in "$ZS_DIR/best_finetune.pt" "$ZS_DIR/norms.pt" \

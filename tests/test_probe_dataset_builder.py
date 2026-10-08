@@ -133,8 +133,8 @@ def test_official_mode_refuses_to_partition_held_out_studies(echonet_like):
 
     ``--split_mode official`` maps each study to the EchoNet split it belongs
     to, and a TEST study has no admissible side to land on: it may neither fit the
-    probe heads nor score them. Failing is the point — silently routing it
-    somewhere would put held-out data back into encoder selection.
+    probe heads nor score them. The builder therefore fails: routing it to
+    either side would put held-out data into encoder selection.
     """
     out_dir = echonet_like["root"] / "official_all"
     result = run_script(
@@ -173,8 +173,9 @@ def test_official_partition_follows_the_echonet_split(echonet_like):
 def test_partition_is_independent_of_input_row_order(echonet_like):
     """Shuffling the inputs must not change who lands in validation.
 
-    The originally published partition was drawn in an order the input CSVs do
-    not determine, which is why it cannot be recovered; this pins the fix.
+    The partition used originally was drawn in an order the input CSVs do not
+    determine, so it cannot be reconstructed. The current partition does not
+    depend on input order, and this test checks that.
     """
     base_dir, _ = _build(echonet_like, "order_a",
                          "--splits", "ALL", "--split_mode", "stratified")
@@ -242,7 +243,7 @@ def test_none_mode_emits_a_pooled_table_over_the_held_out_split(echonet_like):
 
 
 def test_none_mode_keeps_the_official_guard_intact(echonet_like):
-    """Adding the pooled mode must not have loosened the selection path."""
+    """With the pooled mode available, official mode still refuses TEST studies."""
     out_dir = echonet_like["root"] / "official_still_refuses"
     result = run_script(
         "build_probe_dataset.py",

@@ -16,8 +16,8 @@ So two generators have known answers, and both are exercised here:
     window-locked a chunk's value depends only on its index in the input, not on
                   the video. Recovered frames must disagree by exactly the shift.
 
-If the first test ever fails, the geometry is wrong and every equivariance number
-is wrong with it.
+If the first test fails, the window geometry is wrong, and so is every
+equivariance result that depends on it.
 """
 from __future__ import annotations
 
@@ -97,25 +97,25 @@ def test_whole_chunk_shift_recovers_identical_frames(stride, chunk_shift):
     matched, _, _ = match_limbs(left, right, 2.0 * chunk_frames)
     assert matched, "the overlap should contain a comparable limb"
     # The claim under test: where a limb is comparable in both views, the
-    # original frames it names are identical -- not close, identical. Limbs
-    # comparable in only one view are a separate matter, see the test below.
+    # original frames it names are identical, not merely close. Limbs
+    # comparable in only one view are covered by the test below.
     for a, b in matched:
         assert a["ed_frame"] == b["ed_frame"], (stride, chunk_shift, a, b)
         assert a["es_frame"] == b["es_frame"], (stride, chunk_shift, a, b)
 
 
 def test_a_plateau_reaching_the_edge_is_comparable_in_one_view_only():
-    """The one asymmetry a whole-chunk shift can still produce.
+    """The one asymmetry a whole-chunk shift can produce.
 
     A trough sitting on a flat run is an interior minimum while the run has a
     higher chunk beyond it, and boundary-anchored once the shift slides that run
     onto the window edge -- from there the curve cannot say whether the trough
     continues past the window. The frames the two views name are still
-    identical; the limb is simply evidence in one view and not the other.
+    identical; the limb is comparable in one view and not the other.
 
-    The script charges this to the model, in ``unmatched_limb_frac``. That is
-    the conservative direction and it is deliberate: better to under-state
-    equivariance than to quietly drop the inconvenient limbs.
+    The script counts this against the model, in ``unmatched_limb_frac``. This
+    is the conservative choice: it under-states equivariance rather than
+    excluding limbs that do not match.
     """
     stride, chunk_shift = 2, -1
     delta = chunk_shift * TUBELET_T * stride
@@ -154,7 +154,7 @@ def test_half_chunk_shift_disagrees_only_by_quantisation():
 
 
 def test_a_limb_with_an_edge_extremum_is_not_comparable():
-    """The defect that made an earlier version compare two different limbs.
+    """A limb with an extremum on the window edge is excluded from comparison.
 
     A limb whose minimum sits on the window edge has that end placed by the
     truncation, so it is excluded even when its maximum is genuinely interior

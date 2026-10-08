@@ -1,25 +1,25 @@
-"""Do the model's candidate cardiac cycles contain the traced ED/ES pair?
+"""Test whether the model's candidate cardiac cycles contain the traced ED/ES pair.
 
 The fine-tuned model is supervised on two volumes per study and never on a frame
 index, so where it places end-diastole and end-systole is an unsupervised
 by-product. ``scripts/eval_temporal_localisation.py`` measures that as a distance
-from the argmax and argmin of the latent volume curve. This script asks the
-sharper question: decompose the curve into its descending limbs, enumerate each
-as a candidate ``(ED, ES)`` pair, and record *how* the traced pair was recovered
--- by the top-ranked candidate, by a lower-ranked one, a whole beat away, half of
-it, or not at all.
+from the argmax and argmin of the latent volume curve. This script decomposes
+the curve into its descending limbs, enumerates each as a candidate
+``(ED, ES)`` pair, and records *how* the traced pair was recovered: by the
+top-ranked candidate, by a lower-ranked one, a whole beat away, half a beat
+away, or not at all.
 
-That distinction exists because of the window geometry. A 32-frame window at
-stride 4 spans 124 original frames, several beats, so the curve legitimately
-holds several systolic limbs and the annotator traced one. A single argmax/argmin
-readout cannot express "found a real cycle, one beat over", and charges it as a
-localisation error.
+The distinction is needed because of the window geometry. A 32-frame window at
+stride 4 spans 124 original frames, i.e. several beats, so the curve can
+correctly contain several systolic limbs while the annotator traced only one. A
+single argmax/argmin readout counts a correct cycle one beat away from the
+traced one as a localisation error.
 
-What makes the number reportable
---------------------------------
-A match rate over an enumerated candidate set rises for free with the size of
-that set, so the rate alone says nothing. Four things are therefore computed
-beside it, and the summary is not interpretable without them:
+Controls for the match rate
+---------------------------
+A match rate over an enumerated candidate set increases with the size of that
+set, so the rate alone is not informative. Four quantities are therefore
+computed alongside it, and the summary should be read together with them:
 
   candidate counts   the per-study number of candidates, and the match rate
                      stratified by it.
@@ -29,18 +29,18 @@ beside it, and the summary is not interpretable without them:
                      annotations; and a circular shift of the curve, which
                      preserves curve shape statistics while destroying phase.
   a prominence sweep every match class recomputed across the grid of the two
-                     free parameters of the derivation, so the headline can be
-                     seen not to be a threshold artefact.
+                     free parameters of the derivation, showing whether the
+                     primary result depends on the thresholds.
   an annotation-free corroboration  the EF implied by the top-ranked pair,
                      correlated with true EF. Real limbs track EF; artefacts do
-                     not. This uses no frame annotation at all.
+                     not. This uses no frame annotation.
 
 Split discipline
 ----------------
 The probe candidate tables ship with TRAIN and VAL rows only, and probe-VAL is
 the set the encoder was *selected* on using ED/ES chunk position as the
-criterion. A match rate there is circular. Build a TEST table with the same
-window rule for the headline:
+criterion, so a match rate there is circular. The primary result uses a TEST
+table built with the same window rule:
 
     python scripts/build_probe_dataset.py \
       --volume_tracings data/echonet_dynamic/VolumeTracings.csv \
@@ -50,8 +50,9 @@ window rule for the headline:
       --splits TEST --split_mode none
 
 Running on TRAIN or VAL rows needs ``--allow_seen_data``, which stamps
-``seen_data: true`` into the metrics and provenance. It is for the ceiling
-number and for fixing the prominence thresholds, never for the headline.
+``seen_data: true`` into the metrics and provenance. These runs are used for the
+upper-bound estimate and for fixing the prominence thresholds, not for the
+primary result.
 
 Outputs
 -------
@@ -122,11 +123,11 @@ TUBELET_T = 2
 N_CHUNKS = L // TUBELET_T
 HIT_CLASSES = ("solid", "derived")
 
-#: Both candidate statistics get their own null, because they are different
-#: claims. ``solid_rate`` is "the top-ranked limb is the traced pair" and
-#: ``hit_rate`` is "some enumerated limb is". Quoting one against the other's
-#: null overstates the case, since admitting k candidates raises the hit-rate
-#: null well above the rank-1 null.
+#: Each candidate statistic has its own null, because they measure different
+#: things. ``solid_rate`` is "the top-ranked limb is the traced pair" and
+#: ``hit_rate`` is "some enumerated limb is". Comparing one against the other's
+#: null would overstate the result, since admitting k candidates raises the
+#: hit-rate null well above the rank-1 null.
 NULLED_STATISTICS: Dict[str, Tuple[str, ...]] = {
     "solid_rate": ("solid",),
     "hit_rate": HIT_CLASSES,
@@ -143,13 +144,13 @@ def candidate_window(start_idx: int, stride: int) -> List[int]:
 
 
 def check_row_geometry(row: Any, indices: Sequence[int]) -> Optional[str]:
-    """Re-derive a candidate row's own geometry, or say why it does not hold.
+    """Re-derive a candidate row's own geometry, or report why it does not hold.
 
     The table was written by ``build_probe_dataset.py`` under this repo's
     sampler. Recomputing the window from ``start_idx`` and ``stride`` and
-    checking that it still lands where the row says it does catches a table
-    built under a different sampler, which would otherwise show up as a
-    mysterious loss of match rate rather than as an error.
+    checking it against the row detects a table built under a different
+    sampler, which would otherwise appear as an unexplained loss of match rate
+    rather than as an error.
     """
     if int(indices[-1]) != int(row.end_idx):
         return f"end_idx {row.end_idx} != start_idx + 31*stride ({indices[-1]})"
@@ -293,8 +294,8 @@ def period_bounds(stride: int, fps: float, hr_lo: float,
 
     A beat at ``hr`` bpm lasts ``60 * fps / hr`` original frames, and one chunk
     is ``tubelet_t * stride`` of them. Outside this band a peak-to-peak spacing
-    is ripple being read as a beat -- the unrestricted estimator produced
-    "periods" of 2 to 3 chunks on real curves, which is 125 to 190 bpm.
+    reflects ripple rather than a beat: without the band, the estimator produced
+    "periods" of 2 to 3 chunks on real curves, i.e. 125 to 190 bpm.
     """
     frames_per_chunk = TUBELET_T * max(int(stride), 1)
     return (60.0 * fps / (hr_hi * frames_per_chunk),
@@ -361,7 +362,7 @@ def study_record(row: Any, curve_q: np.ndarray, extra: Dict[str, Any],
                                 if top.ed_value > 0 else np.nan),
         })
 
-    # The deployed readout, scored the old way, so the two are comparable.
+    # The deployed argmax/argmin readout, scored for comparison.
     for tolerance in args.tolerances:
         record[f"selector_hit_tol{tolerance}"] = bool(
             abs(record["selector_ed_chunk"] - ed_chunk) <= tolerance
@@ -384,7 +385,7 @@ def study_record(row: Any, curve_q: np.ndarray, extra: Dict[str, Any],
             N_CHUNKS, ed_chunk, es_chunk, tolerance, len(result.pairs)
         )
 
-    # Do the extrema sit still across the predicted quantiles? If the curve's
+    # Stability of the extrema across the predicted quantiles. If the curve's
     # turning points move with the quantile, the localisation is not a property
     # of the study.
     arg_max = [int(np.argmax(curve_q[q])) for q in range(curve_q.shape[0])]
@@ -422,8 +423,8 @@ def json_ready(value: Any) -> Any:
     """Recursively replace non-finite floats with null.
 
     An empty stratum gives a NaN rate, and a NaN in a metrics file is both
-    invalid JSON and easy to mistake for zero downstream. ``null`` says "this
-    was not measured", which is what it means.
+    invalid JSON and easy to mistake for zero downstream. ``null`` records that
+    the value was not measured.
     """
     if isinstance(value, dict):
         return {key: json_ready(item) for key, item in value.items()}
@@ -465,10 +466,10 @@ def permutation_null(records: pd.DataFrame, decompositions: Dict[str, Any],
     """Match rate when each study is scored against another study's label.
 
     Labels are permuted *within* strata of (window mode, stride), so the
-    positional prior in the annotations survives the permutation. That is the
-    point: annotated ED clusters near the window start and near chunk 8, and a
-    model that merely shares that bias would beat a uniform null while carrying
-    no phase information. It cannot beat this one.
+    positional prior in the annotations is preserved. Annotated ED clusters near
+    the window start and near chunk 8, so a model that only shares that bias
+    would beat a uniform null without carrying phase information, but would not
+    beat this one.
 
     Singleton strata cannot be permuted and are excluded from the null; their
     count is reported so the two denominators can be compared.
@@ -509,14 +510,14 @@ def circular_shift_null(records: pd.DataFrame, curves: Dict[str, np.ndarray],
                         ) -> Dict[str, Any]:
     """Match rate when each curve is rolled by a random non-zero offset.
 
-    Keeps every shape statistic of the curve -- amplitude, number of limbs,
-    prominences -- and destroys only its alignment to the clip. A match rate
-    that survives this is a match rate earned by curve shape alone.
+    Keeps every shape statistic of the curve (amplitude, number of limbs,
+    prominences) and removes only its alignment to the clip. The match rate
+    under this null is the rate attainable from curve shape alone.
 
-    The roll introduces a discontinuity at the wrap point, which can manufacture
-    a turning point the curve did not have. This null therefore carries slightly
-    more candidates than the curves it is drawn from, which over-states the
-    chance level rather than under-stating it.
+    The roll introduces a discontinuity at the wrap point, which can create a
+    turning point the curve did not have. This null therefore has slightly more
+    candidates than the curves it is drawn from, so it over-states rather than
+    under-states the chance level.
     """
     rates: Dict[str, List[float]] = {name: [] for name in NULLED_STATISTICS}
     for _ in range(draws):
@@ -558,10 +559,9 @@ def prominence_sweep(candidates: pd.DataFrame, curves: Dict[str, np.ndarray],
                      ) -> pd.DataFrame:
     """Every match class recomputed over the grid of the two free parameters.
 
-    The absolute and relative prominence gates are the only knobs in the
-    derivation, and the match rate moves with them. Publishing one cell of this
-    grid without the grid invites the reader to assume the cell was not chosen
-    for its number.
+    The absolute and relative prominence gates are the only free parameters in
+    the derivation, and the match rate depends on them. The full grid is
+    reported so that the chosen setting can be assessed against the others.
     """
     rows: List[Dict[str, Any]] = []
     by_stem = {str(row.stem): row for row in candidates.itertuples(index=False)}
@@ -722,8 +722,8 @@ def main() -> None:
     }
     manifest_provenance: Dict[str, Any] = {}
     if args.manifest:
-        # No split selected: only the TRAIN membership of the manifest matters
-        # here, and requiring a particular split to exist would be incidental.
+        # No split selected: only the TRAIN membership of the manifest is used
+        # here, so no particular split is required.
         manifest = load_manifest(args.manifest)
         manifest_provenance = manifest.provenance()
         train_stems = set(manifest.stems_for_split("TRAIN"))

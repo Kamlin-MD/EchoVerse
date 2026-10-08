@@ -5,12 +5,12 @@
 # Base encoder: echoverse_uniform_90 (carried forward by hand).
 # Rationale: Probe profile, attention inspection and Phase-1/2 CRPS; the gates named no winner (see cascade.md)
 #
-# Transformer blocks are loaded and the tubelet embedding and CLS token stay
+# Transformer blocks are loaded; the tubelet embedding and CLS token stay
 # randomly initialised, so every encoder is read out through the same
-# tokenisation. That removes the lossy embedding adaptation the external models
-# need under full transfer, at the cost of discarding the tokeniser they
-# learned. Sweep A handicaps them the other way; a conclusion that survives both
-# is the one to report.
+# tokenisation. This avoids the lossy embedding adaptation that full transfer
+# requires for the external models, but discards the tokeniser they learned.
+# Sweep A has the opposite limitation, so conclusions are drawn only where the
+# two sweeps agree.
 #
 # Run
 #   PYTHONPATH=probes python -m echoverse_probe_suite.run_probes \

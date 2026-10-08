@@ -6,19 +6,20 @@ the argmax of either selector is therefore *exactly* taking the global maximum
 or minimum of the curve, and a single (global max, global min) pair is the only
 localisation that readout can express.
 
-That is too coarse for the window geometry in use. A 32-frame window sampled at
-stride 4 spans 124 original frames -- several beats at any plausible heart rate --
-so the curve holds several descending limbs, each a candidate systole. An
-annotator traced one of them. The global extremum pair may straddle two
-different beats, and a model that found a real cycle one beat away from the
-traced one scores as badly as a model that found nothing.
+This is coarse relative to the window geometry. A 32-frame window sampled at
+stride 4 spans 124 original frames, which covers several beats at any plausible
+heart rate, so the curve contains several descending limbs, each a candidate
+systole. The annotation traces one of them. The global extremum pair may span
+two different beats, and a distance-based score treats a model that finds a
+real cycle one beat away from the traced one the same as a model that finds no
+cycle.
 
 This module decomposes the curve into its alternating extrema and enumerates
 the descending limbs as candidate ``(ED, ES)`` pairs, so that a match can be
-reported as one of a fixed set of outcomes -- the top-ranked pair matched, a
+reported as one of a fixed set of outcomes (the top-ranked pair matched, a
 lower-ranked candidate matched, the right phase matched on the wrong beat, one
-event matched, nothing matched, or the curve admitted no pair at all -- rather
-than as a distance that silently conflates them.
+event matched, nothing matched, or the curve admitted no pair) rather than as a
+single distance that does not distinguish these cases.
 
 Everything here is pure and deterministic: the curve goes in, candidate pairs
 and a match class come out. Model loading, decoding and the null models live in
@@ -27,9 +28,9 @@ throughout; one chunk is ``tubelet_t`` sampled frames, hence ``tubelet_t *
 stride`` original frames, which is the resolution floor of any match reported
 from here.
 
-The reporting contract these outcomes feed is docs/temporal_analyses.md. It is
-the part that matters: a candidate-derived match rate quoted without its
-candidate-count distribution and its null is not interpretable.
+How these outcomes are reported is described in docs/temporal_analyses.md. A
+candidate-derived match rate is interpretable only together with its
+candidate-count distribution and its null.
 """
 from __future__ import annotations
 
@@ -223,10 +224,10 @@ def find_extrema(curve: Sequence[float], min_prominence: float = 0.0,
     trivially passable, and a high-amplitude curve makes the absolute gate
     trivially passable.
 
-    These two numbers are the only free parameters in the whole derivation, and
-    the match rate moves with them. They must be fixed on data that is not the
-    data being reported on, and the sensitivity of the result to them reported
-    alongside it. ``scripts/eval_cycle_pairs.py`` sweeps them for exactly that.
+    These two thresholds are the only free parameters of the decomposition, and
+    the match rate depends on them. They are fixed on data other than the data
+    reported on, and the sensitivity of the result to them is reported
+    alongside it. ``scripts/eval_cycle_pairs.py`` sweeps them for this purpose.
     """
     curve = np.asarray(curve, dtype=float)
     if curve.ndim != 1:
@@ -285,8 +286,7 @@ def estimate_period(extrema: Sequence[Extremum], min_intervals: int = 2,
                     bounds: Optional[Tuple[float, float]] = None) -> PeriodEstimate:
     """Beat length in chunks from the interior maximum-to-maximum spacings.
 
-    Three deliberate restrictions, each of which was reached by looking at what
-    the unrestricted version produced on real curves:
+    Three restrictions apply:
 
     **Interior maxima only.** A maximum on the window edge is placed by the
     truncation, not by the curve (see ``_run_kind``), so including it
@@ -294,9 +294,9 @@ def estimate_period(extrema: Sequence[Extremum], min_intervals: int = 2,
 
     **At least ``min_intervals`` intervals.** Two maxima give one interval, and
     one interval is a single measurement of a single beat. Since beats are not
-    repeats of one another, calling that "the period" and then computing integer
-    multiples of it is not sound. The default of 2 is the weakest defensible
-    requirement, not a comfortable one.
+    exact repeats of one another, a single interval is not treated as the period
+    or used to compute integer multiples of it. The default of 2 is the minimum
+    requirement.
 
     **Inside ``bounds``.** A plausible band in chunks, which the caller derives
     from frame rate and sampling stride; outside it the "period" is ripple being
@@ -304,8 +304,9 @@ def estimate_period(extrema: Sequence[Extremum], min_intervals: int = 2,
     admissible on interval count alone.
 
     ``cv`` is the coefficient of variation of the intervals and summarises
-    beat-to-beat variability. It is reported, never thresholded here:
-    a variable rhythm is a property of the heart, not a defect of the estimate.
+    beat-to-beat variability. It is reported but not thresholded, since a
+    variable rhythm is a property of the heart rather than a defect of the
+    estimate.
     """
     peaks = sorted(e.chunk for e in extrema if e.kind == MAXIMUM and not e.at_boundary)
     if len(peaks) < 2:
@@ -352,16 +353,15 @@ def decompose(curve: Sequence[float], min_prominence: float = 0.0,
     Candidates are the *consecutive* (maximum, minimum) pairs of the alternating
     sequence -- the descending limbs. Enumerating all maximum/minimum pairs with
     the maximum first would instead give up to ``n_max * n_min`` candidates,
-    most of them spanning intervals the curve rises through, and would inflate
-    any hit rate for free. A descending limb is the object a systolic interval
-    actually is.
+    most of them spanning intervals over which the curve rises, which would
+    inflate any hit rate. A descending limb corresponds to a systolic interval.
 
     Ranking is by ``amplitude`` (largest volume drop first) or ``position``
     (earliest first). Amplitude is the default because the deepest limb is the
-    best single guess at the beat an annotator would pick. Whichever is used,
-    the rank-1 match rate and the match-at-any-rank rate must both be reported:
-    the first alone hides the beat ambiguity, the second alone is uninterpretable
-    without the candidate count.
+    best single guess at the beat an annotator would trace. Whichever is used,
+    the rank-1 match rate and the match-at-any-rank rate are both reported: the
+    first alone hides beat ambiguity, and the second is uninterpretable without
+    the candidate count.
     """
     if rank_by not in ("amplitude", "position"):
         raise ValueError(f"rank_by must be 'amplitude' or 'position', got {rank_by!r}")
@@ -380,9 +380,8 @@ def decompose(curve: Sequence[float], min_prominence: float = 0.0,
         pairs.sort(key=lambda p: p.ed_chunk)
 
     # The pair the deployed selector would report: argmax/argmin of the curve.
-    # It is not always one of the limbs -- when it is not, the model's own
-    # EDV/ESV readout is pooling across two different beats, which is worth
-    # counting rather than hiding.
+    # It is not always one of the limbs. When it is not, the model's EDV/ESV
+    # read-out pools across two different beats, and this is counted.
     global_max, global_min = int(np.argmax(curve)), int(np.argmin(curve))
     selector_index = next(
         (i for i, p in enumerate(pairs)
@@ -422,10 +421,11 @@ def classify_match(decomposition: CycleDecomposition, ed_chunk: int, es_chunk: i
     variation in amplitude, duration or shape does not affect whether it is
     found.
 
-    Annotated pairs with ED at or after ES in window-local time -- 1.2% of the
-    exact probe table -- cannot match any descending limb and are scored here
-    unchanged, so they can only fail. Dropping them would lift the headline by
-    about a point for free. Report their count and their separate rate instead.
+    Annotated pairs with ED at or after ES in window-local time (1.2% of the
+    exact probe table) cannot match any descending limb. They are kept in the
+    denominator and scored as failures, since excluding them would raise the
+    match rate by about one percentage point. Their count and separate rate are
+    reported.
     """
     if tolerance < 0:
         raise ValueError("tolerance must be a non-negative number of chunks")
@@ -507,7 +507,7 @@ def _beat_offsets(pair: CyclePair, ed_chunk: int, es_chunk: int,
 
 
 # --------------------------------------------------------------------------
-# The chance level a match rate has to beat
+# Chance-level reference
 # --------------------------------------------------------------------------
 
 def combinatorial_null(n_chunks: int, ed_chunk: int, es_chunk: int,
@@ -518,12 +518,12 @@ def combinatorial_null(n_chunks: int, ed_chunk: int, es_chunk: int,
     and hits when both events fall within ``tolerance``. Combined across
     candidates as ``1 - (1 - p) ** n_candidates``.
 
-    This is a sanity reference and nothing more. It assumes candidates are
-    independent and positions uniform, and both are false: annotated ED clusters
-    at the start of the window and near chunk 8, so a model biased toward those
-    positions beats this null without carrying any phase information. The
-    permutation null in ``scripts/eval_cycle_pairs.py`` is the one that controls
-    for that, and it is the null a reported effect has to clear.
+    This is a sanity reference only. It assumes that candidates are independent
+    and positions uniform, and neither holds: annotated ED clusters at the start
+    of the window and near chunk 8, so a model biased toward those positions
+    exceeds this null without carrying any phase information. The permutation
+    null in ``scripts/eval_cycle_pairs.py`` controls for this and is the null
+    against which reported effects are tested.
 
     Returns 0.0 where the label has ED at or after ES, since no ordered pair can
     ever hit it.

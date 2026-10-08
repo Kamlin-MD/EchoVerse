@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Run the probe grid one stage at a time, then summarise each sweep by property.
 #
-# Ordered so that stopping part way still leaves a coherent result. The
-# encoder profile comes first, then the ablations that attribute the signal,
-# then the external fairness check, then the sensitivity replicate — which is
-# the longest stage and the one whose absence costs least.
+# Stages are ordered so that stopping part way still leaves a coherent result:
+# the encoder profile first, then the ablations that attribute the signal, then
+# the external fairness check, and finally the sensitivity replicate, which is
+# the longest and least essential stage.
 #
 #   bash scripts/run_probe_grid.sh                       # the whole grid
 #   bash scripts/run_probe_grid.sh sweep_a cascade_a     # named stages only
@@ -62,7 +62,7 @@ DEFAULT_ORDER=(
 # (8.2 min per pass over the 205-study scored partition) and 23 ms/study for
 # encoding. Suite A dominates, and it is skipped after the first seed only when
 # the whole encoder is loaded from a checkpoint and nothing is re-randomised.
-# Blocks-only and random-CLS arms genuinely vary per seed, which is why Sweep B
+# Blocks-only and random-CLS arms vary per seed, which is why Sweep B
 # costs more than Sweep A despite having fewer arms, and why Sweep C's 15 arms
 # cost 35 Suite-A passes rather than 15.
 declare -A ESTIMATE=(
@@ -93,8 +93,8 @@ JOBS=("${@:-}")
 if [ -z "${1:-}" ]; then JOBS=("${DEFAULT_ORDER[@]}"); fi
 
 # ── preflight ────────────────────────────────────────────────────────────
-# Checked once, up front. A grid that dies eight hours in because a candidate
-# table was never built is worse than one that refuses to start.
+# Inputs are checked once before any stage runs, so that a missing candidate
+# table stops the grid at launch rather than hours into the run.
 fail=0
 require_file() {
   if [ ! -f "$1" ]; then echo "MISSING  $1"; echo "         $2"; fail=1; fi
@@ -133,7 +133,7 @@ echo
 
 # ── stage definitions ────────────────────────────────────────────────────
 # Each stage names its own completion marker, so a re-run resumes rather than
-# repeating hours of finished work.
+# repeating finished work.
 sweep_config() {
   case "$1" in
     sweep_a)         echo "$CONFIGS/registry.yaml" ;;
@@ -185,9 +185,9 @@ run_stage() {
       marker="$sweepdir/cascade/cascade_selection.json"
       cmd=("$PY" "$REPO/scripts/evaluate_probe_cascade.py"
            --sweep "$sweepdir" --val_csv "$valcsv")
-      # Sweeps B and C probe variants of one encoder, not candidates to carry
-      # forward, so the gates are the whole point there: report whether each
-      # variant still holds each property, and name no winner.
+      # Sweeps B and C probe variants of one encoder rather than candidates to
+      # carry forward, so they report whether each variant retains each
+      # property and select no winner.
       case "$job" in
         cascade_b|cascade_c) cmd+=(--no_selection) ;;
       esac
@@ -233,8 +233,8 @@ run_stage() {
   return $rc
 }
 
-# A failed sweep_a leaves nothing for the cascade or the follow-up configs to
-# read, so the queue stops rather than emitting a cascade of empty skips.
+# A failed sweep_a leaves no input for the cascade or the follow-up configs,
+# so the queue stops rather than skipping every later stage.
 for job in "${JOBS[@]}"; do
   if ! run_stage "$job"; then
     case "$job" in

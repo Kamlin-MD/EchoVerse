@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Split a cross-validation manifest into nested per-outer-fold manifests.
 
-Why this exists
----------------
+Motivation
+----------
 ``generate_cv_folds.py`` writes one manifest with a ``fold`` column, and
 ``load_manifest(..., fold=k)`` derives TRAIN = every other fold, VAL = fold k.
 That is a correct *cross-validation* split, but it makes the scored fold the
@@ -11,46 +11,46 @@ fold k, and the out-of-fold evaluation then scores fold k. The scored patients
 contribute no gradients, yet their labels choose the checkpoint, so the result
 is not a clean held-out estimate.
 
-This script removes that coupling by carving a third partition. For each outer
+This script removes that coupling by adding a third partition. For each outer
 fold k it writes one manifest whose ``split`` column reads:
 
-    TEST   fold k                        scored once, never seen again
+    TEST   fold k                        scored once
     VAL    a slice of the other folds    selects the epoch
     TRAIN  the rest of the other folds   receives gradients
 
-Nothing downstream needs a new code path: with ``data.fold: null`` the training
-script and the evaluator already read a ``split`` column, so the nested
-manifests drop in where the fold manifest went.
+No new downstream code path is needed: with ``data.fold: null`` the training
+script and the evaluator read the ``split`` column, so the nested manifests
+replace the fold manifest directly.
 
 The inner TRAIN/VAL division is patient-disjoint and EDV-stratified, cut by the
 same ``StratifiedGroupKFold`` used for the outer folds. Taking the first of
-``round(1/val_frac)`` partitions as VAL makes the fraction exact-ish and the
-assignment deterministic in ``--seed``.
+``round(1/val_frac)`` partitions as VAL makes the fraction approximately
+``val_frac`` and the assignment deterministic in ``--seed``.
 
-What is checked, not assumed
-----------------------------
+Checks
+------
 Every emitted manifest is verified before it is written: the three splits
 partition the outer cohort exactly, and no ``group_id`` appears in more than one
-of them. Both facts go into the per-fold sidecar, because the whole claim this
-manifest supports is that the TEST patients were untouched by training *and* by
-selection. ``assert_untouched_by_selection`` re-derives the same property at
+of them. Both facts are recorded in the per-fold sidecar, because the manifest
+is intended to guarantee that the TEST patients were used neither for training
+nor for selection. ``assert_untouched_by_selection`` re-derives the same property at
 scoring time from the manifest itself.
 
-The ``fold`` column is deliberately *not* carried into the output. A nested
-manifest carrying both ``fold`` and ``split`` could be read either way, and
-``--fold k`` would silently reinstate the defect this script exists to remove.
+The ``fold`` column is *not* carried into the output. A nested manifest with
+both ``fold`` and ``split`` could be read either way, and ``--fold k`` would
+reintroduce the coupling described above.
 The outer fold travels in ``outer_fold`` (not a recognised alias) and in the
 sidecar.
 
 Same partitions, different labels
 ---------------------------------
-``--partitions_from DIR`` cuts nothing. It copies ``stem``, ``group_id``,
-``split`` and ``outer_fold`` from ``DIR/outer{k}.csv`` and takes only the
-labels from ``--manifest``. It exists for the A4C-vs-BP target experiment
-(``docs/phase3_adaptation.md``), where the two adapted arms must share
+``--partitions_from DIR`` does not create new partitions. It copies ``stem``,
+``group_id``, ``split`` and ``outer_fold`` from ``DIR/outer{k}.csv`` and takes
+only the labels from ``--manifest``. It is used for the A4C-vs-BP target
+experiment (``docs/phase3_adaptation.md``), where the two adapted arms must share
 every TRAIN, VAL and TEST patient so that the label definition is the only
-thing that differs. Re-cutting the inner split on A4C labels would not do: the
-split is EDV-stratified, so different labels would give different partitions.
+difference. The inner split cannot be re-derived from the A4C labels, because it
+is EDV-stratified and different labels would give different partitions.
 Every template study must have a label in ``--manifest`` under the same
 patient key, or nothing is written.
 
@@ -108,9 +108,9 @@ def inner_split(
         raise ValueError(f"{int(edv.isna().sum())} row(s) have non-numeric EDV; cannot stratify.")
     strata = pd.qcut(edv, q=n_bins, labels=False, duplicates="drop")
 
-    # StratifiedGroupKFold has no shuffle parameter, so — as in
-    # generate_cv_folds.py — the seed feeds a pre-shuffle instead, which is what
-    # decouples the assignment from input order.
+    # StratifiedGroupKFold has no shuffle parameter, so, as in
+    # generate_cv_folds.py, the seed feeds a pre-shuffle that decouples the
+    # assignment from input order.
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(remainder))
     shuffled = remainder.iloc[order].reset_index(drop=True)
@@ -185,8 +185,8 @@ def main_relabel(args: argparse.Namespace) -> None:
             raise RuntimeError(f"outer fold {k}: template is not patient-disjoint; refusing to write.")
         path = args.out_dir / tpath.name
         out.to_csv(path, index=False)
-        # Re-read and compare: what was written must carry the template's
-        # partitions exactly, since that identity is the experiment's control.
+        # Re-read and compare: the output must carry the template's partitions
+        # exactly, because identical partitions are the control of the experiment.
         back = read_manifest_frame(path)
         for col in ("stem", "group_id", "split", "outer_fold"):
             if not (back[col].astype(str).to_numpy() == template[col].astype(str).to_numpy()).all():
@@ -271,8 +271,8 @@ def main() -> None:
         out = pd.concat([inner, test], ignore_index=True)
         out["outer_fold"] = k
 
-        # The fold column would let --fold k re-derive the leaky split from this
-        # file, so it does not survive into the output. See the module docstring.
+        # The fold column would let --fold k re-derive the coupled split from
+        # this file, so it is dropped. See the module docstring.
         out = out.drop(columns=["fold"]).sort_values("stem").reset_index(drop=True)
 
         report = partition_report(out)

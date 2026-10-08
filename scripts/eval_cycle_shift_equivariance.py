@@ -1,16 +1,16 @@
-"""Do the model's ED/ES candidates stay on the same original frames when the
-window moves?
+"""Test whether the model's ED/ES candidates stay on the same original frames when
+the window moves.
 
-This asks nothing of the annotations and nothing of periodicity. It asks whether
-the detected events are anchored to the *video* or to the *window*.
+The test uses neither the annotations nor periodicity. It measures whether the
+detected events are anchored to the *video* or to the *window*.
 
-Shift the 32-frame window by a whole number of chunks, run the model again, and
-map every candidate's chunk index back to the original frame it covers. If the
-model has learned where systole is in the sequence, the recovered frames must be
-the same frames. If it has instead learned a positional habit -- "end-diastole
-is early in the input" -- the recovered frames move with the window by exactly
-the shift. Those two hypotheses make numerically different predictions, and this
-script measures which one holds.
+The 32-frame window is shifted by a whole number of chunks, the model is run
+again, and every candidate's chunk index is mapped back to the original frame it
+covers. If the model has learned where systole is in the sequence, the recovered
+frames are the same frames. If it has instead learned a positional bias (e.g.
+"end-diastole is early in the input"), the recovered frames move with the window
+by exactly the shift. The two hypotheses make numerically different predictions,
+and this script measures which one holds.
 
 Why whole-chunk shifts make the prediction exact
 ------------------------------------------------
@@ -20,20 +20,21 @@ window B starting at ``s + delta`` puts chunk ``j`` at
 ``s + delta + (2j + 0.5) * stride``. For both to name the same original frame,
 ``k - j = delta / (tubelet_t * stride)``. So when ``delta`` is a whole number of
 chunks the chunk index shifts by exactly that many chunks and the recovered
-frame is *identical* -- any disagreement is the model, not the binning. A
-half-chunk shift is also run, where up to ``stride`` frames of disagreement is
-pure quantisation; it is reported separately as the resolution floor rather than
-mixed into the result.
+frame is *identical*, so any disagreement comes from the model, not the binning.
+A half-chunk shift is also run, where up to ``stride`` frames of disagreement is
+quantisation alone; it is reported separately as the resolution floor.
 
-What is compared, and where
----------------------------
-Only events falling in the two windows' overlapping frame span, inset by one
-chunk at each end so that no compared event is placed by a window edge in
-either view. An event outside the overlap is not a disagreement -- it is a frame
-one of the two windows never saw.
+Compared events
+---------------
+Only events falling in the two windows' overlapping frame span are compared,
+inset by one chunk at each end so that no compared event is placed by a window
+edge in either view. An event outside the overlap is not counted as a
+disagreement, since one of the two windows did not see that frame.
 
-Two contrasts, because agreement alone is cheap
------------------------------------------------
+Two contrasts
+-------------
+Agreement alone is weak evidence, so it is compared against two baselines:
+
     window-locked   what a detector keyed to position in the input would give:
                     disagreement of exactly ``|delta|`` frames. Observed
                     disagreement must be far below this.
@@ -41,7 +42,8 @@ Two contrasts, because agreement alone is cheap
                     detector that fires anywhere would give. Observed
                     disagreement must be far below this too.
 
-Passing both is the claim; passing neither alone means anything.
+The result requires observed disagreement to be well below both baselines;
+either comparison alone is not sufficient.
 
 Outputs
 -------
@@ -54,13 +56,13 @@ Limits
 ------
   - Equivariance is necessary for correct phase localisation, not sufficient: a
     detector locked to a fixed *frame* of the video would also pass. The
-    annotation-based agreement in docs/temporal_analyses.md is what rules that
-    out; the two results are complementary and neither replaces the other.
+    annotation-based agreement in docs/temporal_analyses.md excludes that case;
+    the two results are complementary.
   - Shifts near a clip's ends do not fit and are dropped, with counts reported.
   - float16 autocast means two forwards of the same window in differently
     composed batches can differ slightly. That jitter is *not* measured
-    separately here -- the unshifted window is the reference view, not a repeat
-    measurement of it -- so it is folded into every reported disagreement. The
+    separately (the unshifted window is the reference view, not a repeat
+    measurement), so it is included in every reported disagreement. The
     half-chunk rows bound quantisation and jitter together, and the whole-chunk
     disagreement should be read as an upper bound on the model's own instability.
 
@@ -141,15 +143,15 @@ def inset_overlap(base: Sequence[int], moved: Sequence[int],
 
 def comparable(limbs: Sequence[Dict[str, Any]],
                span: Tuple[float, float]) -> List[Dict[str, Any]]:
-    """Limbs that are evidence: wholly interior and wholly inside the overlap.
+    """Limbs eligible for comparison: wholly interior and wholly inside the overlap.
 
-    Both conditions are about the *limb*, not about its two events separately. A
+    Both conditions apply to the *limb*, not to its two events separately. A
     limb whose minimum sits on the window edge has that minimum placed by the
-    truncation even when its maximum is a genuine interior turning point, and an
-    earlier version of this script compared such a limb against a *different*
-    limb in the other view -- manufacturing large disagreements out of pure
-    geometry. A limb counts only when neither end is boundary-anchored and both
-    ends lie inside the span the two windows share.
+    truncation even when its maximum is a genuine interior turning point, and
+    such a limb can be matched against a *different* limb in the other view,
+    producing large disagreements from geometry alone. A limb counts only when
+    neither end is boundary-anchored and both ends lie inside the span the two
+    windows share.
     """
     low, high = span
     return [
@@ -165,11 +167,10 @@ def match_limbs(base: Sequence[Dict[str, Any]], moved: Sequence[Dict[str, Any]],
                                            int, int]:
     """One-to-one nearest-ED assignment, plus the counts that failed to match.
 
-    Greedy on ED distance, closest first, and a candidate further than
-    ``tolerance`` is left unmatched rather than paired with whatever happens to
-    be nearest. A limb seen in one view and not the other is an instability in
-    its own right; folding it into a distance would disguise it as a small
-    disagreement.
+    Greedy on ED distance, closest first; a candidate further than
+    ``tolerance`` is left unmatched rather than paired with the nearest
+    remaining one. A limb seen in one view and not the other is a separate form
+    of instability, and is counted rather than recorded as a small distance.
 
     Returns ``(matched, n_unmatched_base, n_unmatched_moved)``.
     """
@@ -194,8 +195,8 @@ def random_baseline(n: int, span: Tuple[float, float], n_events: int,
                     rng: np.random.Generator) -> float:
     """Mean nearest-neighbour distance for events placed uniformly in the span.
 
-    The comparison a detector that fires anywhere would achieve, matched to this
-    study's event count so the baseline is not made artificially easy.
+    The score of a detector that fires anywhere, matched to this study's event
+    count so the baseline is not artificially weak.
     """
     low, high = span
     if high <= low or n <= 0 or n_events <= 0:
@@ -301,7 +302,7 @@ def main() -> None:
             continue
 
         # The unshifted window is the reference every shifted view is compared
-        # against. It is not compared against itself, so it measures no floor.
+        # against. It is not compared against itself, so it provides no floor.
         deltas: List[Tuple[str, int]] = [("0", 0)]
         for chunks in args.chunk_shifts:
             deltas.append((str(chunks), chunks * TUBELET_T * int(stride)))
@@ -344,7 +345,7 @@ def main() -> None:
             right = comparable(view["limbs"], span)
             # A limb may not move further than half a beat and still be the same
             # limb. Two chunks is well inside that and well outside the
-            # quantisation floor, so it separates "same limb, small error" from
+            # quantisation floor, so it distinguishes "same limb, small error" from
             # "different limb".
             matched, unmatched_base, unmatched_moved = match_limbs(
                 left, right, tolerance=args.match_tolerance_chunks * chunk_frames)
@@ -386,7 +387,7 @@ def main() -> None:
                     "ed_abs_delta_frames": abs(a["ed_frame"] - b["ed_frame"]),
                     "es_abs_delta_frames": abs(a["es_frame"] - b["es_frame"]),
                 })
-            # The dominant beat: is the top-ranked limb of each view the same limb?
+            # The dominant beat: whether the top-ranked limb of each view is the same limb.
             if base["limbs"] and view["limbs"]:
                 row["rank1_ed_delta_frames"] = abs(base["limbs"][0]["ed_frame"]
                                                    - view["limbs"][0]["ed_frame"])
@@ -409,8 +410,8 @@ def main() -> None:
             "n_studies": int(group["stem"].nunique()),
             "shift_frames_mean_abs": float(group["shift_frames"].abs().mean()),
             "n_limbs_compared": int(group["n_matched"].sum()),
-            # A limb present in one view and absent in the other. Reported, not
-            # absorbed into a distance.
+            # A limb present in one view and absent in the other, reported as a count
+            # rather than as a distance.
             "unmatched_limb_frac": float(
                 (group["n_unmatched_base"].sum() + group["n_unmatched_shifted"].sum())
                 / max(group["n_comparable_base"].sum()
@@ -429,8 +430,8 @@ def main() -> None:
                 "exact_frac": float(group[f"{event}_exact_frac"].dropna().mean()),
                 "within_half_chunk": float(
                     group[f"{event}_within_half_chunk"].dropna().mean()),
-                # What a detector keyed to input position would give, and what
-                # one firing anywhere in the overlap would give.
+                # Baselines: a detector keyed to input position, and one firing
+                # anywhere in the overlap.
                 "window_locked_mad_frames": float(group["shift_frames"].abs().mean()),
                 "random_mad_frames": float(
                     group[f"{event}_random_mad_frames"].dropna().mean()),

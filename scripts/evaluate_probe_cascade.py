@@ -11,50 +11,50 @@ arm satisfied all of them, and the encoder was chosen from the full profile
 together with downstream fine-tuning results.
 
 Gate 1 — temporal context specificity  (Suite A)
-    Does the representation of a chunk depend on the temporal context it sits
-    in, and is that dependence concentrated at the chunks where cardiac phase
-    turns over? Three criteria: the shift must be measurably larger than a
+    Tests whether the representation of a chunk depends on its temporal
+    context, and whether that dependence is concentrated at the chunks where
+    cardiac phase turns over. Three criteria: the shift must be measurably larger than a
     randomly initialised encoder's (otherwise the contrasts below are ratios of
     noise), it must fall as more of the neighbourhood is preserved, and it must
     be larger at phase chunks than at position-matched control chunks.
 
 Gate 2 — end-diastole and end-systole are separable  (Suite B2)
-    Can one shared scalar read-out order the chunks so that its maximum lands
-    on ED and its minimum on ES? The sign is fixed by construction — ``w_ed`` is
-    ``softmax(+alpha*s)`` and ``w_es`` is ``softmax(-alpha*s)`` — so this cannot
-    be solved by choosing which end is which. That makes it a stronger claim
-    than two independent classifiers, which is why it precedes Gate 3.
+    Tests whether one shared scalar read-out can order the chunks so that its
+    maximum falls on ED and its minimum on ES. The sign is fixed by
+    construction (``w_ed`` is ``softmax(+alpha*s)`` and ``w_es`` is
+    ``softmax(-alpha*s)``), so the task cannot be solved by choosing which end
+    is which. This is a stronger requirement than two independent classifiers,
+    and it therefore precedes Gate 3.
 
 Gate 3 — a lightweight discriminator is learnable  (Suite B1, linear head)
-    Can a *linear* read-out over chunk embeddings recover which chunk holds ED
-    and which holds ES? Linear, not MLP, because MIL attention pooling is itself
-    a linear scorer over chunk embeddings: if the information is linearly
-    decodable here, the downstream attention mechanism can in principle find it,
-    and that is what makes this a precursor to full fine-tuning rather than an
-    analogy to it. The MLP head is reported alongside as a capacity control.
+    Tests whether a *linear* read-out over chunk embeddings recovers which
+    chunk holds ED and which holds ES. A linear head is used because MIL
+    attention pooling is itself a linear scorer over chunk embeddings: if the
+    information is linearly decodable here, the downstream attention mechanism
+    can in principle find it. The MLP head is reported alongside as a capacity
+    control.
 
 Only Gates 1 and 2 decide eligibility. Gate 3 orders the eligible arms, and the
 selected encoder is the top-ranked one; arms that Gate 3 cannot distinguish from
-it are reported as a tie rather than silently broken.
+it are reported as a tie.
 
-Gates decide, they do not filter
+Gates select, they do not filter
 --------------------------------
 Every arm is measured on every suite. A gate determines which arms are
-*eligible to be selected*, never which are measured, so an arm that fails Gate 1
-still carries its Gate 2 and Gate 3 numbers into the output. That is deliberate:
-an encoder that is context-blind and yet learns the discriminator anyway is
-evidence against the chain this cascade is built to support, and a design that
-discarded it could not find it.
+*eligible to be selected*, not which are measured, so an arm that fails Gate 1
+still carries its Gate 2 and Gate 3 numbers into the output. An encoder that is
+context-blind but still learns the discriminator would be evidence against the
+chain of properties tested here, and is therefore retained in the output.
 
-Reading the result
-------------------
-The output is a chain of separate measurements with a control at every link, not
-a proof. Each gate rules out one alternative explanation — instability rather
+Interpretation
+--------------
+The output is a chain of separate measurements with a control at each step, not
+a proof. Each gate rules out one alternative explanation: instability rather
 than context (Gate 1a), position rather than phase (Gate 1c), appearance rather
-than dynamics (the shuffled-chunk arm of Sweep C), capacity rather than
-representation (Gate 3's linear-versus-MLP pair). What survives is a consilience
-argument: several independent measurements point the same way and the obvious
-competing readings have each been tested. Say that, and not more.
+than dynamics (the shuffled-chunk arm of Sweep C), and capacity rather than
+representation (Gate 3's linear-versus-MLP pair). The result is consistent
+evidence from several independent measurements, with the main competing
+explanations each tested.
 
 Multiplicity
 ------------
@@ -102,13 +102,12 @@ def _tracker(sweep_dirs: Sequence[Path], out_dir: Path, use_wandb: bool):
     """A RunTracker for the cascade, in the same W&B project as its sweeps.
 
     The project and group are read from the first sweep's ``run_manifest.json``
-    rather than passed in, so the decision cannot be filed away from the runs it
-    was derived from. ``job_type`` is ``cascade`` so the gate decisions are
+    rather than passed in, so the decision is logged with the runs it was
+    derived from. ``job_type`` is ``cascade`` so the gate decisions are
     distinguishable from the sweeps within the group.
 
     Falls back to a local-only stub when the tracker or the manifest is
-    unavailable: the authoritative outputs are the CSV and JSON on disk, and a
-    tracking outage must not lose a decision that has already been computed.
+    unavailable. The authoritative outputs are the CSV and JSON files on disk.
     """
     class _Stub:
         def log(self, *a, **k): pass
@@ -145,8 +144,8 @@ def _tracker(sweep_dirs: Sequence[Path], out_dir: Path, use_wandb: bool):
 # from it is attributable to pretraining and to nothing else.
 RANDOM_BASELINE = "echoverse_random"
 
-# Arms eligible to be selected. An external encoder can win a comparison — that
-# is the point of including it — but it is not a candidate to carry forward.
+# Arms eligible to be selected. External encoders are included for comparison
+# but are not candidates for selection.
 CANDIDATE_PREFIX = "echoverse_"
 
 N_CHUNKS = 16
@@ -278,11 +277,11 @@ def build_gates(mae_floor: float, random_baseline: str = RANDOM_BASELINE) -> Lis
 class Diagnostic:
     """A quantity reported per arm with no verdict attached.
 
-    Some measurements order encoders badly but read a result well. Soft-extrema
-    entropy is the case in point: ranking on it would prefer a confidently wrong
-    read-out to a hedged correct one, so it is not gated and not ranked — but
-    paired with accuracy it separates a read-out that has collapsed from one
-    that is simply certain, which neither number does alone.
+    Some measurements are unsuitable for ranking encoders but useful for
+    interpreting a result. Soft-extrema entropy is one: ranking on it would
+    prefer a confidently wrong read-out to an uncertain correct one, so it is
+    neither gated nor ranked. Paired with accuracy, it distinguishes a read-out
+    that has collapsed from one that is simply confident.
     """
 
     label: str
@@ -315,8 +314,8 @@ DIAGNOSTICS: List[Diagnostic] = [
 def diagnostic_table(df: pd.DataFrame, encoders: Sequence[str]) -> pd.DataFrame:
     """Per-arm means for every diagnostic, plus the ES-minus-ED entropy gap.
 
-    The gap is here because it turned out to separate domain pretraining from
-    generic video pretraining: the EchoVerse arms localise ED and ES about
+    The gap is reported because it separates domain pretraining from generic
+    video pretraining: the EchoVerse arms localise ED and ES about
     equally, while VideoMAE finds ED and misses ES almost entirely. See
     docs/probe_suite_design.md.
     """
@@ -344,8 +343,7 @@ def load_per_sample(sweep_dirs: Sequence[Path]) -> pd.DataFrame:
     Concatenated rather than merged, so an arm measured in a follow-up sweep
     (a blocks-only or ablation arm) can be gated with the same machinery. A
     duplicated (suite, head, metric, encoder, stem) across directories is an
-    error: it would mean the same arm was measured twice under one name, and
-    silently averaging them would hide the disagreement.
+    error, because it means the same arm was measured twice under one name.
     """
     frames = []
     for d in sweep_dirs:
@@ -422,8 +420,7 @@ def evaluate_criterion(
     }
 
     if not arm:
-        # An unevaluable criterion is a failure with a stated reason, never a
-        # pass by omission.
+        # A criterion that cannot be evaluated is a failure with a stated reason.
         row.update({"passed": False, "reason": "metric absent for this arm"})
         return row
 
@@ -498,14 +495,12 @@ def evaluate_gates(
                     "rationale": crit.rationale,
                 })
     out = pd.DataFrame(rows)
-    # The decision column. Bonferroni by default: a gate is a hurdle, and a
-    # hurdle that several arms clear by chance is not a hurdle.
+    # The decision column. Bonferroni by default, so that the gate is not passed
+    # by chance when several arms are tested.
     out["passed"] = out["passed_adjusted"] if adjust == "bonferroni" else out["passed_nominal"]
-    # ...and the reason has to explain that decision. `reason` arrives from the
-    # nominal test, so it is blank for an arm that clears at 95% and fails only
-    # after adjustment — the near-miss arms, which are the rows a reader looks
-    # at hardest. Left as it comes they render as "FAIL —" with nothing after
-    # the dash, against a CI that appears to clear.
+    # `reason` comes from the nominal test, so it is blank for an arm that
+    # passes at 95% and fails only after adjustment. Such rows are given an
+    # explicit reason here.
     out["reason"] = [
         "" if passed
         else f"{radj} at the adjusted level (clears at nominal 95%)" if nominal
@@ -546,9 +541,8 @@ def select_winner(
     ranking = rank_encoders(pooled, metric, higher_is_better=True,
                             n_boot=n_boot, alpha=alpha, seed=seed)
     winner = ranking[0]["encoder_id"]
-    # Arms the metric cannot separate from the winner. Reported rather than
-    # broken: the suite did not measure a difference, so claiming one would be
-    # asserting something it does not support.
+    # Arms the metric cannot separate from the winner are reported as a tie,
+    # because the suite did not measure a difference between them.
     ties = [r["encoder_id"] for r in ranking[1:] if not r.get("distinguishable")]
     return {"winner": winner, "ties": ties, "ranking": ranking,
             "selection_metric": f"{suite}/{head}/{metric}"}

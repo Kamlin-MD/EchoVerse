@@ -68,8 +68,8 @@ def arms(tmp_path_factory):
                 "run.pretrained_encoder_ckpt": None,
                 # Off for every arm. The perturbation kernel is defined on the
                 # volume pair, so an EF arm cannot receive a matched version of
-                # it, and an ablation in which one arm is regularised
-                # differently is not an ablation.
+                # it, and regularising one arm differently would confound the
+                # comparison.
                 "labels.noise.level": "off",
                 "labels.noise.enable": False,
             }
@@ -147,7 +147,7 @@ def test_default_config_still_trains_the_reported_head(arms):
 
 
 def test_shared_head_emits_no_inadmissible_pair(arms):
-    """The structural claim, on real predictions from a real checkpoint."""
+    """The ordering property, checked on predictions from a trained checkpoint."""
     metrics = arms["shared_mil"]["metrics"]
     assert metrics["ordering_guaranteed_by_construction"] is True
     assert metrics["ordering_violation_rate_studies"] == 0.0

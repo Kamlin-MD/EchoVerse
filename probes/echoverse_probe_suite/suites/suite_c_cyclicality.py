@@ -1,27 +1,26 @@
-"""Suite C: does the chunk sequence trace the cardiac cycle?
+"""Suite C: whether the chunk sequence follows the cardiac cycle.
 
-Fits nothing. Reads the geometry of the frozen chunk embeddings against a
+Fits nothing. Compares the geometry of the frozen chunk embeddings with a
 per-study cardiac period measured in pixel space by
-``scripts/build_ssim_reference.py`` — never against the embeddings' own idea of
-a period alone, because the encoder is handed a fixed sinusoidal positional code
-and sinusoids are cyclic.
+``scripts/build_ssim_reference.py``. A period estimated from the embeddings
+alone is not sufficient, because the encoder receives a fixed sinusoidal
+positional code and sinusoids are cyclic.
 
-The measures and the reasoning behind them are in
-:mod:`echoverse_probe_suite.cyclicality`. Two things that matter for reading the
-numbers:
+The measures and their rationale are described in
+:mod:`echoverse_probe_suite.cyclicality`. Two points affect interpretation:
 
 * An untrained encoder is not a null on the raw levels. It winds 0.74 laps and
-  is perfectly monotone (``net_frac`` 1.00) because a smooth open arc is what a
-  positional ramp draws. What it cannot do is *vary with the study*: its winding
-  had a standard deviation of 0.0009 across 192 studies. Compare spreads, and
-  compare against ``echoverse_random``, not against zero.
+  is fully monotone (``net_frac`` 1.00), because a positional ramp traces a
+  smooth open arc. It does not vary between studies: its winding had a
+  standard deviation of 0.0009 across 192 studies. Spreads should therefore be
+  compared, and against ``echoverse_random`` rather than zero.
 * ``cycle_return`` degrades at high heart rate. With 16 chunks a five-chunk
-  period is roughly five samples per cycle, near the sampling limit, and
+  period gives about five samples per cycle, near the sampling limit, and
   ``net_frac`` falls accordingly. ``period_chunks`` is emitted per study so the
-  analysis can stratify rather than average over it.
+  analysis can be stratified by period.
 
-Every metric here is defined for every study that has a resolved pixel period;
-studies without one are dropped and counted in ``extra``, so no NaN reaches the
+Every metric is defined for every study with a resolved pixel period; studies
+without one are dropped and counted in ``extra``, so no NaN reaches the
 bootstrap.
 """
 from __future__ import annotations
@@ -35,9 +34,9 @@ import pandas as pd
 from ..cyclicality import analyse_study
 
 # A freely estimated period is counted as matching when it lands within this
-# many chunks of the pixel-derived one. One chunk is the resolution the estimate
-# has — it is an argmax over integer lags — so anything tighter would be
-# measuring rounding.
+# many chunks of the pixel-derived one. One chunk is the resolution of the
+# estimate (an argmax over integer lags), so a tighter tolerance would measure
+# rounding.
 PERIOD_MATCH_TOLERANCE = 1.0
 
 _PERIOD_CACHE: Dict[str, Dict[str, float]] = {}
@@ -87,8 +86,8 @@ def _probe(caches, ctx) -> "list":
             continue
         r = analyse_study(stem, z_all[i], float(period))
         if r.cycle_return is None:
-            # The clip cannot hold this period, so the return has no lag to be
-            # measured at. Counted rather than imputed.
+            # The clip cannot contain this period, so there is no lag at which to
+            # measure the return. Counted rather than imputed.
             dropped += 1
             continue
         resolved = r.free_period is not None

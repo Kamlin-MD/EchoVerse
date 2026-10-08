@@ -60,8 +60,8 @@ PROHIBITED_NAMES = (
     "predictions.csv", "metrics.json", "curves.npz",
 )
 
-# Files whose own purpose is to describe these rules, and which therefore
-# contain the patterns below as patterns.
+# Files that describe these rules and therefore contain the patterns below
+# as literal text.
 SELF_REFERENTIAL = (
     "scripts/check_release_hygiene.py",
     ".gitignore",

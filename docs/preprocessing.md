@@ -23,9 +23,9 @@ the cohorts used here) and **must not be resampled to a fixed length**.
 
 ### Why full-length clips, not 32-frame clips
 
-The encoder consumes exactly 32 frames, so it is tempting to write 32-frame files
-and be done. That would silently destroy the method. Temporal window selection is
-a **load-time** operation, and it needs the whole sequence:
+The encoder consumes exactly 32 frames, but the stored files must not be cut to
+32 frames. Temporal window selection is a **load-time** operation and needs the
+whole sequence:
 
 * **Length-dependent stride.** The datasets pick a sampling stride from the study's
   own length, so that a 32-frame window spans a physiologically useful interval
@@ -39,14 +39,14 @@ a **load-time** operation, and it needs the whole sequence:
 
   Implemented in `get_stride` / `compute_span` in
   `src/echoverse_mae/data/pretrain_dataset.py` and `finetune_dataset.py`. On files
-  that are already 32 frames long, every study collapses to stride 1 — the stride
+  that are already 32 frames long, every study falls to stride 1: the stride
   rule has no effect and long studies lose their multi-cycle coverage.
 
 * **Window position.** Pretraining samples a random start index per epoch; probing
   cycles through start / middle / end to find a window containing both annotated
   frames. With `T = 32` there is exactly one window and none of this applies.
 
-* **Entropy-guided multi-window inference.** The headline evaluation protocol tiles
+* **Entropy-guided multi-window inference.** The primary evaluation protocol tiles
   each study into overlapping 32-frame windows (position stride 16), ranks them by
   the normalised entropy of the ED/ES selector weights, and averages the top
   `k = 3`. A 32-frame file yields one window, so the protocol degenerates to the
@@ -55,7 +55,7 @@ a **load-time** operation, and it needs the whole sequence:
 
 * **Interpolation artefacts.** Squeezing a 250-frame study into 32 frames by
   index resampling or interpolation changes the apparent heart rate and blurs wall
-  motion — the exact signal flow-guided masking is built to learn.
+  motion, which is the signal flow-guided masking is designed to learn.
 
 `scripts/preprocess_to_npz.py` asserts that the output frame count equals the
 input frame count and fails the record otherwise. `tests/test_preprocessing_contract.py`
@@ -66,12 +66,12 @@ guards the same invariant.
 ## 2. Stage 1 — Region of interest and de-identification (EchoROI)
 
 Clinical echo frames carry burned-in scanner output: ECG traces, scale bars, depth
-markers, probe and vendor text, sometimes patient identifiers. Two reasons to
-remove it before anything else:
+markers, probe and vendor text, sometimes patient identifiers. It is removed
+first, for two reasons:
 
 1. **Shortcut learning.** Overlays are stable, high-contrast and often correlate
-   with site or scanner. A masked autoencoder will happily spend capacity
-   reconstructing a scale bar.
+   with site or scanner. A masked autoencoder would otherwise spend capacity
+   reconstructing them.
 2. **De-identification.** Text burned into pixel data survives DICOM header
    scrubbing.
 
@@ -100,8 +100,8 @@ git clone https://github.com/Kamlin-MD/UNET-Echocardiography-ROI-segmentation.gi
 # models/echoroi_unified.keras
 ```
 
-The weights are git-lfs objects. Check what you actually got before running a
-10,000-study job on it:
+The weights are git-lfs objects. Check the downloaded file before preprocessing
+a full dataset:
 
 | File | Bytes | SHA-256 |
 |---|---|---|
@@ -130,7 +130,7 @@ interpolation, and applied multiplicatively (non-sector pixels become 0).
 python scripts/preprocess_to_npz.py --help
 ```
 
-The script does exactly four things, in this order, and nothing else:
+The script performs four steps, in this order:
 
 1. Decode the study at its **native frame count**.
 2. Apply the EchoROI scan-sector mask (skip with `--no_roi` if already masked).
@@ -248,10 +248,10 @@ sidecar. Point the probe registry's `data.train_csv` and `data.val_csv` at the
 2. Compute a disc-summation area proxy per traced frame. Each row is a disc with
    endpoints `(X1,Y1)`–`(X2,Y2)`: width is the disc length, thickness is the
    central difference of disc midpoints along the long axis. Disc rows are read
-   in file order, which is apex-to-base, and are deliberately not re-sorted.
+   in file order, which is apex-to-base, and are not re-sorted.
 3. Per study, **ED is the maximum-area traced frame and ES the minimum.** The
-   ordering ED > ES in area therefore holds by construction — there is no case
-   where the labels need swapping.
+   ordering ED > ES in area therefore holds by construction, and no labels need
+   swapping.
 4. Try window positions `start`, `middle`, `end` in that order under the shared
    temporal sampler and keep the first whose stride-sampled indices represent
    both ED and ES. Under `--window_match exact` (the default) the sampled indices
@@ -264,15 +264,15 @@ sidecar. Point the probe registry's `data.train_csv` and `data.val_csv` at the
 6. Partition on the official split (`--split_mode official`, the default): probe
    heads fit on EchoNet TRAIN studies and are scored on VAL studies, so one
    partition boundary runs through every stage of the pipeline.
-   `--split_mode stratified` restores the earlier behaviour, a `--val_frac` draw
-   stratified by (window mode, ED chunk, ES chunk), and is kept only to
-   reproduce earlier runs.
+   `--split_mode stratified` instead draws a `--val_frac` partition stratified
+   by (window mode, ED chunk, ES chunk); it is retained to reproduce earlier
+   probe tables.
 
-### The split filter matters
+### Split filter
 
-Encoder selection is a model-selection decision. Letting it see the held-out TEST
-split — even only through ED/ES annotations — is leakage, so the script filters to
-`TRAIN VAL` by default and partitions on the official split:
+Encoder selection is a model-selection decision. Exposing it to the held-out TEST
+split, even only through ED/ES annotations, would leak test information, so the
+script filters to `TRAIN VAL` by default and partitions on the official split:
 
 | `--splits` | `--split_mode` | Candidates | Train / Val | Held-out studies included |
 |---|---|---|---|---|
@@ -286,33 +286,32 @@ partitions are built from TRAIN and VAL only. See
 
 ### Exact and nearest window matching
 
-Exact matching is selective: only about one study in six qualifies, and whether
-one does depends on whether the stride divides the ED-to-ES interval — which
-correlates with video length, and so with heart rate and acquisition. The effect
-is measurable, so a larger, less selectively drawn table exists as a
-sensitivity check.
+Exact matching is selective: about one study in six qualifies. Whether a study
+qualifies depends on whether the stride divides the ED-to-ES interval, which
+correlates with video length and therefore with heart rate and acquisition. A
+larger, less selectively drawn table is provided as a sensitivity check.
 
 | `--window_match` | Candidates | Train / Val | stride 2 / stride 4 | Mean label error |
 |---|---|---|---|---|
 | `exact` (default, primary) | 1,425 | 1,220 / 205 | 60% / 38% | 0 frames |
 | `nearest` (sensitivity) | 8,636 | 7,364 / 1,272 | 38% / 61% | 0.80 frames (max 2) |
 
-At `tubelet_t = 2` a 2-frame error can move a chunk label by one, which is why
-`exact` stays primary and `nearest` is the check rather than the headline.
+At `tubelet_t = 2` a 2-frame error can move a chunk label by one. `exact` is
+therefore the primary table and `nearest` the sensitivity check.
 
-### What reproduces, and what does not
+### Reproducibility of the probe table
 
 The candidate table is fully determined by the two input CSVs and the sampler, and
-is reproduced exactly — verified in both configurations: 1,425 rows under the
-default filter, and 1,668 rows identical in all twelve columns against the
-superseded unfiltered table.
+is reproduced exactly. This was verified in both configurations: 1,425 rows under
+the default filter, and 1,668 rows identical in all twelve columns to the
+earlier unfiltered table.
 
 Under `--split_mode official` the partition is determined by the inputs alone and
 needs no seed. Under `stratified` it is drawn per stratum from stem-sorted members
 under `--seed`, which makes it independent of input row order; the originally
 reported partition was drawn in a row order the input CSVs do not determine, so
-its exact membership is not recoverable from them — sizes (1,325 / 343) and
-per-window-mode balance match, individual assignments do not.
+its exact membership cannot be recovered from them. Partition sizes (1,325 / 343)
+and per-window-mode balance match; individual assignments do not.
 
 ---
 
@@ -327,7 +326,7 @@ the reported results were computed on:
 | EchoNet-Dynamic (20 studies) | the checkpoint used for the reported run | 20/20 byte-identical |
 | MIMIC-IV-ECHO (6 studies) | none needed (pre-masked source) | 6/6 byte-identical |
 
-One caveat, stated precisely. The reported EchoNet run used an
+The reported EchoNet run used an
 EchoNet-specific U-Net checkpoint predating EchoROI's public release; the
 distributed `echoroi_unified.onnx` is a later checkpoint of the same architecture,
 trained on 1,355 annotated frames across eight datasets and covering more views and
@@ -342,10 +341,11 @@ byte-identical to the reported ones. Measured over 120 EchoNet studies:
 
 Every differing pixel lies inside the region where the two masks disagree (checked
 across 30 studies: no pixel differs anywhere the masks agree), so the divergence is
-entirely a sector-boundary effect and not a change to the image content. It is
-small, but it is not zero, and downstream metrics are not claimed to be
-bit-reproducible across the two checkpoints. Use `echoroi_unified.onnx` — it is the citable, obtainable,
-better-validated model — and record its SHA-256 in your provenance.
+entirely a sector-boundary effect and not a change to the image content. The
+difference is small but not zero, and downstream metrics are not claimed to be
+bit-reproducible across the two checkpoints. Use `echoroi_unified.onnx`, the
+publicly available and more extensively validated model, and record its SHA-256
+in your provenance.
 
 ---
 

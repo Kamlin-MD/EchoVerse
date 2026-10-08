@@ -1,9 +1,9 @@
 """A4C-vs-biplane reference-convention audit on the paired MIMIC cohort.
 
 The external cohort carries two reference conventions for the *same* study:
-single-plane A4C and biplane (BP) Simpson volumes. This script asks how much of
-the model's external error is the reference convention itself, without
-changing any model output.
+single-plane A4C and biplane (BP) Simpson volumes. This script measures how much
+of the model's external error is attributable to the reference convention,
+without changing any model output.
 
 Cohort. The 1,018 studies / 781 patients that carry a biplane reference, every
 one of which also carries an A4C reference. Both references, both prediction
@@ -12,10 +12,10 @@ comparison is paired on identical records. The 1,059-study A4C summary is *not*
 used: its composition differs.
 
 Predictions (nothing is re-run):
-- zero-shot: ``outputs/eval_prediction_test/uniform_90/mimic_bp_entropy`` --
+- zero-shot: ``outputs/eval_prediction_test/uniform_90/mimic_bp_entropy``,
   the reported principal model (Phase 2, ``olm10c4l``), entropy top-3 window.
-  Checked equal to the A4C-cohort file on the shared studies, because the
-  model input (the A4C clip) is the same and only the label differs.
+  Checked equal to the A4C-cohort file on the shared studies, since the model
+  input (the A4C clip) is the same and only the label differs.
 - BP-adapted: the nested Phase-3 out-of-fold predictions,
   ``outputs/mimic_adapt_nested/uniform_90/fold{0..4}_test``, each study scored
   by the one outer fold that held it out.
@@ -23,15 +23,15 @@ Predictions (nothing is re-run):
 Predicted EF is ``100 (1 - ESV/EDV)`` from the median volumes, as in the
 manuscript. Reference EF: the dataset's stored ``LVEF_A4C`` / ``LVEF_BP`` are
 primary; EF derived from the reference volumes (what the manuscript's MIMIC
-tables use) is QC. On the released labels the two agree to ~1e-14 pp -- the
-stored EF is itself computed from the stored volumes -- so the choice does not
-change any number; ``--ef_reference derived`` exists for revised labels.
+tables use) is QC. On the released labels the two agree to ~1e-14 pp, because
+the stored EF is computed from the stored volumes, so the choice does not
+change any number; ``--ef_reference derived`` is provided for revised labels.
 
 Uncertainty: 2,000 patient-clustered bootstrap resamples, patients drawn with
-replacement keeping all their studies, percentile 95% CIs -- the resampling of
-``notebooks/paper/tmi_style.bootstrap_ci`` reproduced draw-for-draw (same
-seed, same RNG calls), computed once and shared so every paired quantity uses
-identical resamples.
+replacement keeping all their studies, percentile 95% CIs. The resampling
+matches the manuscript's bootstrap draw-for-draw (same seed, same RNG calls)
+and is computed once and shared, so every paired quantity uses identical
+resamples.
 
 Exact identity checked for every target and prediction set:
 ``bias_BP = bias_A4C - mean(BP - A4C)``.
@@ -114,7 +114,7 @@ def build_table():
         t[f"esv_{ref}"] = lab[f"LVESV_{col}"].astype(float)
         t[f"ef_{ref}"] = lab[f"LVEF_{col}"].astype(float)            # stored, primary
         t[f"ef_{ref}_derived"] = ef_from(t[f"edv_{ref}"], t[f"esv_{ref}"])  # QC / sensitivity
-    # The manifests are what every evaluation scored against; they must match.
+    # Every evaluation was scored against these manifests, so they must match.
     for ref, manifest in (("bp", bp), ("a4c", a4c.reindex(stems))):
         for v in ("edv", "esv"):
             gap = float(np.max(np.abs(t[f"{v}_{ref}"] - manifest[f"{v}_ml"])))
@@ -190,7 +190,7 @@ def add_study_columns(t, ef_suffix=""):
 # ---------------------------------------------------------------------------
 
 def cluster_resamples(groups, n_boot=2000, seed=42):
-    """Reproduces tmi_style.bootstrap_ci's resampling exactly, once."""
+    """Draw the manuscript's patient-clustered bootstrap resamples once."""
     rng = np.random.default_rng(seed)
     groups = np.asarray(groups)
     unique = np.unique(groups)
@@ -316,7 +316,7 @@ def identity_check(t):
 
 
 def model_vs_convention(t, resamples):
-    """Step 5 (diagnostic): does the adaptation shift track the convention gap?"""
+    """Step 5 (diagnostic): whether the adaptation shift tracks the convention gap."""
     rows = []
     for v in TARGETS:
         dm, dr = t[f"{v}_delta_model"].to_numpy(), t[f"{v}_delta_ref"].to_numpy()

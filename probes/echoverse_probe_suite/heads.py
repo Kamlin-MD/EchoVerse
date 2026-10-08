@@ -1,8 +1,7 @@
 """Frozen-encoder embeddings and the small heads fitted on them.
 
-Split out of ``run_probes`` so that suite modules can fit a head without
-importing the runner that calls them. The runner re-exports these names, so
-existing callers and the notebooks are unaffected.
+Kept separate from ``run_probes`` so that suite modules can fit a head without
+importing the runner. The runner re-exports these names.
 """
 from __future__ import annotations
 
@@ -32,10 +31,10 @@ EMBEDDING_CACHE_FORMAT = "echoverse-probe-embeddings-v1"
 def _checkpoint_fingerprint(ckpt: str | None) -> Any:
     """Identify a checkpoint without hashing hundreds of MB of weights.
 
-    Path alone is not enough — a checkpoint overwritten in place by a re-run of
-    pretraining keeps its path — so size and mtime come along. That is the same
-    staleness contract make(1) works under, and it is the right one here: the
-    cost of a false hit is a silently wrong probe result.
+    The path alone is not sufficient, because a checkpoint overwritten by a
+    re-run of pretraining keeps its path, so size and mtime are included. This
+    is the same staleness rule as make(1); a false cache hit would give a wrong
+    probe result without warning.
     """
     if ckpt is None:
         return None
@@ -52,7 +51,7 @@ def _embedding_cache_path(
     """Where this encoder/split/seed's embeddings live.
 
     *seed* is None for an encoder whose output cannot vary with it, so all seeds
-    share one file — that is the whole saving for a fully loaded arm.
+    share one file, which avoids re-encoding a fully loaded arm per seed.
     """
     digest = hashlib.sha256(
         json.dumps(spec, sort_keys=True, default=str).encode()
@@ -66,9 +65,9 @@ class EmbeddingCache:
 
     Suites B1 and B2 fit small heads on top of a frozen encoder for tens of
     epochs. Running the encoder inside the epoch loop recomputes an output that
-    cannot change, and for a ViT over 3,136 tokens that forward dominates the
-    entire suite. Encoding each split once and training the heads on the cached
-    features gives identical results for a fraction of the time.
+    does not change, and for a ViT over 3,136 tokens that forward pass dominates
+    the run time. Encoding each split once and training the heads on the cached
+    features gives identical results in a fraction of the time.
 
     The whole probe partition is ~70 MB at (1,425 studies x 16 chunks x 768), so
     it stays resident on the accelerator.
@@ -145,10 +144,9 @@ def _encode_or_load(
     """Encode *split*, or load it if an identical encoding is already on disk.
 
     A frozen encoder's chunk embeddings are a pure function of its weights and
-    the clips, so they are worth keeping: the forward over 3,136 tokens is what
-    makes this suite expensive, and every head-fitting probe downstream reuses
-    the same tensors. With no cache directory configured the behaviour is
-    unchanged, so this stays opt-in.
+    the clips. The forward pass over 3,136 tokens dominates the cost of the
+    suite, and every head-fitting probe reuses the same tensors. Caching is
+    enabled only when a cache directory is configured.
     """
     if cache_dir is None:
         return _encode_split(model, dataset, device, t_chunks, tokens_per_chunk,
@@ -162,10 +160,9 @@ def _encode_or_load(
             print(f"[probe] {desc}: loaded {len(cache)} studies from cache")
             return cache
         except Exception as exc:  # noqa: BLE001
-            # Deliberately broad: torch.load raises anything from UnpicklingError
-            # to OSError on a truncated or half-written file, and the fallback —
-            # recompute — is always correct. A cache that cannot be read is a
-            # cache miss, never a reason to lose a multi-hour run.
+            # Deliberately broad: torch.load can raise anything from
+            # UnpicklingError to OSError on a truncated file, and recomputing is
+            # always correct. An unreadable cache entry is treated as a miss.
             print(f"[probe] {desc}: cache unreadable "
                   f"({type(exc).__name__}: {exc}); re-encoding")
 
@@ -194,9 +191,9 @@ def _fit_head(
 
     ``inner_cache`` is a holdout carved out of probe-train, never the scored
     probe-validation partition. Stopping on the scored partition would report
-    the best of up to ``epochs`` evaluations *of the evaluation set*, and the
-    resulting optimism differs per encoder, so it would bias the ranking rather
-    than merely inflate it. See ``echoverse_probe_suite.data``.
+    the best of up to ``epochs`` evaluations of the evaluation set; the
+    resulting optimism differs between encoders and would bias the ranking.
+    See ``echoverse_probe_suite.data``.
     """
     best_val = float("inf")
     best_state = {k: v.cpu().clone() for k, v in head.state_dict().items()}

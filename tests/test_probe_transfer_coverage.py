@@ -3,14 +3,13 @@
 Every arm of the probe suite is the same architecture carrying different
 weights, so a checkpoint that fails to populate part of it does not raise — it
 leaves those parameters at their random or zero initialisation and the sweep
-still produces a ranking. That is what happened to the external comparison: a
-converter that could not find VideoMAE's BEiT-style attention bias emitted 132
-of 144 block keys, so both VideoMAE arms ran with a zero query/value bias while
-ViT and ViViT received theirs.
+still produces a ranking. An earlier converter could not find VideoMAE's
+BEiT-style attention bias and emitted 132 of 144 block keys, so both VideoMAE
+arms ran with a zero query/value bias while ViT and ViViT received theirs.
 
-These tests pin the two halves of the fix: the conversion reconstructs the bias
-the way the source model does, and the builder refuses a checkpoint that does
-not carry every parameter its transfer mode promises.
+These tests check that the conversion reconstructs the bias the way the source
+model does, and that the builder refuses a checkpoint that does not carry every
+parameter its transfer mode requires.
 """
 from __future__ import annotations
 
@@ -55,7 +54,7 @@ def test_block_contract_is_twelve_parameters_per_layer(encoder):
     expected = conv.expected_block_keys()
     assert len(expected) == 12 * 12 == 144
     assert set(expected) == set(block_keys(encoder.state_dict()))
-    # The parameter whose absence caused the defect.
+    # The attention bias, which the earlier converter omitted.
     assert "encoder.0.attn.in_proj_bias" in expected
 
 
@@ -72,7 +71,7 @@ def test_coverage_check_accepts_a_complete_block_transfer(encoder):
 
 @pytest.mark.parametrize("mode", ["blocks_only", "full", "native"])
 def test_missing_attention_bias_is_refused(encoder, mode):
-    """The exact defect that shipped: no in_proj_bias in any layer."""
+    """A checkpoint with no in_proj_bias in any layer is refused."""
     sd = {k: v.clone() for k, v in encoder.state_dict().items()
           if "in_proj_bias" not in k}
     with pytest.raises(RuntimeError, match="in_proj_bias"):
@@ -127,8 +126,8 @@ def test_beit_bias_is_reconstructed_as_query_zero_value():
     """VideoMAE stores q_bias and v_bias with a structurally zero key bias.
 
     Materialising that zero is what the source model does at runtime, so the
-    reconstruction is faithful rather than a substitution. Getting the order
-    wrong would be worse than dropping it, so the layout is pinned.
+    reconstruction is faithful rather than a substitution. A wrong order would
+    be worse than omitting the bias, so the layout is checked here.
     """
     q = torch.arange(768, dtype=torch.float32)
     v = torch.arange(768, dtype=torch.float32) * -1.0

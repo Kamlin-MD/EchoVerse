@@ -49,14 +49,14 @@ model:
 # ========== MIL-specific hyperparameters ==========
 mil:
   alpha:
-    start: 1.0          # FIXED: neutral/uniform init (not worth sweeping)
+    start: 1.0          # FIXED: near-uniform initial selector weights
     end: 12.0           # SWEPT in sweep_phase1_full.yaml: {8, 12, 16}
     warmup_frac: 0.3    # SWEPT: {0.2, 0.3, 0.5}
     mode: "cosine"      # FIXED: smoother than linear
   
   smooth:
     enable: true
-    lambda_smooth: 0.0001     # FIXED: very light — prevents degenerate spikes
+    lambda_smooth: 0.0001     # FIXED: light penalty that suppresses isolated spikes
     kind: "l2_d1"             # first-difference L2 (standard)
   
   log_selector: true    # log entropy of selector weights to W&B

@@ -4,14 +4,14 @@ The pretrained positional code is one sinusoid over the flattened ``t*h*w``
 sequence, which collapses the three axes into a single index: a 196-token
 spatial displacement and a one-chunk temporal displacement produce the same code
 change, and an ``h`` neighbour reads as 14 index steps where a ``w`` neighbour
-reads as 1. For a suite whose subject is temporal structure that matters, and it
-makes the all-or-nothing no-PE ablation ambiguous — a drop could mean the
-read-out needs *time*, or merely that it needs *position*.
+reads as 1. This matters for a suite that measures temporal structure, and it
+makes the all-or-nothing no-PE ablation ambiguous: a drop could mean that the
+read-out needs *time*, or only that it needs *position*.
 
 The factorised grid code separates the axes, which makes a sharper ablation
 expressible: suppress temporal position while leaving spatial position intact.
-These tests pin the code's properties, the fact that the pretrained forward path
-is untouched, and the ablation interface.
+These tests check the code's properties, that the pretrained forward path is
+unchanged, and the ablation interface.
 """
 from __future__ import annotations
 
@@ -84,8 +84,8 @@ def test_grid_code_factorises_by_axis():
 def test_grid_code_treats_the_axes_commensurately():
     """One step along any axis is the same distance; in the flat code it is not.
 
-    This is the defect the grid code exists to remove, so the contrast is
-    asserted rather than described.
+    The grid code is designed to remove this asymmetry, so the test checks
+    both codes.
     """
     flat = sinusoidal_pos_embed(T * H * W, DIM)[0]
     grid = sinusoidal_pos_embed_grid(T, H, W, DIM)[0]
@@ -106,7 +106,7 @@ def test_grid_code_treats_the_axes_commensurately():
 
 
 def test_grid_code_can_suppress_time_alone():
-    """The ablation the flat code cannot express."""
+    """Temporal position can be removed alone, which the flat code cannot do."""
     pe = sinusoidal_pos_embed_grid(T, H, W, DIM, include_time=False).reshape(T, H, W, DIM)
     base = (DIM // 3) - ((DIM // 3) % 2)
     d_t = DIM - 2 * base
@@ -225,7 +225,7 @@ def test_the_ablation_selects_the_requested_condition(setting, expect_on, expect
 
 
 def test_an_unrecognised_condition_is_refused():
-    """A misspelling must not quietly produce an unablated run under its name."""
+    """A misspelling must not produce an unablated run under its name."""
     with pytest.raises(ValueError, match="positional_embedding must be"):
         build_echoverse_encoder(PROBE_CFG, checkpoint=None,
                                 ablation={"positional_embedding": "axial"})

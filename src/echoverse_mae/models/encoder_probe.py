@@ -58,7 +58,7 @@ class EncoderProbeWrapper(nn.Module):
             video: (B, 1, T, H, W)
             layer: which encoder layer to extract (-1 = final)
 
-        Returns (ALWAYS TUPLE):
+        Returns (always a tuple):
             patch_emb: (B, T_chunks, S_tokens, D) - per-patch embeddings
             chunk_emb: (B, T_chunks, D) - spatially pooled
             cls_emb: (B, D) or None
@@ -83,5 +83,5 @@ class EncoderProbeWrapper(nn.Module):
         chunk_emb = patch_emb.mean(dim=2)  # (B, T, D) - spatial pooling
         pooled_emb = chunk_emb.mean(dim=1)  # (B, D) - temporal pooling
         
-        # ✅ ALWAYS return 4-tuple (never dict)
+        # Always a 4-tuple, never a dict.
         return patch_emb, chunk_emb, cls_emb, pooled_emb

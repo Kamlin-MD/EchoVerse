@@ -9,22 +9,20 @@ probe heads are fitted on studies the encoder pretrained on and scored on
 studies held out from pretraining, and no study from the downstream TEST split
 takes part in encoder selection.
 
-Earlier revisions took a single pooled ``csv_path`` and re-partitioned it with
-``random_split(train_ratio, val_ratio)``. That discarded the partition the
-builder had written, and drew probe-training and probe-validation studies from
-the same pool, so official TEST studies landed on both sides. Configurations in
-that shape are rejected rather than silently reinterpreted; see
-``_reject_legacy_pooled_config``.
+Configurations that instead give a single pooled ``csv_path`` with
+``train_ratio``/``val_ratio`` are rejected (see
+``_reject_legacy_pooled_config``). Re-partitioning a pooled table at random
+would discard the builder's partition and could place EchoNet-Dynamic TEST
+studies on both sides.
 
-Three partitions, not two
--------------------------
+Three partitions
+----------------
 Probe heads early-stop on a loss, and that loss must not come from the studies
-the encoder is then scored on. It previously did: heads were fitted with
-early stopping on probe-validation loss and then evaluated on those same
-studies, so every reported number was the best of up to 50 epochs *as measured
-on the evaluation set*. The optimism that buys is not constant across encoders
-— an encoder whose head overfits sooner harvests more of it — so it biases the
-very comparison the suite exists to make.
+on which the encoder is scored. Early stopping on the scored partition would
+make every reported number the best of up to 50 epochs as measured on the
+evaluation set. The resulting optimism differs between encoders (an encoder
+whose head overfits sooner gains more of it), so it would bias the comparison
+the suite is designed to make.
 
 ``probe-train`` is therefore split once into:
 
@@ -65,10 +63,10 @@ class ProbeDataset(Dataset):
         - stem     : str identifier
 
     The clip is cut at the row's ``start_idx``/``stride``, which the builder chose
-    so that both annotated frames fall on sampled positions. Scaling is *not*
-    applied here: the NPZ already holds float32 in [0, 1], the same values the
-    encoder saw during pretraining, and dividing again by 255 would present it
-    with inputs two orders of magnitude below its training distribution.
+    so that both annotated frames fall on sampled positions. No scaling is
+    applied: the NPZ already holds float32 in [0, 1], the range used in
+    pretraining, and dividing again by 255 would place the inputs two orders of
+    magnitude below the training distribution.
     """
 
     def __init__(
@@ -101,16 +99,15 @@ class ProbeDataset(Dataset):
                         idx: int) -> tuple[np.ndarray, int, int]:
         """Reorder the clip's temporal chunks, carrying the labels along.
 
-        The ablation asks whether the encoder's phase signal comes from genuine
+        The ablation tests whether the encoder's phase signal comes from
         temporal dynamics or from per-frame appearance. Permuting the chunks
-        destroys the cardiac sequence while leaving every frame intact, so an
-        encoder that recognises "large cavity" frame by frame is unaffected and
-        one that reads the cycle is not.
+        removes the cardiac sequence while leaving every frame intact, so an
+        encoder that recognises a large cavity frame by frame is unaffected and
+        one that relies on the cycle is not.
 
-        The labels move with the content. Permuting the clip and keeping the
-        original indices would instead make the task unanswerable, which
-        measures nothing. The permutation is a fixed property of each study, so
-        probe-training and scoring see the same reordering.
+        The labels move with the content; keeping the original indices would
+        make the task unanswerable. The permutation is fixed per study, so
+        probe training and scoring see the same reordering.
         """
         rng = np.random.default_rng([self.shuffle_seed, idx])
         perm = rng.permutation(self.num_chunks)
@@ -174,10 +171,9 @@ def _reject_legacy_pooled_config(data_cfg: Dict[str, Any]) -> None:
     if legacy:
         raise ValueError(
             "Probe config uses the retired pooled-split keys "
-            f"{sorted(legacy)}. That path re-partitioned the candidate pool with "
-            "random_split, so probe heads trained on studies from the downstream "
-            "TEST split and encoder selection was informed by them. Replace those "
-            "keys with:\n"
+            f"{sorted(legacy)}. Re-partitioning the candidate pool at random can "
+            "place studies from the downstream TEST split in the probe partitions. "
+            "Replace those keys with:\n"
             "    data:\n"
             "      train_csv: <..._train.csv>\n"
             "      val_csv:   <..._val.csv>\n"
@@ -189,26 +185,26 @@ def inner_split_mask(df: pd.DataFrame, frac: float, salt: str = "echoverse-probe
     """Boolean mask selecting the early-stopping studies out of probe-train.
 
     Assignment is a deterministic hash of the study identifier, stratified by ED
-    chunk. Two properties matter and neither survives an RNG draw:
+    chunk, which gives two properties that a random draw would not:
 
     *Identical across arms.* Every encoder and seed gets the same fit/inner_val
-    boundary, so a difference between two encoders is a difference between
-    encoders. A per-run draw would add partition variance to a comparison whose
-    whole purpose is to attribute variance to pretraining.
+    boundary, so a difference between two encoders reflects the encoders. A
+    per-run draw would add partition variance to a comparison intended to
+    attribute variance to pretraining.
 
     *Independent of input order.* The mask depends on the stems present, not on
     the row order of the CSV, so a rebuilt candidate table with the same studies
     reproduces the same partition.
 
     Stratifying by ED chunk keeps the 16-way label space covered on both sides;
-    a plain hash would leave thin chunks absent from ``inner_val`` and make its
-    loss a noisier stopping signal than it needs to be.
+    a plain hash could leave sparsely populated chunks absent from
+    ``inner_val`` and make its loss a noisier stopping signal.
     """
     if not 0.0 < frac < 0.5:
         raise ValueError(
             f"data.inner_val_frac must be in (0, 0.5); got {frac}. Early stopping "
-            "needs a real holdout, and taking half of probe-train for it wastes "
-            "the studies the head is meant to learn from."
+            "needs a non-empty holdout, and a holdout of half or more of "
+            "probe-train leaves too few studies to fit the head."
         )
 
     def rank(stem: str) -> int:
@@ -342,7 +338,7 @@ def get_dataloaders(cfg: Dict[str, Any]) -> Dict[str, DataLoader]:
 def with_chunk_shuffle(dataset: ProbeDataset, shuffle_seed: int = 0) -> ProbeDataset:
     """A copy of *dataset* that permutes each study's temporal chunks.
 
-    Used by the winner-only component ablation; see
+    Used by the component ablation of the base encoder; see
     :meth:`ProbeDataset._permute_chunks`.
     """
     return ProbeDataset(

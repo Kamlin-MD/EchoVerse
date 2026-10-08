@@ -9,8 +9,8 @@ run:
   # run's output; the value that produced the manuscript results is
   # recorded in docs/checkpoint_lineage.md, not hard-coded here.
   pretrained_encoder_ckpt: null
-  # NOTE: norms are NOT reused from Phase 2 — they are refit from the MIMIC BP
-  # train split below, which is essential for correct domain adaptation.
+  # Volume norms are not reused from Phase 2: they are refit on the MIMIC BP
+  # TRAIN split below, so that the targets are normalised for the new cohort.
 
 data:
   npz_dir: data/MIMIC-IV-ECHO-Ext-LVVolumes-A4C-ROI/npz
@@ -40,7 +40,7 @@ model:
   head_dropout: 0.10
   num_quantiles: 5
 
-  alpha_init: 12.0   # Carry Phase 2 fixed alpha — MIL selector already well-trained
+  alpha_init: 12.0   # Phase 2 value, kept fixed
   return_pool_weights: true
 
 # ========== Phase 3: MIL stays fixed (alpha unchanged) ==========
@@ -60,7 +60,7 @@ mil:
 
 train:
   phase: 2          # Reuse Phase 2 training path (LLRD full-model fine-tune)
-  epochs: 15        # Proof-of-concept; ~1500 optimizer steps on MIMIC BP
+  epochs: 15        # ~1,500 optimiser steps on MIMIC BP
   batch_size: 16
   gradient_accumulation_steps: 1   # effective batch = 16
   val_batch_size: 16
@@ -73,13 +73,12 @@ train:
   grad_clip: 1.0
   log_curve_every_epochs: 5
 
-  # Light augmentation: helps regularise the small MIMIC BP training set
+  # Light augmentation regularises the small MIMIC training set
   augmentation: "light"
 
 optim:
-  # Conservative LR for domain-shifted small dataset (~817 train samples).
-  # Phase 2 used 7e-5 on ~7k EchoNet samples; scaling ~3.5x lower to 2e-5
-  # prevents catastrophic forgetting while still allowing domain adaptation.
+  # Low learning rate for a small, domain-shifted training set (~817 studies), to
+  # limit forgetting of the source representation during adaptation.
   lr: 0.00002
   llrd_decay: 0.85   # Same as Phase 2: deepest layers see ~1e-6 LR
   betas: [0.9, 0.95]
@@ -88,8 +87,8 @@ optim:
 
 schedule:
   name: warmup_cosine
-  warmup_ratio: 0.10   # Slightly longer warmup for small-dataset stability
-  min_lr: 0.0000001    # 1e-7: allow very gentle tail annealing
+  warmup_ratio: 0.10   # Longer warm-up for stability on a small training set
+  min_lr: 0.0000001    # 1e-7 floor for the cosine decay
 
 labels:
   # Label noise off: the reported models were trained on unperturbed targets.

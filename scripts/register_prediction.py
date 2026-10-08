@@ -33,10 +33,9 @@ from echoverse_probe_suite import cyclicality as cyc  # noqa: E402
 from echoverse_probe_suite.stats import paired_bootstrap_diff  # noqa: E402
 from echoverse_probe_suite.heads import EmbeddingCache  # noqa: E402
 
-# The arms whose downstream Phase-1 CRPS is already known. Two points is a thin
-# basis for a quantitative extrapolation and the output says so; the prediction
-# that carries weight is the ordering, which is what cycle_return has actually
-# demonstrated it can do.
+# The arms whose downstream Phase-1 CRPS is already known. Two points are a weak
+# basis for quantitative extrapolation, and the output states this; the primary
+# prediction is the ordering, which cycle_return has been shown to track.
 KNOWN_DOWNSTREAM = {
     "echoverse_uniform_90": {"cycle_return": 0.2578, "phase1_crps": 0.1909},
     "echoverse_flow_75": {"cycle_return": 0.1986, "phase1_crps": 0.2150},
@@ -47,9 +46,9 @@ KNOWN_DOWNSTREAM = {
 }
 
 # Below this, cycle_return tracks downstream ordering; above it, cycle_return
-# keeps increasing after the downstream score has stopped improving. A prediction for
-# an arm inside the validated range rests on firmer ground than uniform_95's
-# did, and the record says which side it falls on.
+# keeps increasing after the downstream score has stopped improving. A prediction
+# for an arm inside the validated range is better supported than one outside it
+# (as for uniform_95), and the record states which side the arm falls on.
 SATURATION_CYCLE_RETURN = 0.25
 
 
@@ -113,10 +112,9 @@ def main() -> None:
 
     cr, n = cycle_return_for(hits[0], periods)
 
-    # Ordering: the prediction that carries the weight. Known arms are placed by
-    # their measured CRPS, not by their cycle_return — ranking them by the
-    # predictor would let the record contradict numbers already in hand. Only
-    # the new arm's position is predicted, which is the only part at stake.
+    # Ordering is the primary prediction. Known arms are placed by their measured
+    # CRPS, not by their cycle_return, so the record cannot contradict measured
+    # values. Only the new arm's position is predicted.
     known_sorted = sorted(KNOWN_DOWNSTREAM, key=lambda k: KNOWN_DOWNSTREAM[k]["phase1_crps"])
     n_better = sum(1 for k in known_sorted
                    if KNOWN_DOWNSTREAM[k]["cycle_return"] > cr)
@@ -133,8 +131,8 @@ def main() -> None:
     in_range = bool(cr <= SATURATION_CYCLE_RETURN)
 
     # cycle_return was validated against B1 linear top-1 (Spearman +1.000 across
-    # six arms). Where the two disagree on a new arm, the prediction is a real
-    # test between them rather than a restatement, and the record says which.
+    # six arms). Where the two disagree on a new arm, the prediction tests one
+    # against the other, and the record states which way it went.
     b1 = None
     if args.probe_sweep is not None:
         ps = pd.read_csv(args.probe_sweep / "per_sample.csv.gz")
@@ -147,9 +145,8 @@ def main() -> None:
                             if k in means.index}
                 wide = sel.pivot_table(index="stem", columns="encoder_id",
                                        values="value")
-                # Pairwise, and only where B1 actually separates the two arms.
-                # Sorting equal means and calling the result agreement would
-                # report a tie-break as evidence.
+                # Pairwise, and only where B1 separates the two arms, so that a
+                # tie-break is not reported as agreement.
                 verdicts = {}
                 for other in known_b1:
                     if other not in wide.columns:
@@ -174,8 +171,7 @@ def main() -> None:
                     "arm": float(means[args.arm]),
                     "reference_arms": known_b1,
                     "pairwise": verdicts,
-                    # None where B1 cannot separate the pair, so it is silent
-                    # rather than agreeing.
+                    # None where B1 cannot separate the pair.
                     "agrees_with_cycle_return": agree,
                 }
 

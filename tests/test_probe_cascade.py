@@ -1,7 +1,7 @@
 """The cascade must eliminate on the stated criteria and nothing else.
 
-Encoder selection is a decision the paper has to defend, so the decision rule
-lives in code and is tested on synthetic sweeps whose right answer is known.
+The encoder-selection rule is implemented in code and tested on synthetic
+sweeps whose correct outcome is known.
 Each test fixes one property of the rule:
 
 * an arm passes a gate only by satisfying every criterion of that gate;
@@ -128,7 +128,7 @@ def test_constant_predictor_floor_is_the_median_absolute_deviation(val_csv: Path
 
 def test_a_sweep_without_the_random_reference_is_refused(sweep: Path, val_csv: Path,
                                                          tmp_path: Path):
-    """Without it no gate can attribute anything to pretraining."""
+    """Without the random-init reference, no gate can attribute an effect to pretraining."""
     df = pd.read_csv(sweep / "per_sample.csv.gz")
     trimmed = tmp_path / "trimmed"
     trimmed.mkdir()
@@ -190,7 +190,7 @@ def test_the_reference_arm_is_not_itself_gated(outcome):
 
 
 # --------------------------------------------------------------------------
-# Gates decide, they do not filter
+# Gates select, they do not filter
 # --------------------------------------------------------------------------
 
 def test_every_arm_is_measured_on_every_gate_it_entered(outcome):
@@ -370,7 +370,7 @@ NARROW_FILLERS = [f"filler_{i}" for i in range(8)]
 
 
 def _exact(rng, mean: float, sd: float, n: int) -> np.ndarray:
-    """A sample with the mean and sd asked for, so the margin is not luck."""
+    """A sample with exactly the requested mean and sd, so the margin is deterministic."""
     x = rng.normal(0.0, 1.0, n)
     return mean + sd * (x - x.mean()) / x.std()
 
@@ -378,10 +378,11 @@ def _exact(rng, mean: float, sd: float, n: int) -> np.ndarray:
 def _narrow_margin_frame() -> pd.DataFrame:
     """One arm whose effect clears zero at 95% but not after adjustment.
 
-    The real Sweep A produced exactly this: an interval that reads as clearing
-    the threshold sitting beside a FAIL. Only the adjusted interval decides, so
-    the report has to show it and say so. The narrow arm is placed at about
-    2.3 standard errors — inside the nominal 1.96 and outside the adjusted 2.8.
+    Sweep A contained such an arm: a nominal interval that clears the
+    threshold next to a FAIL verdict. The verdict uses the adjusted interval,
+    so the report must show that interval and state that it decides. The narrow
+    arm is placed at about 2.3 standard errors, above the nominal 1.96 and
+    below the adjusted 2.8.
     """
     rng = np.random.default_rng(11)
     sd, se = 0.08, 0.08 / np.sqrt(N_STUDIES)
@@ -414,14 +415,14 @@ def narrow_margin():
 def test_the_adjusted_interval_is_the_one_that_decides(narrow_margin):
     _, _, results = narrow_margin
     narrow = results[results["encoder_id"] == "arm_narrow"].iloc[0]
-    # The fixture is only meaningful if it actually straddles the two levels.
+    # The fixture is only meaningful if it straddles the two levels.
     assert bool(narrow["passed_nominal"]) and not bool(narrow["passed_adjusted"])
     assert not bool(narrow["passed"])
     assert bool(results[results["encoder_id"] == "arm_wide"].iloc[0]["passed"])
 
 
 def test_a_failure_that_clears_at_95_still_states_its_reason(narrow_margin):
-    """The blank half of "FAIL —" is what made the real report unreadable."""
+    """A FAIL verdict must state its reason rather than leave "FAIL —" blank."""
     _, _, results = narrow_margin
     narrow = results[results["encoder_id"] == "arm_narrow"].iloc[0]
     assert str(narrow["reason"]).strip()

@@ -1,8 +1,8 @@
 """Regression test: enabled label noise must change the targets the loss sees.
 
 Correlated Gaussian EDV/ESV label noise is part of the training strategy and its
-level was a swept hyperparameter. In commits 8adb27b (Phase 1) and 8e2c235
-(Phase 2) the training loop recomputed targets from the raw EDV/ESV columns,
+level was a swept hyperparameter. In an earlier version, the Phase 1 and
+Phase 2 training loops recomputed targets from the raw EDV/ESV columns,
 discarding the dataset's perturbed normalised targets, so the pinball loss
 received unperturbed labels while the configuration and logs reported noise as
 active.
@@ -172,7 +172,7 @@ def test_dataset_reports_noise_in_provenance(synthetic_dataset, labelled_manifes
 
 
 # --------------------------------------------------------------------------
-# Level 3: the training loop actually consumes the perturbed field
+# Level 3: the training loop consumes the perturbed field
 # --------------------------------------------------------------------------
 
 def test_training_loop_feeds_normalised_targets_to_the_loss():

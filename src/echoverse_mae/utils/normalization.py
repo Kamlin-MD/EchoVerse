@@ -26,13 +26,13 @@ def fit_zscore(values: np.ndarray) -> ZScoreNorm:
 
 
 # ── target coordinate systems ────────────────────────────────────────────────
-# The reported model normalises EDV and ESV together, which is what puts both
-# on one coordinate and is a precondition for the shared-value read-out. The
-# read-out ablation needs the alternatives as first-class options, because an
-# independent-head arm that inherited the shared scaling would still share the
-# coordinate and so would not be the control it claims to be. Kept here, beside
-# ZScoreNorm, so the trainer and the evaluator cannot disagree about how a
-# checkpoint's outputs decode. See docs/ablations.md.
+# The reported model normalises EDV and ESV together, which places both on one
+# coordinate and is a precondition for the shared-value read-out. The read-out
+# ablation also needs the alternatives, because an independent-head arm that
+# used the shared scaling would still share the coordinate and would not be an
+# independent control. They are defined here, beside ZScoreNorm, so that the
+# trainer and the evaluator decode a checkpoint's outputs identically. See
+# docs/ablations.md.
 
 SHARED = "shared"
 INDEPENDENT = "independent"
@@ -64,8 +64,8 @@ class TargetNorms:
     ``independent``  EDV and ESV each get their own. Nothing relates the two
                      output scales.
     ``ef``           a single normaliser fitted to the EF fractions. The volume
-                     normaliser is still recorded, unused, so a reader can see
-                     the label scale the arm declined to predict.
+                     normaliser is still recorded, unused, so the label scale
+                     is documented.
     """
 
     mode: str
@@ -119,9 +119,9 @@ class TargetNorms:
     def payload(self) -> Dict[str, Dict[str, float]]:
         """What gets written to ``norms.pt``.
 
-        ``shared`` writes the ``vol_norm`` key the existing evaluator already
-        reads, and ``independent`` writes the ``edv_norm``/``esv_norm`` pair it
-        already falls back to, so no arm needs a new decoding path there.
+        ``shared`` writes the ``vol_norm`` key that the evaluator reads, and
+        ``independent`` writes the ``edv_norm``/``esv_norm`` pair that it falls
+        back to, so no arm needs a separate decoding path.
         """
         if self.mode == SHARED:
             return {"vol_norm": dict(self.edv.__dict__)}

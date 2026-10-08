@@ -1,16 +1,16 @@
 # ── Sweep A: encoder profile and the external comparison ───────────────
 #
-# Every encoder probed as it would actually be used: transformer blocks plus its
+# Every encoder is probed as it is used downstream: transformer blocks plus its
 # own learned tokenisation (tubelet embedding and CLS token).
 #
-# This sweep does two jobs.
+# The sweep serves two purposes.
 #   Encoder profile. How each of the EchoVerse encoders (mask ratios x masking
 #   strategies) represents cardiac phase when frozen. All share an identical
 #   tubelet, so the transfer mode does not enter this comparison.
-#   External comparison. How echo-specific pretraining stands against generic
+#   External comparison. How echo-specific pretraining compares with generic
 #   video and image pretraining.
 #
-# How the sweep is read
+# Interpretation
 #   As a qualitative profile, alongside downstream fine-tuning, not as a
 #   selection rule (docs/probe_suite_design.md). scripts/evaluate_probe_cascade.py
 #   summarises it as three properties, each with a control and a pass criterion
@@ -38,8 +38,8 @@
 #   - Temporal: 2D -> 3D (t=2)              (replicate + halve; ViT only)
 #   - CLS:      direct copy where available
 #   - PE:       not transferred (EchoVerse uses fixed sinusoidal)
-# That adaptation is lossy, which is why the external models are also probed
-# blocks-only in Sweep B. Neither regime alone is a fair test of them.
+# This adaptation is lossy, so the external models are also probed blocks-only
+# in Sweep B. Neither regime alone is a complete test of them.
 #
 # Fetch the sources and build the converted checkpoints with:
 #   python scripts/fetch_external_encoders.py
@@ -48,10 +48,10 @@
 # Split discipline
 #   Probe heads fit on studies from the EchoNet-Dynamic TRAIN split and are
 #   scored on studies from the VAL split. TEST studies never enter the probe
-#   set, so encoder selection cannot be informed by the downstream held-out
-#   data. Within probe-train, a deterministic 15% holdout carries early
-#   stopping, so no reported number is the best of many evaluations of the
-#   partition it is reported on. Build the partition with:
+#   set, so the downstream held-out data cannot inform encoder selection.
+#   Within probe-train, a deterministic 15% holdout is used for early stopping,
+#   so no reported number is selected on the partition it is reported on.
+#   Build the partition with:
 #
 #     python scripts/build_probe_dataset.py \
 #       --volume_tracings data/echonet_dynamic/VolumeTracings.csv \
@@ -98,10 +98,10 @@ data:
   eval_split: "val"
 
 wandb:
-  # Its own project, parallel to echoverse-pretraining-grid, so the probe grid's
-  # runs do not interleave with the pretraining runs they select among. One group
-  # for the whole cascade: the sweeps and the gate decisions derived from them
-  # belong together. ECHOVERSE_DISABLE_WANDB=1 vetoes this regardless.
+  # A separate project from echoverse-pretraining-grid, so probe runs are kept
+  # apart from the pretraining runs they compare. One group holds the whole
+  # cascade: the sweeps and the gate decisions derived from them.
+  # ECHOVERSE_DISABLE_WANDB=1 disables tracking.
   enable: true
   project: "echoverse-probe-grid"
   group: "tmi-probe-cascade"
@@ -121,7 +121,7 @@ encoders:
   - id: "echoverse_random"
     checkpoint: null
 
-  # ── Flow-guided masking (the proposed strategy) ──
+  # ── Flow-guided masking ──
   - id: "echoverse_flow_50"
     checkpoint: "outputs/pretrain/tmi/flow_50/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
@@ -132,7 +132,7 @@ encoders:
     checkpoint: "outputs/pretrain/tmi/flow_90/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
 
-  # ── Uniform random masking (matched control) ──
+  # ── Uniform random masking ──
   - id: "echoverse_uniform_50"
     checkpoint: "outputs/pretrain/tmi/uniform_50/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
@@ -158,22 +158,21 @@ encoders:
     transfer_mode: "full"
 
 suite_a:
-  # Every radius must leave enough chunks outside the window for the shuffle to
-  # be a shuffle. w=8 over 16 chunks preserves the whole clip for a mid-clip
-  # target and so measures nothing; see suite_a_context.validate_window_sizes.
+  # Each radius must leave enough chunks outside the window to shuffle. w=8 over
+  # 16 chunks keeps the whole clip for a mid-clip target and so measures
+  # nothing; see suite_a_context.validate_window_sizes.
   window_sizes: [0, 1, 2, 3, 4]
   n_corruptions: 5
-  # Probes ED and ES against position-matched control chunks, which is what
-  # makes the specificity contrast (csp_spec_frac) computable at all. The old
-  # "mixed" setting averaged ED, ES and mid-clip together and so carried no
-  # phase-versus-arbitrary comparison.
+  # Probes ED and ES against position-matched control chunks, which is required
+  # for the specificity contrast (csp_spec_frac). The "mixed" setting averages
+  # ED, ES and mid-clip chunks and so gives no phase-versus-control comparison.
   target_selection: "phase_vs_control"
   micro_batch: 24
 
 suite_b1:
   # linear is the Gate 3 head: MIL attention pooling is a linear scorer over
   # chunk embeddings, so linear decodability is the property that transfers.
-  # mlp is the capacity control, reported alongside and never gated on.
+  # mlp is the capacity control; it is reported but not used by any gate.
   heads: ["linear", "mlp"]
   hidden_dim: 256
   dropout: 0.1

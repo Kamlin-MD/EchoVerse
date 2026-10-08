@@ -1,11 +1,11 @@
-"""EF-uncertainty derivation: the estimator, and the discipline around it.
+"""EF-uncertainty derivation: the estimator and how its threshold is applied.
 
 The escalation threshold is the only number in this repository that is meant to
 be read as an operating point for clinical triage. Two things therefore have to
 hold: sigma(EF) must be the stated delta-method quantity, and the threshold must
 be derived on validation data and applied elsewhere without refitting. A
-threshold fitted on the cohort it is reported against is not a result, so that is
-enforced rather than documented.
+threshold fitted on the cohort it is reported against would be circular, so the
+code enforces this.
 
 Runs on prediction tables built in the test: no model, no imaging data.
 """
@@ -47,7 +47,7 @@ def write_predictions(path, edv_true, esv_true, edv_med, esv_med,
 
 @pytest.fixture
 def discriminating_cohort(tmp_path):
-    """Wider intervals go with larger EF errors, so the signal has signal."""
+    """A cohort in which wider intervals go with larger EF errors."""
     rng = np.random.default_rng(0)
     n = 300
     edv_true = rng.uniform(70.0, 210.0, n)
@@ -121,7 +121,7 @@ def test_signal_discriminates_and_beats_the_size_confounded_baseline(discriminat
     assert lo < ef_sigma["auroc"] < hi
     assert ef_sigma["spearman_rho_vs_abs_error"] > 0
 
-    # Dividing by EDV is the point: it removes the ventricular-size confound that
+    # Dividing by EDV removes the ventricular-size confound that
     # a raw millilitre interval carries.
     assert ef_sigma["auroc"] > signals["esv_pi90_ml"]["auroc"]
 
@@ -133,7 +133,7 @@ def test_signal_discriminates_and_beats_the_size_confounded_baseline(discriminat
 
 
 def test_threshold_is_locked_not_refitted_on_applied_cohorts(discriminating_cohort, tmp_path):
-    """The applied cohort is scored at the derivation threshold, whatever suits it."""
+    """The applied cohort is scored at the derivation threshold, never a refitted one."""
     rng = np.random.default_rng(1)
     n = 200
     edv_true = rng.uniform(90.0, 260.0, n)

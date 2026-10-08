@@ -23,16 +23,16 @@ scripts/eval_curve_mil.py writes. No model, no imaging data and no GPU.
 
 Threshold discipline
 --------------------
-An escalation threshold read off the same data it is evaluated on is not a
-result. This script therefore derives the threshold on one cohort and, when asked
-to score others, applies that locked value without refitting. The derivation
+An escalation threshold fitted on the data it is evaluated on gives an optimistic
+estimate. This script therefore derives the threshold on one cohort and applies
+that locked value to other cohorts without refitting. The derivation
 cohort must be a validation split: ``predictions.csv`` carries ``prov_split``, and
 a derivation run on TRAIN or TEST is refused unless explicitly overridden.
 
-A site deploying this should not reuse the derived number. ``--conformal_alpha``
+A deploying site should not reuse the derived number. ``--conformal_alpha``
 reports the split-conformal threshold instead, which carries a finite-sample
-sensitivity guarantee under exchangeability, together with how quickly it settles
-as local labelled studies accumulate.
+sensitivity guarantee under exchangeability, together with how quickly it
+stabilises as local labelled studies accumulate.
 
 Example
 -------
@@ -160,7 +160,7 @@ def _auroc(signal: np.ndarray, positive: np.ndarray) -> float:
 def _bootstrap_auroc_ci(
     signal: np.ndarray, positive: np.ndarray, n_boot: int, seed: int
 ) -> Tuple[float, float]:
-    """Percentile CI, resampling records — the same unit as the bias protocol."""
+    """Percentile CI, resampling records (the same unit as the bias protocol)."""
     if n_boot <= 0:
         return float("nan"), float("nan")
     rng = np.random.default_rng(seed)
@@ -232,8 +232,8 @@ def evaluate_signal(
 def conformal_threshold(sigma_pos: np.ndarray, alpha: float) -> float:
     """Split-conformal threshold for sensitivity >= 1 - alpha.
 
-    Among studies that actually erred, take the ceil((n+1)*alpha)-th smallest
-    sigma: escalating everything at or above it catches at least a 1-alpha
+    Among studies with a large error, take the ceil((n+1)*alpha)-th smallest
+    sigma: escalating every study at or above it flags at least a 1-alpha
     fraction of such studies on exchangeable future data.
     """
     if len(sigma_pos) == 0:
@@ -247,7 +247,7 @@ def conformal_sweep(
     sigma: np.ndarray, positive: np.ndarray, alpha: float,
     sizes: List[int], n_repeats: int, seed: int,
 ) -> List[Dict[str, object]]:
-    """How the conformal threshold settles as calibration studies accumulate."""
+    """How the conformal threshold stabilises as calibration studies accumulate."""
     rng = np.random.default_rng(seed)
     n = len(sigma)
     rows = []

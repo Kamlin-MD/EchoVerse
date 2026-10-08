@@ -1,10 +1,10 @@
 """Persisted chunk embeddings must be reused only when they are still valid.
 
 The cache exists because the encoder forward over 3,136 tokens dominates the
-suite, and every head-fitting probe reuses the same tensors. That makes a false
-cache hit expensive in the worst way: the run succeeds and reports another
-encoder's numbers. Each test here fixes one condition under which the cache must
-miss, plus the round-trip that makes a hit worth having.
+suite, and every head-fitting probe reuses the same tensors. A false cache hit
+gives no error: the run succeeds and reports another encoder's numbers. Each
+test here checks one condition under which the cache must miss, and one checks
+the save-and-load round trip.
 """
 from __future__ import annotations
 
@@ -164,8 +164,8 @@ def test_without_a_cache_dir_nothing_is_written(monkeypatch, tmp_path):
 
 
 def test_the_runner_still_exposes_the_cache_api():
-    """Notebooks and scripts import these from run_probes; the move must not
-    break them."""
+    """Notebooks and scripts import these from run_probes, so they must remain
+    importable there."""
     for name in ("EmbeddingCache", "_encode_or_load", "_embedding_cache_path",
                  "_checkpoint_fingerprint", "EMBEDDING_CACHE_FORMAT", "_fit_head"):
         assert getattr(run_probes, name) is getattr(rp, name), name

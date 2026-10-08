@@ -1,10 +1,9 @@
 """Proper scoring rules must import and compute on the installed NumPy.
 
 CRPS is the checkpoint selection metric for every fine-tuning stage, so if it
-raises, training selects nothing and evaluation writes no metrics. It reached the
-end-to-end suite only, which meant a NumPy incompatibility surfaced as thirteen
-errors in a slow job rather than one fast, legible failure. These tests pin both
-the numerics and the import-time API resolution.
+raises, no checkpoint is selected and evaluation writes no metrics. These fast
+tests check the numerics and the import-time API resolution, so that a NumPy
+incompatibility fails here rather than only in the slow end-to-end suite.
 """
 from __future__ import annotations
 
@@ -23,7 +22,7 @@ def test_trapezoid_resolves_on_this_numpy():
     """The NumPy 1.x/2.x integration alias must resolve without raising.
 
     np.trapz was removed in NumPy 2.0; a getattr default would evaluate it
-    eagerly and blow up on precisely the versions needing the fallback.
+    eagerly and raise on exactly the versions that need the fallback.
     """
     from echoverse_mae.metrics import proper_scoring
 

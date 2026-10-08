@@ -1,26 +1,24 @@
-# ── Sweep A′: the relaxed-window sensitivity replicate ─────────────────
+# ── Sweep A′: relaxed-window sensitivity replicate ─────────────────────
 #
-# Sweep A exactly, on a larger and less selectively drawn probe table. It
-# `extends` registry.yaml rather than copying it, so the model block, the seeds,
-# the suite hyperparameters and the gate-relevant suite_a.target_selection
-# cannot drift away from the primary sweep. A sensitivity check run under
-# settings that no longer match its primary checks nothing.
+# Sweep A on a larger, less selectively drawn probe table. The config
+# `extends` registry.yaml, so the model block, the seeds, the suite
+# hyperparameters and suite_a.target_selection are identical to the primary
+# sweep.
 #
-# Why it exists
-#   The primary table requires the deterministic 32-frame window's sampled
-#   indices to land *exactly* on both traced frames. That keeps every ED/ES
-#   chunk label exact, but only about one study in six qualifies, and whether a
-#   study qualifies depends on whether the stride divides the ED-to-ES interval
-#   — which correlates with video length, and so with heart rate and
-#   acquisition. The effect is measurable: the primary table is 60% stride-2
-#   while this one is 61% stride-4.
+# Purpose
+#   The primary table requires the sampled indices of the deterministic
+#   32-frame window to fall exactly on both traced frames. Every ED/ES chunk
+#   label is then exact, but only about one study in six qualifies, and
+#   qualification depends on whether the stride divides the ED-to-ES interval.
+#   That interval correlates with video length, and therefore with heart rate
+#   and acquisition: the primary table is 60% stride-2, this one 61% stride-4.
 #
-#   This table instead accepts the nearest sampled frame within 2 frames,
-#   admitting 8,636 studies against 1,425 (probe-val 1,272 against 205) at a
-#   mean label error of 0.8 frames. At tubelet_t = 2 that can move a chunk label
-#   by one, which is why this is the sensitivity check and not the headline:
-#   the gate decisions should survive here, and if they do not, the primary
-#   result rests on the selection rather than on the encoders.
+#   This table accepts the nearest sampled frame within 2 frames. It admits
+#   8,636 studies instead of 1,425 (probe-val 1,272 instead of 205), with a
+#   mean label error of 0.8 frames. At tubelet_t = 2 this can shift a chunk
+#   label by one, so this sweep is a sensitivity check, not the primary
+#   result. If the gate decisions differ here, the primary result depends on
+#   the study selection rather than on the encoders.
 #
 # Build the table, then run:
 #   python scripts/build_probe_dataset.py \
@@ -45,13 +43,13 @@ data:
   train_csv: "data/echonet_dynamic/probe_candidates_relaxed_train.csv"
   val_csv: "data/echonet_dynamic/probe_candidates_relaxed_val.csv"
 
-# Precision traded for sample size, deliberately. Neither change alters what is
-# measured: the window radii, the target selection, the inner holdout fraction
-# and the arm list are all inherited unchanged, and those are what define the
-# gate criteria. They change only how precisely each study's Suite A value is
-# estimated — and with six times the studies, the study-level bootstrap the
-# gates actually use is tighter here regardless. At the primary sweep's settings
-# this replicate is a ~17-hour job by itself.
+# Fewer seeds and corruptions than the primary sweep, to offset the larger
+# sample. The window radii, target selection, inner holdout fraction and arm
+# list, which define the gate criteria, are inherited unchanged. These two
+# settings affect only the precision of each study's Suite A value; with six
+# times as many studies, the study-level bootstrap used by the gates is still
+# tighter than in the primary sweep. At the primary sweep's settings this
+# replicate takes about 17 hours.
 runner:
   seeds: [0, 1, 2]
 

@@ -1,58 +1,55 @@
 #!/usr/bin/env python3
-"""Can a convex readout recover volumes from each arm's *frozen* features?
+"""Test whether a convex read-out recovers volumes from each arm's *frozen* features.
 
-The pretraining ablation left one question open, and it is the question a
-reviewer will ask first. Three non-echo arms collapsed to a constant volume
-predictor (sd of predicted EDV 0.00-0.03 mL). Two explanations fit that
-equally well:
+In the pretraining ablation, three non-echo arms collapsed to a constant volume
+predictor (sd of predicted EDV 0.00-0.03 mL). Two explanations are consistent
+with that result:
 
   (a) the transferred features carry no per-study volume signal, or
-  (b) the fixed schedule -- swept on a pretrained encoder -- cannot train
-      those arms, and a constant is what an untrainable schedule also yields.
+  (b) the fixed schedule, swept on a pretrained encoder, cannot train those
+      arms, which would also yield a constant predictor.
 
-Nothing in the ablation separates them, because every arm went through the
-same non-convex optimisation with the same warmup, LLRD and epoch budget. A
-reviewer is entitled to read the collapse as an artefact of a pipeline tuned
-around the echo-pretrained arm.
+The ablation cannot separate them, because every arm went through the same
+non-convex optimisation with the same warmup, LLRD and epoch budget, and the
+pipeline was tuned on the echo-pretrained arm.
 
-This settles it without training anything. The probe suite already cached each
-arm's frozen chunk embeddings, so a ridge regression from those embeddings to
-EDV and ESV can be fitted in closed form. Ridge has one hyperparameter, it is
-selected here on a held-in validation split, and the problem is convex -- there
-is no schedule, no warmup, no initialisation and no local minimum to blame. If
-an arm's features support individualised volumes at all, ridge finds it. If
-ridge also returns something near a constant, explanation (b) is not available:
-the signal is not there to be optimised for.
+This script separates them without further training. The probe suite caches
+each arm's frozen chunk embeddings, so a ridge regression from those embeddings
+to EDV and ESV can be fitted in closed form. Ridge has one hyperparameter,
+selected here on a held-in validation split, and the problem is convex, so it
+does not depend on a schedule, warmup, initialisation or local minimum. If an
+arm's features support individualised volumes, ridge recovers them. If ridge
+also returns a near-constant predictor, explanation (b) is ruled out: the
+signal is absent from the features.
 
-Two diagnostics come with it:
+Two diagnostics are also reported:
 
 ``embedding spread``
     Mean pairwise cosine distance between studies' pooled embeddings, and the
     share of feature variance that is between-study rather than within. A dead
-    or mis-transferred encoder emitting near-identical vectors would show here,
-    which is the silent-transfer-defect hypothesis the design doc also left
-    open.
+    or incorrectly transferred encoder emitting near-identical vectors would
+    show here.
 
 ``constant baseline``
     The fit-split mean, scored the same way. Every arm is compared against it,
     because "worse than predicting the mean" and "equal to predicting the mean"
-    are different findings and the second is the one being tested for.
+    are different findings, and the second is the one tested here.
 
-Two embedding sources, reported together because a conclusion that held for
-only one of them would be a windowing artefact:
+Two embedding sources are reported together, so that a conclusion is not an
+artefact of one windowing scheme:
 
 ``--source probe_cache`` (default)
     The probe suite's own cache: phase-annotated studies on probe windowing,
     fit on ``fit``, penalty on ``inner_val``, reported on its ``val`` (205
-    studies). Split discipline is the probe suite's, unchanged.
+    studies). The probe suite's splits are used unchanged.
 
 ``--source encoded``
     ``scripts/encode_frozen_embeddings.py`` output: every study in each
     manifest split, on the evaluator's ``middle`` window. TRAIN is divided
     deterministically by a hash of the study id into fit and inner-validation,
     the penalty is selected on the latter, and results are reported on VAL
-    *and* TEST. This puts the control on the same 1,277 TEST studies as the
-    collapse it explains.
+    *and* TEST, so the control is evaluated on the same 1,277 TEST studies as
+    the fine-tuned arms.
 
     python scripts/probe_frozen_volume_signal.py
     python scripts/probe_frozen_volume_signal.py --source encoded
@@ -90,9 +87,9 @@ INNER_VAL_FRAC = 0.15  # the probe suite's convention, reused so the two agree
 def _inner_val_mask(stems: List[str], frac: float = INNER_VAL_FRAC) -> np.ndarray:
     """Deterministic fit/inner-val division of TRAIN, by hash of the study id.
 
-    Hashing rather than sampling means every arm sees the same boundary without
-    a shared random state, which is the property that makes arm-to-arm
-    differences attributable to the encoder.
+    Hashing rather than sampling gives every arm the same division without a
+    shared random state, so arm-to-arm differences are attributable to the
+    encoder.
     """
     import hashlib
 
@@ -122,9 +119,8 @@ def pool(z: torch.Tensor, how: str) -> np.ndarray:
     if how == "mean":
         return arr.mean(axis=1)
     if how == "mean_std":
-        # Volume is plausibly carried by variation across the cycle as much as
-        # by the average, so the richer pooling is reported beside the simple
-        # one rather than chosen after the fact.
+        # Volume may be carried by variation across the cycle as well as by the
+        # average, so both poolings are reported rather than one chosen post hoc.
         return np.concatenate([arr.mean(axis=1), arr.std(axis=1)], axis=1)
     if how == "flat":
         return arr.reshape(arr.shape[0], -1)
@@ -132,7 +128,7 @@ def pool(z: torch.Tensor, how: str) -> np.ndarray:
 
 
 def embedding_spread(features: np.ndarray) -> Dict[str, float]:
-    """Is the encoder emitting different vectors for different studies at all?"""
+    """Measure whether the encoder emits different vectors for different studies."""
     normed = features / (np.linalg.norm(features, axis=1, keepdims=True) + 1e-12)
     # Mean pairwise cosine distance, via the mean Gram entry; exact, no sampling.
     gram = normed @ normed.T
@@ -162,8 +158,8 @@ def score(y: np.ndarray, pred: np.ndarray) -> Dict[str, float]:
         "pred_sd_ml": sd,
         "bias_ml": float(np.mean(pred - y)),
     }
-    # A constant predictor has no correlation to report, and numpy would emit a
-    # warning and a nan rather than saying so.
+    # A constant predictor has no defined correlation; handled explicitly to
+    # avoid a numpy warning and nan.
     out["r"] = float(np.corrcoef(y, pred)[0, 1]) if sd > 1e-8 else float("nan")
     return out
 

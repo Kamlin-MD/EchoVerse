@@ -1,32 +1,31 @@
 #!/usr/bin/env python3
 """Clinical-utility endpoints for the read-out ablation, with non-inferiority tests.
 
-Mean absolute error is the wrong sole basis for choosing between these models.
-A read-out is clinically useful to the extent that it puts studies on the right
-side of a decision threshold, agrees with the reference within a tolerance a
-reader would accept, and knows when it is wrong. Those are three different
-questions and a 1 pp difference in EF MAE answers none of them.
+Mean absolute error alone is not a sufficient basis for choosing between these
+models. Clinical usefulness depends on three further properties: placing studies
+on the correct side of a decision threshold, agreeing with the reference within
+an acceptable tolerance, and identifying its own large errors. A 1 pp difference
+in EF MAE does not measure any of these.
 
-This scores each arm on the endpoints that do, and tests non-inferiority
-against the proposed read-out on each.
+This script scores each arm on endpoints that measure them, and tests
+non-inferiority against the proposed read-out on each.
 
 The endpoints
 -------------
 ``discrimination``   AUC for EF < 50%, the single cut the 2026 ESC revision
-                     defines. This is the quantity a triage or screening
-                     deployment actually rides on.
+                     defines. Triage and screening use depend on this quantity.
 ``classification``   sensitivity, specificity and accuracy at that cut, and the
                      number of studies whose classification would change.
 ``agreement``        proportion of studies within 5 and within 10 EF points of
                      the reference, and the Bland-Altman limits of agreement.
-                     A tolerance band is closer to how a reader judges a
-                     measurement than a mean is.
+                     A tolerance band reflects how a reader judges a
+                     measurement more closely than a mean does.
 ``triage``           whether the model's own uncertainty identifies its own
                      large errors: AUROC of sigma(EF) against |EF error| > 10
                      pp, and the fraction of the cohort that must be escalated
                      to catch 90% of them at a threshold locked on validation.
-                     A model that flags its failures is usable at an accuracy
-                     a silent model is not.
+                     A model that flags its failures can be used at an
+                     accuracy that would not be acceptable without flagging.
 
 On the margins
 --------------
@@ -42,9 +41,8 @@ the disagreement between two acquisitions of the same patient under the
 measurement protocol that produced the labels, and it is not identifiable as a
 difference in measurement quality.
 
-The remaining margins have no such anchor in this work and are conventional
-judgement calls, fixed before the numbers were read and deliberately not tuned
-to the observed differences:
+The remaining margins have no such anchor and are conventional choices, fixed
+before the results were examined and not tuned to the observed differences:
 
     AUC (EF < 50%)          0.05 absolute
     sensitivity at the cut  5 points absolute
@@ -52,16 +50,15 @@ to the observed differences:
     within 10 pp of ref     5 points absolute
     triage AUROC            0.05 absolute
 
-A reader who disagrees with a margin can read the interval instead: every
-endpoint reports the paired difference and its 95% interval, so the verdict is
-recomputable against any other margin. Non-inferiority is declared when the
+Every endpoint reports the paired difference and its 95% interval, so the
+verdict can be recomputed against any other margin. Non-inferiority is declared when the
 whole interval sits on the acceptable side of the margin, which is the
 conventional one-sided reading, and the verdict is reported per endpoint rather
 than aggregated into a single pass or fail.
 
-What this cannot do: it is one seed per arm and one test set. Non-inferiority
-here means "this evaluation found no clinically meaningful deficit", not
-"equivalence established".
+Limitation: one seed per arm and one test set. Non-inferiority here means that
+this evaluation found no clinically meaningful deficit; it does not establish
+equivalence.
 
 Usage
 -----
@@ -91,11 +88,11 @@ from derive_ef_uncertainty import _auroc, conformal_threshold  # noqa: E402
 REFERENCE_ARM = "shared_mil"
 
 # The single ejection-fraction cut, following the 2026 ESC guideline revision
-# that replaced the three-band split with one. Matches notebooks/paper/tmi_style.
+# that replaced the three-band split with one.
 EF_THRESHOLD_PCT = 50.0
 
-# A study whose EF is wrong by more than this is the thing triage exists to
-# catch. Same definition scripts/derive_ef_uncertainty.py uses.
+# An EF error larger than this defines a study that triage should flag. Same
+# definition as scripts/derive_ef_uncertainty.py.
 LARGE_ERROR_PP = 10.0
 
 # IQR = 2 * Phi^-1(0.75) * sigma for a normal.
@@ -113,7 +110,7 @@ EF_MAE_MARGIN_PP = {
 }
 DEFAULT_EF_MAE_MARGIN_PP = 2.3
 
-# Stated before the numbers were looked at; see the module docstring.
+# Fixed before the results were examined; see the module docstring.
 MARGINS = {
     "auc_hf": 0.05,
     "sensitivity": 0.05,
@@ -132,8 +129,8 @@ def sigma_ef_pp(df: pd.DataFrame) -> np.ndarray:
     the two volume interquartile ranges, exactly as
     scripts/derive_ef_uncertainty.py defines it. For an arm predicting EF
     directly it is read off the EF interval itself, which needs no propagation.
-    Both are the model's own statement about how sure it is, which is what the
-    triage endpoint tests.
+    Both are the model's own uncertainty estimate, which the triage endpoint
+    evaluates.
     """
     if "edv_q0.50_ml" in df.columns:
         edv50 = df["edv_q0.50_ml"].to_numpy(float)
@@ -149,10 +146,10 @@ def sigma_ef_pp(df: pd.DataFrame) -> np.ndarray:
 def _stats(ef_pred: np.ndarray, ef_true: np.ndarray, sigma: np.ndarray) -> Dict[str, float]:
     """Every bootstrappable endpoint, from three arrays, in one pass.
 
-    Kept array-based and computed together rather than one bootstrap per
-    endpoint: the same resampled studies then underlie every interval, which is
-    both faster and the correct joint treatment of endpoints measured on one
-    cohort.
+    All endpoints are computed together on arrays rather than with one
+    bootstrap per endpoint, so the same resampled studies underlie every
+    interval. This is faster and treats endpoints measured on one cohort
+    jointly.
     """
     err = ef_pred - ef_true
     impaired_true = ef_true < EF_THRESHOLD_PCT
@@ -170,7 +167,7 @@ def _stats(ef_pred: np.ndarray, ef_true: np.ndarray, sigma: np.ndarray) -> Dict[
         "within_5pp": float((np.abs(err) <= 5.0).mean()),
         "within_10pp": float((np.abs(err) <= 10.0).mean()),
         "ef_mae_pp": float(np.abs(err).mean()),
-        # Does the model's own uncertainty find its own large errors?
+        # Whether the model's own uncertainty identifies its large errors.
         "triage_auroc": (_auroc(sigma[finite], large[finite])
                          if finite.any() and large[finite].any() and not large[finite].all()
                          else np.nan),
@@ -195,7 +192,7 @@ def endpoints(arm: "ArmData", sigma_threshold: Optional[float] = None) -> Dict[s
     out.update({
         "n_misclassified": int((impaired_pred != impaired_true).sum()),
         "ef_bias_pp": float(err.mean()),
-        # Bland-Altman: the interval a reader would be told to expect.
+        # Bland-Altman limits of agreement.
         "loa_lower_pp": float(err.mean() - 1.96 * err.std(ddof=1)),
         "loa_upper_pp": float(err.mean() + 1.96 * err.std(ddof=1)),
         "loa_width_pp": float(2 * 1.96 * err.std(ddof=1)),
@@ -274,19 +271,18 @@ def margin_for(metric: str, cohort: str) -> Optional[float]:
 
 
 def verdict(metric: str, lo: float, hi: float, cohort: str = "") -> str:
-    """Is the proposed read-out acceptably close to this alternative?
+    """Non-inferiority verdict of the proposed read-out against one alternative.
 
-    The interval is on ``arm - reference``. Three outcomes, not two, because
-    collapsing them hides which kind of negative result this is:
+    The interval is on ``arm - reference``. There are three outcomes rather
+    than two, so that the two kinds of negative result stay distinct:
 
     ``non-inferior``  the whole interval is inside the margin. The alternative
                       cannot be better by a clinically meaningful amount.
     ``inferior``      the whole interval is beyond it. The reference is worse
-                      by a clinically meaningful amount, and the write-up has
-                      to say so.
-    ``inconclusive``  the interval straddles the margin. This evaluation lacks
-                      the resolution to place the difference, which is a
-                      statement about the study and not about the models.
+                      by a clinically meaningful amount.
+    ``inconclusive``  the interval straddles the margin. The evaluation lacks
+                      the resolution to place the difference; this describes
+                      the study, not the models.
     """
     margin = margin_for(metric, cohort)
     if margin is None or not np.isfinite(lo) or not np.isfinite(hi):
@@ -327,9 +323,9 @@ def load_arm(eval_root: Path, arm: str, cohort: str, window: str,
         stems=df["stem"].astype(str).to_numpy(),
         # A calibration offset shifts the predictions before any endpoint is
         # computed, because a deployed system would be calibrated and the
-        # threshold-dependent endpoints are exactly the ones an offset moves.
+        # threshold-dependent endpoints are the ones an offset changes.
         # AUC is invariant to it; sensitivity, specificity and the tolerance
-        # bands are not, which is the point of reporting both views.
+        # bands are not, so both views are reported.
         ef_pred=100.0 * df["ef_pred"].to_numpy(float) - ef_offset_pp,
         ef_true=100.0 * df["ef_true"].to_numpy(float),
         sigma=sigma_ef_pp(df),
@@ -425,8 +421,8 @@ def main() -> None:
         lines.append(
             "**Calibrated view.** Each arm's mean EF error, fitted on "
             f"`{args.val_cohort}` and subtracted unchanged everywhere else. This "
-            "is the comparison a deployed system would face, since a fixed "
-            "offset is the cheapest correction there is. Discrimination (AUC) is "
+            "reflects a deployed system, since a fixed offset is the simplest "
+            "available correction. Discrimination (AUC) is "
             "invariant to it; sensitivity, specificity and the tolerance bands "
             "are not.\n"
         )

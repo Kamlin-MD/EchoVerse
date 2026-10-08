@@ -46,7 +46,7 @@ def test_overestimation_is_positive(reference_volumes):
 
 
 def test_mae_cannot_distinguish_what_bias_does(reference_volumes):
-    """The reason this metric exists: equal MAE, opposite bias."""
+    """Equal MAE, opposite bias: signed bias separates what MAE cannot."""
     under = reference_volumes - 20.0
     over = reference_volumes + 20.0
 

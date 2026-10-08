@@ -1,26 +1,23 @@
-"""What a probe suite is, so that adding one is a registration.
+"""Probe suite definition and registry.
 
-Before this, every suite was inlined in ``run_probes.run`` — 257 lines of a
-645-line file — and adding one meant editing that loop in three places: the
-enable check, the body, and the teardown. Three suites were tolerable; the
-cyclicality, phase-discrimination and order probes are not.
+Each suite is registered once and the runner iterates over the registry, so a
+new suite is added by registration rather than by editing the runner loop.
 
-A suite declares two things about itself and supplies one function.
+A suite declares two properties and supplies one function.
 
 ``kind``
-    ``"frozen"`` suites see the model and a loader over live clips, because they
-    perturb the *input* and their forwards cannot come from a cache — Suite A
-    shuffles chunks. ``"cached"`` suites see the three ``EmbeddingCache``
-    splits, which is everything that fits a head on frozen features, and
-    everything that reads the geometry of the embeddings.
+    ``"frozen"`` suites receive the model and a loader over live clips, because
+    they perturb the input and cannot use cached forward passes (Suite A
+    shuffles chunks). ``"cached"`` suites receive the three ``EmbeddingCache``
+    splits; this covers every suite that fits a head on frozen features or
+    reads the geometry of the embeddings.
 
 ``fits_head``
-    Whether the suite trains anything. A suite that fits nothing gives an
-    identical answer under every seed when the encoder is fully loaded, so the
-    runner runs it once instead of once per seed. Getting this wrong is
-    expensive rather than incorrect, except for a suite that *does* fit, where
-    it would silently collapse the across-seed spread — hence a declaration
-    rather than a guess.
+    Whether the suite trains anything. A suite that fits nothing gives the same
+    result under every seed when the encoder is fully loaded, so the runner
+    runs it once instead of once per seed. For a suite that does fit a head,
+    declaring this wrongly would collapse the across-seed spread, so it is
+    declared explicitly rather than inferred.
 
 The function returns a list of :class:`SuiteOutput`, one per head. A suite with
 no head returns a single entry with ``head=""``.

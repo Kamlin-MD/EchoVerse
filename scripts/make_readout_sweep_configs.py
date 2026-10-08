@@ -2,35 +2,32 @@
 """Write the Weights & Biases sweep configuration for one read-out arm and phase.
 
 Every arm of the read-out ablation gets its own Bayesian search over the *same*
-space, with the same number of trials, at both phases. That is the point of
-generating these rather than writing one config per arm by hand: the claim the
-ablation has to support is not "our head beat their head" but "our head beat
-their head after each was given the same chance", and a search space that
-differed between arms would forfeit it.
+space, with the same number of trials, at both phases. The configs are
+generated rather than written by hand so that every arm receives the same
+tuning budget; a search space that differed between arms would bias the
+comparison.
 
-The one place the space legitimately differs is where a parameter does not
-exist. ``mil.alpha.*`` controls the sharpness of the coupled selector and
+The space differs between arms only where a parameter does not exist. ``mil.alpha.*`` controls the sharpness of the coupled selector and
 ``mil.smooth.*`` regularises the latent value sequence, so neither applies to
 an arm that has no selector and no sequence. Those arms get the common space
-without those keys; nothing is substituted for them, and the trial count stays
-the same, so they explore the space they do have more densely rather than less.
+without those keys. Nothing is substituted for them and the trial count stays
+the same, so these arms explore their smaller space more densely.
 
-The search space is the historical one
---------------------------------------
+Search space
+------------
 Phase 1 and Phase 2 reuse the spaces in ``configs/sweeps/sweep_phase1_full.yaml``
 and ``configs/sweeps/sweep_phase2_llrd.yaml``, which are the searches the
 reported model's own hyperparameters came out of
-(``docs/checkpoint_lineage.md``). Two deliberate differences:
+(``docs/checkpoint_lineage.md``), with two differences:
 
-* ``labels.noise.level`` is dropped. The historical Phase-1 sweep varied it at a
-  time when the perturbation never reached the loss, so those arms were in
-  effect one arm; every arm here runs with noise off.
-* ``optim.lr`` spans a wider range at Phase 1 (5e-5 to 1e-3 against 1e-4 to
-  5e-4). A read-out reading a different token with a differently shaped head may
-  well want a learning rate outside the window that suited the proposed one, and
-  a window centred on the proposed model's answer is the subtlest way to
-  handicap a baseline. Widening it for every arm, including the reference, keeps
-  the comparison matched.
+* ``labels.noise.level`` is dropped. In the original Phase-1 sweep the
+  perturbation did not reach the loss, so its levels were equivalent; every arm
+  here runs with noise off.
+* ``optim.lr`` spans a wider range at Phase 1 (5e-5 to 1e-3 instead of 1e-4 to
+  5e-4). A read-out on a different token or with a differently shaped head may
+  need a learning rate outside the range tuned for the proposed head. The range
+  is widened for every arm, including the reference, so the comparison stays
+  matched.
 
 The metric is ``val/selection_best``, which the trainer writes as whichever
 metric that arm was selected on. Naming ``val/crps_norm_best`` instead would
@@ -104,7 +101,8 @@ def selection_metric_for(arm: str) -> str:
     Volume arms use the millilitre volume CRPS rather than the normalised one:
     it is defined identically whatever an arm's label normalisation is, and
     within a single run it differs from the normalised score by a constant, so
-    it selects the same epoch the reported model always selected.
+    it selects the same epoch as the normalised score used for the reported
+    model.
     """
     return "val/crps_ef" if head_spec(arm).is_ef_only else "val/crps_vol_ml"
 
@@ -128,11 +126,10 @@ def build(arm: str, phase: int, run_out_dir: str, wandb_group: str,
         '--set labels.noise.level=off',
     ]
     if epochs is not None:
-        # A fixed epoch budget takes the epoch count out of the search and
-        # states it instead. At Phase 1 that is how the search is made
-        # affordable; at Phase 2 it is how a small trial budget is spent on the
-        # decay schedule rather than on run length. Either way the budget is
-        # the same for every arm, which is what the comparison needs.
+        # A fixed epoch budget removes the epoch count from the search. At
+        # Phase 1 this keeps the search affordable; at Phase 2 it spends the
+        # small trial budget on the decay schedule rather than on run length.
+        # The budget is the same for every arm.
         parameters.pop("train.epochs", None)
         sets.append(f"--set train.epochs={epochs}")
     sets.extend(f"--set {s}" for s in extra_sets)
@@ -150,9 +147,9 @@ def build(arm: str, phase: int, run_out_dir: str, wandb_group: str,
         "metric": {"name": "val/selection_best", "goal": "minimize"},
         "parameters": parameters,
         # No ${args}: the trainer reads the trial's assignment from
-        # wandb.config inside train_with_cfg, which is how every sweep in this
-        # project has worked. Passing them twice would let a CLI --set silently
-        # win over the sweep controller.
+        # wandb.config inside train_with_cfg, as in every sweep in this
+        # project. Passing them twice would let a CLI --set silently override
+        # the sweep controller.
         "command": ["bash", "-c", command_line],
     }
 

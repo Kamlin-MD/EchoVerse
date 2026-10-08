@@ -81,8 +81,7 @@ in it, so neither arm can silently score a record it was fitted on.
 
 ## Bias is relative to a reference, not to the truth
 
-This is the interpretation constraint that matters most, and it is easy to state
-the result too strongly.
+This is the main constraint on interpreting the bias result.
 
 The external cohort admits more than one reference for the same encounter —
 single-plane contour annotation, biplane contour annotation, and the
@@ -103,7 +102,8 @@ reference)* pair, not of the model alone. Consequences:
 
 Both arms use the ordinary evaluator; there is no separate bias script and no
 separate pass over the data. Signed bias is computed whenever labelled evaluation
-runs. `scripts/run_evals.sh` is a template for the full sequence.
+runs. `scripts/run_eval_pair.sh` runs the zero-shot evaluations, and
+`scripts/run_mimic_adapt_nested.sh` the adapted ones.
 
 Zero-shot:
 

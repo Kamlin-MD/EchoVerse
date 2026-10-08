@@ -1,21 +1,21 @@
-"""Where in the clip does the MIL selector place end-diastole and end-systole?
+"""Measure where in the clip the MIL selector places end-diastole and end-systole.
 
 The model is supervised on two volumes per study and never on a frame index, so
 the temporal position of its soft extrema is an unsupervised by-product. This
 script measures it against the ``VolumeTracings`` ED/ES frame annotations, under
-the two window protocols that matter:
+two window protocols:
 
     gt_win   a deterministic window centred on the ED/ES midpoint, so both
-             annotated frames fall inside the 32-frame span. This asks whether
-             the selector can find the events *when they are present*.
+             annotated frames fall inside the 32-frame span. This measures
+             whether the selector finds the events *when they are present*.
     ent_win  the reported inference protocol: overlapping windows ranked by
-             selector entropy, best one kept. This asks what the deployed
-             pipeline actually localises, with no access to the annotations.
+             selector entropy, best one kept. This measures what the deployed
+             pipeline localises, with no access to the annotations.
 
-Read the two together. ``gt_win`` is an upper bound on localisation given a
-favourable window; ``ent_win`` is the operational number, and it is scored
-against annotations that may lie outside the window it chose — a distance it is
-charged for.
+The two should be read together. ``gt_win`` is an upper bound on localisation
+given a favourable window; ``ent_win`` is the operational result, and is scored
+against annotations that may lie outside the window it chose, which counts as
+localisation error.
 
 Distances are reported in original-video frames. The selector indexes *tubelets*
 of two sampled frames, so a tubelet is mapped to the midpoint of the original
@@ -30,7 +30,8 @@ Outputs
                                 and the two selector weight vectors, for both
                                 protocols, with the frame indices each window
                                 sampled. This is the input to the temporal
-                                figures; nothing else reproduces the curves.
+                                figures and the only output that stores the
+                                curves.
     window_shift.csv            localisation under a window displaced by
                                 +/- 4, 8 and 16 frames, on a subsample
     metrics.json                cohort summary, including window containment
@@ -110,10 +111,10 @@ def build_gt_centred_window(
     es_frame: int,
     length: int = L,
 ) -> Tuple[List[int], int, int]:
-    """A window centred on the ED/ES midpoint, sampled as training would.
+    """A window centred on the ED/ES midpoint, sampled as in training.
 
-    The stride is the study's own length-dependent stride, so the window is the
-    same kind of object the model saw in training; only its placement differs.
+    The stride is the study's own length-dependent stride, so the window matches
+    the windows the model saw in training; only its placement differs.
     If the annotated events do not both fall inside the span at that stride the
     call retries at stride 1, which always covers the shortest possible span.
 
@@ -159,8 +160,8 @@ def shift_window(indices: List[int], delta: int, T: int) -> Optional[List[int]]:
 
 
 # The tubelet/frame mapping lives in echoverse_mae.inference.windows so that
-# this script and scripts/eval_cycle_pairs.py cannot disagree about which
-# original frame a chunk stands for.
+# this script and scripts/eval_cycle_pairs.py use the same mapping from chunk
+# to original frame.
 
 
 # --------------------------------------------------------------------------

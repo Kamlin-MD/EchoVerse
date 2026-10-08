@@ -1,28 +1,27 @@
 #!/usr/bin/env bash
-# What did echo-specific pretraining buy? — the two controls, end to end.
+# Pretraining ablation: the contribution of echo-specific pretraining, measured
+# against two controls.
 #
-# The manuscript reports `uniform_90`: an EchoVerse MAE pretrained on EchoNet
-# TRAIN, then fine-tuned through Phase 1 and Phase 2. Nothing in the project so
-# far separates the contribution of *that* pretraining from two cheaper
-# alternatives, so the reported numbers currently have no denominator. This
-# script supplies it by running the same two phases, on the same data, with the
-# same hyperparameters, over encoders that differ only in where their weights
-# came from:
+# The reported model, `uniform_90`, is an EchoVerse MAE pretrained on EchoNet
+# TRAIN and then fine-tuned through Phase 1 and Phase 2. This script separates
+# the contribution of that pretraining from two alternatives by running the same
+# two phases, on the same data, with the same hyperparameters, over encoders
+# that differ only in the source of their initial weights:
 #
-#   random_init               no pretraining at all — the floor
-#   videomae_base_k400_full   VideoMAE-Base / Kinetics-400 — general video
-#   videomae_base_ssv2_full   VideoMAE-Base / Something-Something V2 — general
-#                             video, temporal-reasoning domain
+#   random_init               no pretraining (lower bound)
+#   videomae_base_k400_full   VideoMAE-Base / Kinetics-400 (general video)
+#   videomae_base_ssv2_full   VideoMAE-Base / Something-Something V2 (general
+#                             video, temporal-reasoning domain)
 #
-# Two contrasts come out of it:
+# Two contrasts are estimated:
 #
 #   pretraining vs none         uniform_90  -  random_init
 #   echo-specific vs general    uniform_90  -  videomae_*
 #
-# `uniform_90` IS re-run here, as a fourth arm. Its published runs were trained
-# under a torch nightly that no longer exists (REPRODUCIBILITY.md), so
-# the arms cannot be trained on the reference's build; re-training the reference
-# alongside them is what keeps the table on one stack. The published output is
+# `uniform_90` is re-trained here as a fourth arm. Its published runs used a
+# torch nightly build that is no longer available (REPRODUCIBILITY.md), so the
+# other arms cannot be trained on the same build. Re-training the reference
+# alongside them keeps all arms on one software stack. The published output is
 # read but never written to, and is reported as a separate labelled row.
 #
 #   bash scripts/run_pretraining_ablation.sh                       # everything
@@ -33,21 +32,19 @@
 # Finished stages are skipped on a re-run, so an interrupted queue resumes where
 # it stopped. Delete the stage's output directory to force a redo.
 #
-# What is held fixed, and the one place that is arguable
-# ------------------------------------------------------
+# Fixed settings and their limitation
+# -----------------------------------
 # Every arm uses configs/finetune_curve_mil_phase{1,2}.yaml unmodified: the same
-# schedule, the same learning rates, the same seed, the same manifest. Those
-# hyperparameters were swept on a *pretrained* encoder (see
-# docs/checkpoint_lineage.md), which arguably handicaps random_init — five
-# LLRD epochs tuned for a converged encoder are not what you would choose for
-# one starting from noise.
+# schedule, learning rates, seed and manifest. These hyperparameters were tuned
+# on a pretrained encoder (see docs/checkpoint_lineage.md), which may
+# disadvantage random_init: five LLRD epochs tuned for a converged encoder are
+# not optimal for a randomly initialised one.
 #
-# Re-sweeping per arm was considered and rejected: it would confound the
-# representation with the tuning budget spent on it, and the resulting number
-# would answer "how good can each encoder be made" rather than "what does this
-# pipeline get from its pretraining". The fixed-hyperparameter reading is the
-# one the manuscript needs; the caveat belongs in the text, not in the protocol.
-# See docs/ablations.md.
+# Per-arm hyperparameter sweeps were not used, because they would confound the
+# representation with the tuning budget spent on it, and would measure the best
+# attainable performance of each encoder rather than the contribution of
+# pretraining to this pipeline. The limitation is discussed in
+# docs/ablations.md.
 #
 # Environment
 #   ECHOVERSE_PYTHON=...        interpreter (default: python3 on PATH)
@@ -72,14 +69,14 @@ NO_WANDB="${ECHOVERSE_DISABLE_WANDB:-0}"
 export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
 EVAL_PY="$REPO/scripts/eval_curve_mil.py"
 
-# Cohorts and window policies, shared with scripts/run_eval_pair.sh so the new
-# arms meet exactly the protocol uniform_90 met.
+# Cohorts and window policies, shared with scripts/run_eval_pair.sh so that all
+# arms are evaluated under the same protocol as uniform_90.
 # shellcheck source=lib/eval_cohorts.sh
 source "$REPO/scripts/lib/eval_cohorts.sh"
 
-# Reference first. Every difference in the table is measured against uniform_90,
-# so an interrupted queue that has it plus one other arm yields a complete
-# contrast, where one that has two baselines and no reference yields none.
+# Reference first. Every difference is measured against uniform_90, so an
+# interrupted queue that has completed it and one other arm still yields a
+# complete contrast.
 ARMS_DEFAULT=(uniform_90 random_init videomae_base_k400_full videomae_base_ssv2_full)
 
 declare -A NOTE=(
@@ -94,18 +91,17 @@ REFERENCE_ARM="uniform_90"
 # uniform_90 is re-run here rather than read from its published output.
 #
 # The published runs were trained under torch 2.10.0.dev20251208+cu128, a
-# nightly that has since been purged from the index and cannot be reinstalled
-# (see REPRODUCIBILITY.md). The arms in this queue therefore cannot
-# run on the build the reference ran on. Comparing across two torch builds would
-# put a version difference inside a comparison whose entire premise is that the
-# arms differ only in encoder weights — and at the resolution this project works
-# at (uniform_90 vs uniform_95 is 0.0004 nCRPS, session-to-session noise is
-# 0.0002) that is not a difference to wave through.
+# nightly build that is no longer available from the package index (see
+# REPRODUCIBILITY.md), so the arms in this queue cannot run on the reference's
+# build. Comparing across two torch builds would add a software difference to a
+# comparison that assumes the arms differ only in encoder weights. The
+# differences of interest are small (uniform_90 vs uniform_95 is 0.0004 nCRPS;
+# session-to-session noise is 0.0002), so this is not negligible.
 #
-# So the reference is re-trained alongside the arms, on one stack. The published
-# numbers are untouched: this writes to the ablation roots, and
-# scripts/summarise_pretraining_ablation.py reports the published run as a
-# separate labelled row so the environment drift is visible rather than absorbed.
+# The reference is therefore re-trained alongside the arms, on one stack. The
+# published outputs are not modified: this script writes to the ablation roots,
+# and scripts/summarise_pretraining_ablation.py reports the published run as a
+# separate labelled row so that any environment drift is visible.
 PUBLISHED_FT="$REPO/outputs/finetune_prediction_test/$REFERENCE_ARM"
 PUBLISHED_EVAL="$REPO/outputs/eval_prediction_test/$REFERENCE_ARM"
 
@@ -122,7 +118,7 @@ encoder_for() {
 STAGES_ALL=(export phase1 phase2 eval)
 
 # Wall-clock on one RTX 5090, measured on the uniform_90 / flow_75 pair
-# (logs/finetune_pair.out, logs/eval_pair.out) rather than estimated.
+# (logs/finetune_pair.out, logs/eval_pair.out).
 declare -A ESTIMATE=(
   [export]="~1 min   per arm, CPU only — materialise the encoder checkpoint"
   [phase1]="~38 min  per arm, frozen encoder, 20 epochs, heads only"
@@ -196,7 +192,7 @@ fi
 mkdir -p "$LOGDIR"
 
 # ── preflight ────────────────────────────────────────────────────────────────
-# Everything that could stop the queue hours in is checked here instead.
+# Inputs and settings that could stop the queue part way are checked first.
 echo "== preflight =="
 fail=0
 
@@ -211,8 +207,7 @@ done
 # The external arms cannot be exported without their converted source.
 for arm in "${ARMS[@]}"; do
   if [ -n "${ENCODER_SRC[$arm]:-}" ]; then
-    # Pretrained arms need their encoder to exist now; there is no stage that
-    # would produce it.
+    # Pretrained arms need their encoder to exist already; no stage produces it.
     [ -f "${ENCODER_SRC[$arm]}" ] || {
       echo "MISSING pretrained encoder for $arm: ${ENCODER_SRC[$arm]#$REPO/}"; fail=1; }
   elif has_stage export; then
@@ -232,9 +227,9 @@ for arm in "${ARMS[@]}"; do
   fi
 done
 
-# The environment this runs in is now part of what the ablation reports, so a
-# broken or unexpected torch is a setup error rather than something to find in
-# the results. See REPRODUCIBILITY.md.
+# The software environment is part of what the ablation reports, so an
+# unexpected or broken torch install is treated as a setup error. See
+# REPRODUCIBILITY.md.
 TORCH_EXPECTED="${ECHOVERSE_EXPECT_TORCH:-2.10.0+cu128}"
 torch_actual="$("$PY" -c "import torch; print(torch.__version__)" 2>/dev/null)"
 if [ -z "$torch_actual" ]; then
@@ -268,8 +263,8 @@ elif ! "$PY" -c "import wandb, sys; sys.exit(0 if wandb.api.api_key else 1)" 2>/
   fail=1
 fi
 
-# Not fatal. The published run is only needed for the drift row; its absence
-# costs that row, not the ablation.
+# Not fatal. The published run is only needed for the environment-drift row;
+# without it, that row is omitted and the ablation still runs.
 if [ ! -d "$PUBLISHED_FT/phase2/checkpoints" ]; then
   echo "  NOTE: no published $REFERENCE_ARM run under ${PUBLISHED_FT#$REPO/};"
   echo "        the summary will have no environment-drift comparison."
@@ -374,9 +369,9 @@ stage_phase2() {
   p1="$(resolve_run_dir "$FT/$arm/phase1")"
   p1_ckpt="$p1/best_finetune.pt"
   if [ -z "$p1" ] || [ ! -f "$p1_ckpt" ]; then
-    # Under a dry run, Phase 1 has not actually written anything, so the
-    # absence of its checkpoint is expected rather than a fault. Show the rest
-    # of the queue instead of stopping at the first unmet dependency.
+    # Under a dry run Phase 1 writes nothing, so a missing checkpoint is
+    # expected. The rest of the queue is shown instead of stopping at the
+    # first unmet dependency.
     if [ "$DRY" = "1" ]; then
       p1_ckpt="$FT/$arm/phase1/checkpoints/<run-id>/best_finetune.pt"
     else
@@ -439,17 +434,16 @@ stage_eval() {
 
 # ── queue ────────────────────────────────────────────────────────────────────
 # Arm-major: each arm runs to completion before the next starts, so an
-# interrupted queue leaves whole arms rather than a phase-1-only fragment of
-# every arm. random_init is first because it is the contrast the other two are
-# read against.
+# interrupted queue leaves complete arms rather than a partial run of every arm.
+# Arms run in the order of ARMS_DEFAULT, reference first.
 failed=()
 for arm in "${ARMS[@]}"; do
   echo "── $arm — ${NOTE[$arm]}"
   for stage in "${STAGES_ALL[@]}"; do
     has_stage "$stage" || continue
     if ! "stage_$stage" "$arm"; then
-      # Later stages of this arm consume the output of this one. The other arms
-      # are independent and still worth having.
+      # Later stages of this arm depend on this one. The other arms are
+      # independent and continue.
       echo "[$(date -Is)] skipping the rest of $arm"
       failed+=("$arm/$stage")
       break

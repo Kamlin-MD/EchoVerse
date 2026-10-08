@@ -1,45 +1,44 @@
 #!/usr/bin/env python3
 """Evaluate one read-out arm of the architectural ablation.
 
-Every arm — the proposed shared-volume MIL, the decoupled selector, the
-independent volume heads, the direct EF heads — is scored by this one script on
-one window policy, so nothing in the comparison table comes from a different
-code path than anything else in it. ``scripts/eval_curve_mil.py`` remains the
-evaluator for the reported model's own results, including the entropy window
-protocol; this script deliberately does not reimplement that protocol.
+Every arm (the proposed shared-volume MIL, the decoupled selector, the
+independent volume heads, the direct EF heads) is scored by this one script on
+one window policy, so every entry in the comparison table comes from the same
+code path. ``scripts/eval_curve_mil.py`` remains the evaluator for the reported
+model's own results, including the entropy window protocol, which this script
+does not reimplement.
 
 Why a single centred window
 ---------------------------
 The reported inference protocol scores candidate windows by selector entropy
 and ensembles the most concentrated. Three of the six arms have no selector, so
-that protocol is not defined for them. Using it where available and something
-else elsewhere would put the inference rule inside a comparison meant to isolate
-the read-out. Every arm is therefore evaluated on the same single window
-(``--window middle`` by default), and the reference arm's entropy-protocol
-numbers are reported separately, from the existing evaluator, as what the
-proposed system actually does.
+that protocol is not defined for them. Using different inference rules for
+different arms would confound a comparison meant to isolate the read-out. Every
+arm is therefore evaluated on the same single window (``--window middle`` by
+default), and the reference arm's entropy-protocol results, which describe the
+deployed system, are reported separately from the main evaluator.
 
 What it measures, in three groups
 ---------------------------------
 **Structural validity.** Whether the arm emitted an admissible measurement at
 all: EDV below ESV, a non-positive volume, an EF outside [0, 1). Deterministic
 counts, no seed and no interval involved. The proposed head cannot violate the
-ordering — see ``echoverse_mae.metrics.ordering`` — and every other arm can.
+ordering (see ``echoverse_mae.metrics.ordering``); every other arm can.
 
 **Point and distributional accuracy.** CRPS, WIS, MAE, signed bias with a
 bootstrap interval, interval coverage and width. Components where the arm
 predicts them; EF for every arm.
 
-**EF uncertainty, and what it rests on.** For a volume arm the EF distribution
+**EF uncertainty and its assumptions.** For a volume arm the EF distribution
 is *propagated* from the two volume marginals through a Gaussian copula, so it
 carries an assumed dependence; ``--rho_sweep`` reports EF coverage and width
 across a range of that assumption rather than at one value. For an EF arm the
 EF distribution is *fitted* directly, which needs no such assumption and is
-expected to show as an advantage on EF interval scores. Reporting both, and
-saying which is which, is the point.
+expected to show as an advantage on EF interval scores. Both are reported and
+labelled accordingly.
 
 Shared definitions are imported from ``eval_curve_mil`` rather than restated, so
-the two evaluators cannot drift apart on what a metric means.
+both evaluators use the same metric definitions.
 
 Example
 -------
@@ -64,9 +63,8 @@ from tqdm import tqdm
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
-# Imported by path for the same reason sweep_finetune.py does it: scripts/ is
-# not a package, and the alternative is a second copy of definitions that must
-# agree with the first.
+# Imported by path, as in sweep_finetune.py: scripts/ is not a package, and
+# importing avoids a second copy of the definitions.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from echoverse_mae.data.eval_dataset import NPZWindowedEvalDataset  # noqa: E402
@@ -101,7 +99,7 @@ from eval_curve_mil import (  # noqa: E402
 # The dependence assumption the manuscript reports EF intervals under, and the
 # range the sensitivity analysis spans. rho is not identified by the volume
 # marginals, so an EF interval derived from them is conditional on this number;
-# the sweep is what makes that visible instead of implicit.
+# the sweep makes that dependence explicit.
 DEFAULT_RHO = 0.8
 DEFAULT_RHO_SWEEP = (0.0, 0.4, 0.8, 0.95)
 
@@ -109,10 +107,10 @@ DEFAULT_RHO_SWEEP = (0.0, 0.4, 0.8, 0.95)
 def _per_study_crps(y: np.ndarray, q: np.ndarray, taus: np.ndarray) -> np.ndarray:
     """CRPS one study at a time, from the project's own quantile CRPS.
 
-    ``crps_from_quantiles`` averages over its input, so single rows are how a
-    per-study value is obtained without restating the definition. Written into
-    predictions.csv so a paired bootstrap across arms is possible later: the
-    cohort mean in metrics.json cannot support one.
+    ``crps_from_quantiles`` averages over its input, so calling it on single
+    rows gives a per-study value without restating the definition. Written into
+    predictions.csv to allow a paired bootstrap across arms, which the cohort
+    mean in metrics.json cannot support.
     """
     out = np.full(y.shape[0], np.nan)
     ok = np.isfinite(y) & np.all(np.isfinite(q), axis=1)
@@ -169,8 +167,8 @@ def _volume_metrics(
     # Millilitre volume CRPS: one definition for every arm that predicts
     # volumes. crps_norm is also reported, for continuity with the rest of the
     # project, but its denominator comes from the arm's own label
-    # normalisation, so it is not the quantity to compare across arms whose
-    # normalisation differs.
+    # normalisation, so it is not comparable across arms whose normalisation
+    # differs.
     m["crps_vol_ml"] = float(0.5 * (m["crps_edv_ml"] + m["crps_esv_ml"]))
     m["crps_norm"] = float(m["crps_vol_ml"] / (volume_std + 1e-8))
     m["volume_std_used_for_crps_norm"] = float(volume_std)
@@ -180,9 +178,9 @@ def _volume_metrics(
     m["esv_mae_ml"] = float(np.mean(np.abs(esv50 - esv_true)))
     m["edv_r"] = _pearson(edv50, edv_true)
     m["esv_r"] = _pearson(esv50, esv_true)
-    # Spread of the predictions themselves. The pretraining ablation's headline
-    # failure was a constant predictor that still scored plausibly, so this is
-    # reported for every arm rather than diagnosed after the fact.
+    # Spread of the predictions themselves. A constant predictor can still score
+    # plausibly (as observed in the pretraining ablation), so the spread is
+    # reported for every arm.
     m["edv_pred_sd_ml"] = float(np.std(edv50, ddof=1)) if edv50.size > 1 else 0.0
     m["esv_pred_sd_ml"] = float(np.std(esv50, ddof=1)) if esv50.size > 1 else 0.0
     m["edv_true_sd_ml"] = float(np.std(edv_true, ddof=1)) if edv_true.size > 1 else 0.0
@@ -373,8 +371,8 @@ def main() -> None:
     pred_df["readout"] = spec.name
 
     if spec.is_ef_only:
-        # A fitted EF distribution: no copula, no components, nothing to
-        # decompose. The absence of the volume block below is the result.
+        # A fitted EF distribution: no copula and no components to decompose,
+        # so the volume block below is skipped.
         ef_q = norms.ef.decode(fwd["ef_q"])  # type: ignore[union-attr]
         for qi, tau in enumerate(taus):
             pred_df[f"ef_q{tau:.2f}"] = ef_q[:, qi]
@@ -438,7 +436,7 @@ def main() -> None:
             rho_rows.append(row)
         metrics["ef_rho_sweep"] = rho_rows
 
-    # EF point accuracy and bias, for every arm, from whatever it calls its EF.
+    # EF point accuracy and bias, for every arm, from the arm's EF output.
     ok = has_gt & np.isfinite(ef_pred)
     metrics["ef_mae"] = float(np.mean(np.abs(ef_pred[ok] - ef_true[ok])))
     metrics["ef_r"] = _pearson(ef_pred, ef_true)

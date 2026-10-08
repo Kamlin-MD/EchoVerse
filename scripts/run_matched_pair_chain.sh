@@ -5,30 +5,30 @@
 #   uniform_75   completes 75%: uniform_75 vs flow_75, strategy matched
 #   flow_90      completes 90%: uniform_90 vs flow_90, strategy matched
 #
-# Why both, when only the 90% pair was asked for. The 90% pair is where uniform
-# wins and flow is broken, so a difference there is largely the collapse
-# mechanism — flow masks high-motion tubelets, and at 90% the visible tenth is
-# almost all static background. The 75% pair is where the probes say the
-# opposite: flow beats uniform at matched ratio (winding +0.78, net_frac +0.36,
-# B1 +0.010). That interaction is currently a probe-only claim with no
-# downstream support at all, and uniform_75 is the run that tests it.
+# Rationale for both pairs. At 90%, uniform masking outperforms flow-guided
+# masking and the flow arm collapses: flow masking hides high-motion tubelets,
+# so at 90% the visible tenth is almost entirely static background. A
+# difference at 90% therefore mainly reflects that collapse. At 75% the probes
+# indicate the opposite ordering, with flow ahead of uniform at matched ratio
+# (winding +0.78, net_frac +0.36, B1 +0.010). uniform_75 tests whether this
+# probe-level interaction carries over to the downstream task.
 #
-# Together with the four arms already fine-tuned, this closes every matched
-# comparison:
+# Together with the four previously fine-tuned arms, this completes every
+# matched comparison:
 #     90%      uniform_90 vs flow_90        strategy, ratio held
 #     75%      uniform_75 vs flow_75        strategy, ratio held
 #     flow     flow_75    vs flow_90        ratio, strategy held
 #     uniform  uniform_75 vs uniform_90     ratio, strategy held
-# and it removes the strategy/ratio confound standing in the loss-landscape
-# comparison.
+# and removes the confounding of masking strategy with mask ratio in the
+# loss-landscape comparison.
 #
 #   bash scripts/run_matched_pair_chain.sh              # both arms
 #   bash scripts/run_matched_pair_chain.sh flow_90      # one arm
 #   bash scripts/run_matched_pair_chain.sh --list
 #
-# Predictions for both are already registered from probe data alone, before any
+# Predictions for both arms were registered from probe data alone, before any
 # fine-tuning: docs/predictions/uniform_75.json and flow_90.json. The gate
-# refuses to run an arm whose prediction file is missing.
+# does not run an arm whose prediction file is missing.
 #
 # Environment
 #   ECHOVERSE_PYTHON=...    interpreter (default: python3 on PATH)
@@ -156,6 +156,6 @@ for a in "${ARMS[@]}"; do
   echo "  cat docs/predictions/$a.json"
 done
 echo
-echo "The interaction to read: the probes say flow beats uniform at 75% and"
-echo "loses at 90%. flow_75 is 0.2150 already; if uniform_75 comes in worse,"
-echo "the interaction holds downstream. Record it either way."
+echo "Interaction: the probes rank flow above uniform at 75% and below it at 90%."
+echo "flow_75 scored 0.2150; if uniform_75 scores worse, the interaction holds"
+echo "downstream."

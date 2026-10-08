@@ -1,14 +1,14 @@
 """Nested cross-validation: the scored fold must not choose the checkpoint.
 
-The external adaptation originally trained with ``data.fold=k``, which makes
-``load_manifest`` derive VAL = fold k. The training loop then selected its
-epoch on fold k and the evaluation scored fold k. Patient-disjoint folds meant
-no gradient ever saw those patients, and the old isolation check passed --
-which is exactly why the defect survived: the check asked whether the scored
-records were trained on, not whether they were selected on.
+An earlier version of the external adaptation trained with ``data.fold=k``,
+which makes ``load_manifest`` derive VAL = fold k. The training loop then
+selected its epoch on fold k and the evaluation scored fold k. Because the
+folds are patient-disjoint, no gradient saw those patients, so an isolation
+check that asks only whether scored records were trained on passes this
+arrangement. It does not ask whether they were used for selection.
 
-These tests cover the two halves of the repair: manifests that carry a third
-partition, and an isolation check that fails the old arrangement.
+These tests cover manifests that carry a third partition, and an isolation
+check that rejects the earlier arrangement.
 """
 from __future__ import annotations
 
@@ -150,11 +150,11 @@ def test_nested_test_split_passes_the_selection_check(nested_dir):
         assert record["n_patients_in_both"] == 0
 
 
-def test_selection_check_catches_the_original_defect(fold_manifest):
-    """The old arrangement: scored records are VAL, so they chose the epoch.
+def test_selection_check_rejects_records_scored_on_val(fold_manifest):
+    """Records scored on VAL also selected the epoch, so they must be rejected.
 
-    ``assert_disjoint_from_training`` passes it -- that is the bug -- and
-    ``assert_untouched_by_selection`` does not.
+    ``assert_disjoint_from_training`` accepts this case;
+    ``assert_untouched_by_selection`` rejects it, which is why both checks run.
     """
     manifest = load_manifest(fold_manifest, split="VAL", fold=0, require_labels=True)
     assert assert_disjoint_from_training(manifest, manifest.stems)["split_isolation_checked"]

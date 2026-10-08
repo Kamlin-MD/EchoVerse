@@ -1,12 +1,12 @@
 """Analyse the Phase-1 alpha training sweep (scripts/run_alpha_training_sweep.sh).
 
-Question: does training at a sharper soft extremum remove the in-distribution
-EF bias, or does the head learn to compress its curve to compensate?
+The sweep tests whether training at a sharper soft extremum removes the
+in-distribution EF bias, or whether the head compresses its curve to compensate.
 
-Two readings of each arm, both from its cached windows (no inference):
+Each arm is read in two ways, both from its cached windows (no inference):
 
-- **deployed**: entropy_top3 at the arm's own trained alpha -- what that model
-  would report. EDV/ESV/EF MAE and bias, stroke-volume (SV) bias, and the
+- **deployed**: entropy_top3 at the arm's own trained alpha, i.e. the output
+  that model reports. EDV/ESV/EF MAE and bias, stroke-volume (SV) bias, and the
   soft-extremum shortfall against the hard max/min of the same windows.
 - **curve**: the hard max/min of the same selected windows. Its SV bias is the
   compression *of the learned curve itself*, independent of the pooling. If a

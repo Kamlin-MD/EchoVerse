@@ -1,10 +1,10 @@
 """Build the frozen-encoder probe dataset from EchoNet-Dynamic annotations.
 
-The probe suite (``probes/``) selects the pretrained encoder by asking whether a
-frozen encoder's embeddings carry cardiac phase information. That needs, per
+The probe suite (``probes/``) selects the pretrained encoder by testing whether a
+frozen encoder's embeddings carry cardiac phase information. This requires, per
 study, a deterministic 32-frame window in which *both* the end-diastolic (ED) and
-end-systolic (ES) annotated frames appear, and their positions expressed as
-tubelet chunk indices. This script produces exactly that table, which the probe
+end-systolic (ES) annotated frames appear, with their positions expressed as
+tubelet chunk indices. This script produces that table, which the probe
 registry consumes as ``data.csv_path``.
 
 Pipeline
@@ -17,13 +17,13 @@ Pipeline
    comes from neighbouring disc midpoints along the long axis. Disc rows are used
    in file order, which is apex-to-base, and are deliberately not re-sorted.
 3. Per study, ED is the maximum-area traced frame and ES the minimum. ED > ES in
-   area therefore holds by construction; no ordering fix-up is possible or needed.
+   area therefore holds by construction, and no ordering correction is applied.
 4. Join frame counts (and split labels) from ``FileList.csv``.
 5. For each study, try window positions ``start``, ``middle``, ``end`` in order
    under the shared temporal sampler (``echoverse_mae.data.pretrain_dataset``) and
    keep the first position whose stride-sampled indices contain both ED and ES.
-   Studies where no position works are dropped: the probe task is otherwise
-   ill-posed, since the label refers to a frame the encoder never sees.
+   Studies with no such position are dropped, since the label would otherwise
+   refer to a frame the encoder never sees.
 6. Convert in-clip frame positions to chunk indices (``t // tubelet_t``), giving
    the 16 temporal chunks the encoder emits for a 32-frame clip.
 7. Partition into probe-train and probe-validation. Under the default
@@ -41,14 +41,14 @@ probe heads, VAL scores the probes and selects the encoder, TEST is touched by
 neither. Pass ``--splits TRAIN VAL`` so no TEST study enters the candidate pool
 at all.
 
-``--split_mode none`` emits the pooled table with no probe partition, which is
-how a table is built over the held-out TEST split. That table is not for encoder
-selection and cannot be: no probe head is fitted or scored on it. Its use is the
+``--split_mode none`` emits the pooled table with no probe partition; this mode
+builds the table over the held-out TEST split. That table is not used for encoder
+selection, and no probe head is fitted or scored on it. It is used for the
 post-hoc cycle-pair measurement of an already-trained model
-(``scripts/eval_cycle_pairs.py``, docs/temporal_analyses.md), which needs the
-same deterministic window and chunk-label rule on a split that nothing upstream
-has touched. ``official`` still refuses a TEST row outright, so the selection
-path keeps its guard.
+(``scripts/eval_cycle_pairs.py``, docs/temporal_analyses.md), which requires the
+same deterministic window and chunk-label rule on a split not used by any
+upstream stage. ``official`` still rejects any TEST row, so the selection path
+keeps its guard.
 
 ``--split_mode stratified`` restores the earlier behaviour, a ``--val_frac``
 draw from the pooled candidates stratified by (window mode, ED chunk, ES chunk).
@@ -220,18 +220,18 @@ def build_candidates(meta: pd.DataFrame, frames: int, tubelet_t: int,
     """Keep studies with a window position representing both ED and ES.
 
     Under ``--window_match exact`` a study qualifies only if the stride-sampled
-    indices land exactly on both traced frames. That keeps every chunk label
-    exactly right, and it is the primary table. It is also a *selective* filter:
-    only about one study in six survives, and survival depends on whether the
+    indices land exactly on both traced frames. Every chunk label is then exact,
+    and this is the primary table. It is also a *selective* filter: only about
+    one study in six is kept, and inclusion depends on whether the
     stride happens to divide the ED-to-ES interval, which correlates with video
     length and therefore with heart rate and acquisition settings.
 
     ``--window_match nearest`` accepts the nearest sampled frame within
     ``--match_tolerance`` frames instead, which admits most of the split and
     removes that selection effect at the cost of chunk labels that are nearest
-    rather than exact. It exists so the gate decisions can be shown to survive
-    on a table an order of magnitude larger; it is a sensitivity check, not the
-    headline set. Report which one a number came from.
+    rather than exact. It is a sensitivity check showing that the gate
+    decisions hold on a table an order of magnitude larger, not the primary set.
+    Results should state which table they come from.
     """
     has_split = "Split" in meta.columns
     rows = []
@@ -297,7 +297,7 @@ def official_split(df: pd.DataFrame) -> pd.Series:
     Probe heads are fitted on studies from the official TRAIN split and scored on
     studies from the official VAL split, so encoder selection never touches a
     study that the downstream evaluation holds out. Any TEST study reaching this
-    point is an error: the caller filters them out before candidate building.
+    point is an error, because the caller removes them before candidate building.
     """
     if "echonet_split" not in df.columns or not df["echonet_split"].any():
         raise SystemExit(
@@ -316,9 +316,8 @@ def official_split(df: pd.DataFrame) -> pd.Series:
 def stratified_split(df: pd.DataFrame, val_frac: float, seed: int) -> pd.Series:
     """Per-stratum validation draw, independent of input row order.
 
-    Strata are (window mode, ED chunk, ES chunk). Singleton strata stay in train:
-    a stratum of one cannot be represented in both splits, and training is the
-    more useful place for it.
+    Strata are (window mode, ED chunk, ES chunk). Singleton strata stay in train,
+    because a stratum of one cannot be represented in both splits.
     """
     stratum = (df["K_mode"].astype(str) + "_"
                + df["ED_chunk"].astype(str) + "_"
@@ -416,8 +415,8 @@ def main() -> None:
     elif args.split_mode == "stratified":
         df["split"] = stratified_split(df, args.val_frac, args.seed)
     else:
-        # No partition: nothing here fits or scores a probe head, so splitting
-        # the table would only invite someone to use it as if it did.
+        # No partition: no probe head is fitted or scored on this table, so it
+        # is not split.
         df["split"] = "none"
 
     train = df[df["split"] == "train"].drop(columns=["split"])

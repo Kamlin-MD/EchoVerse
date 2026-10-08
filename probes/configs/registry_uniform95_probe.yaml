@@ -1,13 +1,14 @@
-# ── Probe the 95% uniform encoder, before it is fine-tuned ──────────────
+# ── Probe the 95% uniform encoder before fine-tuning ───────────────────
 #
-# Same suites, same partition, same settings as the scout that produced the
-# figures the prediction rests on — only the encoder list differs. The two
-# reference arms are included so the new one is measured against them under
-# identical conditions rather than against numbers from an earlier run.
+# The suites, partition and settings match the earlier probe run on which the
+# registered prediction is based; only the encoder list differs. The two
+# reference arms are re-measured here so that the new encoder is compared with
+# them under identical conditions.
 #
-# B1 and C only: B1 is the reference the measures were correlated against, and
-# C carries cycle_return, which is what the prediction is made from. D and E
-# add nothing to the prediction and E does not discriminate between arms.
+# Only B1 and C are run. B1 is the reference measure the probe quantities were
+# correlated against, and C provides cycle_return, from which the prediction is
+# made. D and E do not enter the prediction, and E does not discriminate
+# between arms.
 #
 # Run
 #   PYTHONPATH=probes:src python -m echoverse_probe_suite.run_probes \
@@ -15,7 +16,8 @@
 #       --outdir  outputs/probe_results/uniform95_probe \
 #       --embedding_cache outputs/probe_results/embedding_cache
 #
-# The two reference arms are already cached, so only the new one is encoded.
+# The two reference arms are read from the embedding cache; only the new
+# encoder is encoded.
 
 model:
   embed_dim: 768
@@ -42,10 +44,10 @@ data:
   eval_split: "val"
 
 wandb:
-  # Its own project, parallel to echoverse-pretraining-grid, so the probe grid's
-  # runs do not interleave with the pretraining runs they select among. One group
-  # for the whole cascade: the sweeps and the gate decisions derived from them
-  # belong together. ECHOVERSE_DISABLE_WANDB=1 vetoes this regardless.
+  # A separate project from echoverse-pretraining-grid, so probe runs are kept
+  # apart from the pretraining runs they compare. One group holds the whole
+  # cascade: the sweeps and the gate decisions derived from them.
+  # ECHOVERSE_DISABLE_WANDB=1 disables tracking.
   enable: true
   project: "echoverse-probe-grid"
   group: "tmi-probe-cascade"
@@ -64,7 +66,7 @@ encoders:
   - id: "echoverse_uniform_95"
     checkpoint: "outputs/pretrain/tmi/uniform_95/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
-  # References, re-measured here rather than quoted from the scout.
+  # Reference arms, re-measured under the same settings.
   - id: "echoverse_uniform_90"
     checkpoint: "outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt"
     transfer_mode: "native"
@@ -75,22 +77,21 @@ encoders:
     checkpoint: null
 
 suite_a:
-  # Every radius must leave enough chunks outside the window for the shuffle to
-  # be a shuffle. w=8 over 16 chunks preserves the whole clip for a mid-clip
-  # target and so measures nothing; see suite_a_context.validate_window_sizes.
+  # Each radius must leave enough chunks outside the window to shuffle. w=8 over
+  # 16 chunks keeps the whole clip for a mid-clip target and so measures
+  # nothing; see suite_a_context.validate_window_sizes.
   window_sizes: [0, 1, 2, 3, 4]
   n_corruptions: 5
-  # Probes ED and ES against position-matched control chunks, which is what
-  # makes the specificity contrast (csp_spec_frac) computable at all. The old
-  # "mixed" setting averaged ED, ES and mid-clip together and so carried no
-  # phase-versus-arbitrary comparison.
+  # Probes ED and ES against position-matched control chunks, which is required
+  # for the specificity contrast (csp_spec_frac). The "mixed" setting averages
+  # ED, ES and mid-clip chunks and so gives no phase-versus-control comparison.
   target_selection: "phase_vs_control"
   micro_batch: 24
 
 suite_b1:
   # linear is the Gate 3 head: MIL attention pooling is a linear scorer over
   # chunk embeddings, so linear decodability is the property that transfers.
-  # mlp is the capacity control, reported alongside and never gated on.
+  # mlp is the capacity control; it is reported but not used by any gate.
   heads: ["linear", "mlp"]
   hidden_dim: 256
   dropout: 0.1
@@ -109,17 +110,18 @@ suite_b2:
   patience: 10
 
 suite_c:
-  # Built by scripts/build_ssim_reference.py. Suite C refuses to run without it
+  # Built by scripts/build_ssim_reference.py. Suite C stops if it is missing
   # rather than falling back on the ED/ES annotations, which give a biased
-  # period — see docs/probe_suite_design.md.
+  # period (docs/probe_suite_design.md).
   period_reference: "outputs/probe_results/ssim_reference/period_reference.csv"
 
 suite_d:
-  # Linear is the claim: phase identity should be linearly present, not merely
-  # extractable. mlp is the capacity control, as in B1.
+  # The linear head tests whether phase identity is linearly decodable; mlp is
+  # the capacity control, as in B1.
   heads: ["linear", "mlp"]
   # Chunks this close to ED or ES are excluded from the negative class rather
-  # than counted as "neither" — they are physiologically almost phase chunks.
+  # than labelled "neither", because they are physiologically close to the
+  # phase chunks.
   exclusion_radius: 1
   hidden_dim: 256
   dropout: 0.1
@@ -128,13 +130,13 @@ suite_d:
   epochs: 50
   patience: 10
 
-# Kept for reproducing the "order is positional" finding; not in the default
-# suite list. Both conditions are run so the contrast is visible.
+# Retained to reproduce the finding that temporal order is positional; not in
+# the default suite list. Both conditions are run so they can be compared.
 suite_e:
   conditions: ["residual", "raw"]
   heads: ["linear"]
-  # Spans a half period to beyond a full one at this cohort's median of 7.8
-  # chunks, which is where a positional ramp and a cardiac cycle disagree.
+  # Spans half a period to more than a full period at this cohort's median of
+  # 7.8 chunks, the range where a positional ramp and a cardiac cycle differ.
   report_gaps: [1, 2, 4, 6, 8, 12]
   hidden_dim: 256
   dropout: 0.1

@@ -1,4 +1,4 @@
-"""A4C-adapted vs BP-adapted: does the training target's convention reach the prediction?
+"""A4C-adapted vs BP-adapted: effect of the training target's convention on the prediction.
 
 Two Phase-3 arms see the same A4C clips, the same 1,018 paired studies, the same
 TRAIN/VAL/TEST patients per outer fold, the same starting checkpoint, budget and
@@ -16,7 +16,7 @@ Sections (one CSV each in ``--out``):
                   references, for EDV, ESV and derived EF: MAE, bias, r, slope,
                   Lin's CCC. Also ``a4c_mapped``: the A4C-adapted prediction
                   pushed through a BP~A4C line fitted on the fold's TRAIN labels,
-                  the cheapest way to get a BP-convention number without BP labels.
+                  which gives a BP-convention estimate without BP labels.
 ``paired``        paired contrasts on identical studies: each arm against the
                   other per reference, the home-reference advantage of each arm,
                   their crossover sum, and the remaining distance to the other
@@ -28,7 +28,7 @@ Sections (one CSV each in ``--out``):
                   the per-study gap reproduced), sign agreement, and the partial
                   correlation given the A4C-adapted prediction, which removes
                   what a size-dependent global conversion would explain.
-``controls``      what the directional statistics are compared with. The noise
+``controls``      the references for the directional statistics. The noise
                   floor, BP-adapted(seed 43) - BP-adapted(seed 42), where the
                   target does not change at all; the reliability of D_model
                   across two independent replicate pairs; the seed-averaged
@@ -36,18 +36,18 @@ Sections (one CSV each in ``--out``):
                   to the A4C-adapted prediction and to the true A4C value).
                   Replicate rows appear only once those runs exist.
 ``pairings``      the between-arm contrasts recomputed for every BP-seed x
-                  A4C-seed pairing, plus the BP-vs-BP null: the bootstrap omits
-                  training variance, and this is where it shows.
+                  A4C-seed pairing, plus the BP-vs-BP null. The bootstrap omits
+                  training variance; this section measures it.
 ``intervals``     90% interval width and coverage per arm against both
-                  references: where a change of target shows when the median
-                  does not move.
+                  references. A change of target can appear here even when
+                  the median does not move.
 
 Checked before anything is computed: each arm's TEST predictions are exactly its
 outer fold's TEST split, its ``*_true_ml`` columns are the reference it was
 trained on, the scored checkpoint is the one its training run selected, and the
 training runs' effective configs agree across arms except for name, output
-root, manifest, seed and W&B labels -- the claim that only the target differs is
-verified per fold, not asserted.
+root, manifest, seed and W&B labels. That only the target differs is therefore
+verified per fold.
 
 Predicted EF is ``100 (1 - ESV/EDV)`` from the median volumes; reference EF is the
 stored ``LVEF_*`` (identical to the derived value, see the convention audit).

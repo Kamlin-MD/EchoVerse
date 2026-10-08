@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Run the 3x2 pretraining grid (mask ratio x masking strategy) one job at a time.
 #
-# Order interleaves the two strategies so that each mask ratio yields a complete
-# flow/uniform pair as early as possible: if the queue is stopped part way, what
-# has finished is still a comparison rather than half a grid.
+# The order interleaves the two strategies so that each mask ratio yields a
+# complete flow/uniform pair as early as possible; if the queue is stopped part
+# way, the finished runs still form complete pairs.
 #
 #   bash scripts/run_pretrain_grid.sh                  # whole grid
 #   bash scripts/run_pretrain_grid.sh flow_75 uniform_75

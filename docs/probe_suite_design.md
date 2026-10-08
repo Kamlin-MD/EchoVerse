@@ -190,8 +190,7 @@ Bonferroni-adjusted and nominal verdicts. It writes a per-criterion CSV, a
 diagnostics CSV, a JSON summary and a Markdown report to `--out_dir` (default: a
 subdirectory of the sweep directory). `scripts/run_probe_grid.sh` runs it after
 each sweep, and `scripts/make_probe_followup_configs.py` reads its JSON when
-generating the
-follow-up configurations unless an encoder is named explicitly
+generating the follow-up configurations unless an encoder is named explicitly
 (`ECHOVERSE_PROBE_CARRY`, passed as `--carry_forward`). These tables are one part
 of the profile described in section 1, not a selection rule; the follow-up
 configurations shipped in `probes/configs/` name uniform-90 explicitly.

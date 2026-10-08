@@ -1,7 +1,7 @@
 """Rasterise EchoNet-Dynamic LV tracings into per-study 32-frame mask archives.
 
 ``eval_gsa_spatial.py --mask_dir`` scores attention against the left-ventricle
-tracing. This script writes the archives it reads, one ``<stem>.npz`` per study:
+tracing. This script writes those archives, one ``<stem>.npz`` per study:
 
     masks              uint8 (32, 112, 112); the traced cavity at the ED and ES
                        positions of the 32-frame resampled clip, zero elsewhere

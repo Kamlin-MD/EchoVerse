@@ -1,52 +1,54 @@
 #!/usr/bin/env python3
 """Pixel-space temporal reference for the probe suite: no encoder, no labels.
 
-Why this exists
----------------
-Every probe that asks whether an encoder represents the *cardiac cycle* runs
-into the same confound: the encoder is handed a fixed sinusoidal positional
-code, and sinusoids are themselves cyclic. A ring in embedding space, or a
-recoverable chunk order, can come from the positional code alone. The control
-that breaks the tie is that **the cardiac period varies from study to study
-while the positional code does not** — so an embedding periodicity that tracks
-each study's own period is cardiac, and one that is constant is positional.
+Purpose
+-------
+Probes that test whether an encoder represents the *cardiac cycle* share one
+confound: the encoder receives a fixed sinusoidal positional code, and sinusoids
+are themselves cyclic. A ring in embedding space, or a recoverable chunk order,
+can arise from the positional code alone. The control relies on the fact that
+**the cardiac period varies from study to study while the positional code does
+not**: an embedding periodicity that tracks each study's own period is cardiac,
+and one that is constant is positional.
 
-That control needs a per-study period, and the obvious source is wrong. The
-ED->ES interval is *systole*, not a half-cycle: systole occupies roughly a third
-of the cycle at rest, so ``2 x |ES - ED|`` implies a median 94 bpm across this
-cohort against 62 bpm for ``3 x``. Worse, the systolic fraction is not fixed —
-diastole shortens preferentially as heart rate rises — so any constant
-multiplier carries a heart-rate-dependent bias, which is exactly the axis the
-control is measured along. Regressing embedding periodicity on an ED/ES-derived
-period could manufacture a correlation or hide one.
+The control requires a per-study period, and the ED/ES annotations do not
+provide one reliably. The ED->ES interval is *systole*, not a half-cycle:
+systole occupies roughly a third of the cycle at rest, so ``2 x |ES - ED|``
+implies a median 94 bpm across this cohort against 62 bpm for ``3 x``. In
+addition, the systolic fraction is not fixed (diastole shortens preferentially
+as heart rate rises), so any constant multiplier carries a heart-rate-dependent
+bias along the same axis the control is measured on. Regressing embedding
+periodicity on an ED/ES-derived period could therefore create or hide a
+correlation.
 
-So the period is measured from the pixels instead, with no physiological
+The period is therefore measured from the pixels, with no physiological
 assumption and no annotation:
 
 ``period_frames``
     From the *whole recording*, not the 32-frame probe clip. A clip spans only
-    one to two cardiac cycles, which is too thin to estimate a period from; the
-    full video runs to a median 151 frames and around four cycles. Frames are
+    one to two cardiac cycles, which is too few to estimate a period; the full
+    video has a median of 151 frames and around four cycles. Frames are
     mean-centred and L2-normalised, their Gram matrix is the frame-to-frame
     cosine similarity, and its mean k-th off-diagonal is the autocorrelation at
     lag k. The period is the strongest peak inside a physiological lag window.
 
 ``ssim_clip``
     A 16x16 structural-similarity matrix over the probe clip's chunks, chunk
-    representatives being the mean of their two frames — the same pooling the
-    encoder's chunk embeddings use, so the two matrices are comparable. This is
-    the null model for embedding similarity: if the encoder's chunk-similarity
-    structure is a monotone function of this one, it has added nothing beyond
-    appearance, and the residual is what pretraining contributed.
+    representatives being the mean of their two frames. This is the same
+    pooling the encoder's chunk embeddings use, so the two matrices are
+    comparable. It is the null model for embedding similarity: if the encoder's
+    chunk-similarity structure is a monotone function of this one, the encoder
+    adds nothing beyond appearance, and the residual measures the contribution
+    of pretraining.
 
-Both are also a normaliser for Suite A, which currently does not correct for the
-fact that a study with more motion shifts more under chunk shuffling for reasons
-that have nothing to do with cardiac phase.
+Both can also normalise Suite A, which does not correct for the fact that a
+study with more motion shifts more under chunk shuffling, independently of
+cardiac phase.
 
-Validation is built in rather than deferred: the period is converted to bpm with
-each study's own FPS and the fraction landing in a physiological 40-100 is
-reported. That check runs before any encoder is involved, so a bad estimator is
-caught here rather than downstream.
+The period is validated here: it is converted to bpm with each study's own FPS,
+and the fraction in a physiological 40-100 bpm range is reported. This check
+runs before any encoder is involved, so a faulty estimator is detected before
+downstream use.
 
 Run::
 
@@ -111,8 +113,8 @@ def chunk_representatives(video: np.ndarray, start_idx: int,
                           stride: int) -> np.ndarray:
     """The probe clip's 16 chunks, each the mean of its two frames.
 
-    The same cut and the same pooling the probe dataset and encoder apply, so
-    this matrix and the embedding matrix describe the same 16 objects.
+    Uses the same cut and pooling as the probe dataset and encoder, so this
+    matrix and the embedding matrix describe the same 16 chunks.
     """
     idx = np.clip(start_idx + np.arange(TOTAL_FRAMES) * stride, 0, len(video) - 1)
     clip = video[idx]
@@ -150,9 +152,9 @@ def process_study(row: Dict, npz_dir: str) -> tuple[StudyReference,
     video = np.squeeze(video, axis=-1) if video.ndim == 4 else video
     n_frames = len(video)
 
-    # Without FPS the lag window cannot be set in physiological units. Falling
-    # back to a fixed window would silently change what the estimate means, so
-    # the study is reported unresolved instead.
+    # Without FPS the lag window cannot be set in physiological units. A fixed
+    # fallback window would change the meaning of the estimate, so the study is
+    # reported as unresolved.
     if fps is None or fps <= 0:
         return (StudyReference(stem, n_frames, fps, stride, None, None, None,
                                None, None, None, "no_fps"), None, None, None)
@@ -161,7 +163,7 @@ def process_study(row: Dict, npz_dir: str) -> tuple[StudyReference,
     hi = int(np.ceil(60.0 * fps / MIN_BPM))
     sim = cosine_similarity_matrix(video)
     # Beyond about half the recording an off-diagonal averages too few pairs to
-    # be worth trusting, whatever the physiological window allows.
+    # be reliable, regardless of the physiological window.
     max_lag = min(hi, n_frames - 2, n_frames // 2)
     status = "ok"
     period = prominence = acf = None
@@ -171,8 +173,8 @@ def process_study(row: Dict, npz_dir: str) -> tuple[StudyReference,
         acf = autocorrelation(sim, max_lag)
         period, prominence = estimate_period(acf, lo, max_lag)
         if period is None:
-            # Distinguished so the two are countable apart: nothing peaked at
-            # all, versus something peaked but did not clear its surroundings.
+            # Counted separately: no peak at all, versus a peak that did not
+            # exceed its surroundings.
             status = "weak_peak" if prominence is not None else "no_peak"
 
     chunks = chunk_representatives(video, int(row.get("start_idx", 0) or 0), stride)

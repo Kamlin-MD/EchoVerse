@@ -57,7 +57,7 @@ def _load(path):
 
 
 def test_native_frame_count_is_preserved(preprocessed):
-    """The invariant. No temporal resampling, to 32 frames or anything else."""
+    """No temporal resampling, to 32 frames or to any other length."""
     produced = sorted(preprocessed["dir"].glob("*.npz"))
     assert len(produced) == len(NATIVE_LENGTHS)
 
@@ -97,12 +97,12 @@ def test_provenance_states_no_resampling_and_roi_status(preprocessed):
 
 
 def test_short_clips_are_reported(preprocessed):
-    """A study below the model input is a cohort-definition decision, so say so."""
+    """Studies shorter than the model input are reported: excluding them defines the cohort."""
     assert "fewer than 32 frames" in preprocessed["stdout"]
 
 
 def test_video_source_requires_an_explicit_roi_decision(source_npz):
-    """Masking overlays is not optional by accident; --no_roi has to be deliberate."""
+    """Video input requires an ROI model, or an explicit --no_roi to skip masking."""
     result = run_script(
         "preprocess_to_npz.py",
         "--source", "avi",
@@ -114,7 +114,7 @@ def test_video_source_requires_an_explicit_roi_decision(source_npz):
 
 
 def test_letterbox_preserves_aspect_ratio(tmp_path):
-    """A non-square source must not be stretched: pad, don't distort."""
+    """A non-square source is padded to square, not stretched."""
     src = tmp_path / "src"
     src.mkdir()
     # Bright rectangle, twice as wide as tall.

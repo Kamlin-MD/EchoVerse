@@ -1,8 +1,9 @@
 """Manifest semantics and evaluation split selection.
 
-The previous evaluator had no ``--split`` argument, and the eval datasets loaded
-every CSV row with a matching NPZ, so a held-out metric could not be verified.
-These tests cover the replacement behaviour.
+The evaluator scores only the manifest rows of the requested ``--split``, so a
+held-out metric can be verified. Loading every CSV row that has a matching NPZ
+would not allow this. These tests cover manifest loading, split selection and
+split isolation.
 """
 from __future__ import annotations
 
@@ -258,7 +259,7 @@ def test_stem_only_manifest_is_readable(tmp_path):
 
     It is also the case a delimiter sniffer cannot handle: one column means no
     delimiter to find, and csv.Sniffer answers with a character taken from the
-    data, shredding the header into pieces.
+    data, which splits the header incorrectly.
     """
     path = tmp_path / "stem_only.csv"
     pd.DataFrame({"stem": ["study_a", "study_b", "study_c"]}).to_csv(path, index=False)

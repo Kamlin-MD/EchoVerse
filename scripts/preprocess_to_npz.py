@@ -5,15 +5,14 @@ Output contract
 One file per study, ``<stem>.npz``, holding key ``"video"`` of shape
 ``(T, 112, 112, 1)``, float32 in ``[0, 1]``.
 
-``T`` is the study's **native frame count and is preserved exactly**. This is not
-incidental: the encoder consumes a fixed 32-frame window, but the window is
+``T`` is the study's **native frame count and is preserved exactly**. The encoder consumes a fixed 32-frame window, but the window is
 selected at load time by the datasets in ``src/echoverse_mae/data/`` under a
 length-dependent temporal stride (stride 1 / 2 / 4 for ``T < 64`` /
 ``64 <= T < 160`` / ``T >= 160``), and evaluation tiles overlapping windows and
 ranks them by selector entropy. Both need the full-length sequence on disk. A
 preprocessing step that resampled every study to exactly 32 frames would collapse
 the stride to 1, leave a single window to choose from, and change the temporal
-content the model sees -- so this script refuses to do it. See
+content the model sees, so this script does not resample. See
 ``docs/preprocessing.md``.
 
 Region of interest
@@ -33,8 +32,8 @@ ROI-masked NPZ, then bring the result here with ``--source npz``.
 Record selection
 ----------------
 ``--manifest`` restricts processing to an explicit record list, which is the
-recommended path: it makes the preprocessed set a stated quantity rather than
-whatever happened to be in a directory. ``--input_dir`` alone still works for the
+recommended path because it defines the preprocessed set explicitly rather
+than by the contents of a directory. ``--input_dir`` alone still works for the
 initial pass over a freshly downloaded dataset, where no manifest exists yet.
 
 ``--write_manifest`` emits a manifest of what was produced, ready to hand to
@@ -347,7 +346,7 @@ def process_one(
     gray = to_float32_01(to_grayscale(frames))
     video = np.clip(resize_frames(gray, letterbox), 0.0, 1.0)[..., None]
 
-    # The invariant this script exists to hold.
+    # The native frame count must be preserved.
     if video.shape[0] != n_native:
         raise AssertionError(
             f"{stem}: frame count changed {n_native} -> {video.shape[0]}. "

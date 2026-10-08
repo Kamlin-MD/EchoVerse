@@ -74,8 +74,7 @@ def load_readout_model(
     Dispatches on ``cfg["model"]["head"]``, which the trainer writes into every
     checkpoint. A checkpoint with no ``head`` key predates the read-out
     ablation and is the reported shared-volume MIL model, so it loads through
-    ``load_curve_mil_model`` unchanged — this function is additive and does not
-    reinterpret any existing file.
+    ``load_curve_mil_model`` unchanged.
     """
     from echoverse_mae.models.readout_ablation import (  # local: avoids an import cycle
         SHARED_MIL,

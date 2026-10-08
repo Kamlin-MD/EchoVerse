@@ -1,10 +1,10 @@
-"""The frozen-feature volume probe, which decides how the collapse is described.
+"""The frozen-feature volume probe.
 
-The pretraining ablation's non-echo arms predicted a constant. Whether that is
-"the features carry no signal" or "the schedule could not train these arms"
-changes what the manuscript may claim, and the probe is what separates them.
-So its failure modes matter: a probe that found signal in noise, or missed
-signal that was planted, would license the wrong sentence.
+In the pretraining ablation, the arms without echocardiography pretraining
+predicted a constant. This can mean that their features carry no volume signal,
+or that the training schedule could not train these arms; the probe
+distinguishes the two. These tests check that it recovers a planted signal and
+does not report signal in noise.
 """
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ def test_pooling_shapes():
 
 
 def test_two_cached_files_for_one_arm_and_split_is_an_error(tmp_path):
-    """The hash suffix exists to make this impossible; if it happens, stop."""
+    """The hash suffix should prevent two cache files per arm and split; if found, stop."""
     for suffix in ("aaa", "bbb"):
         _write_cache(tmp_path / f"arm__val__{suffix}.pt", ["a"], np.zeros((1, 2, 3)))
     with pytest.raises(SystemExit, match="cached embeddings"):

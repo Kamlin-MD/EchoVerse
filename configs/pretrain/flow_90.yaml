@@ -44,8 +44,8 @@ data:
   # pretrain_split selects one split from the manifest.
   #   TRAIN -> split-restricted pretraining. VAL and TEST images are never read
   #            during representation learning, so the downstream held-out
-  #            evaluation is uncontaminated and encoder selection on the probe
-  #            VAL partition scores genuinely unseen studies.
+  #            evaluation is not contaminated and encoder selection on the probe
+  #            VAL partition scores studies not seen in pretraining.
   #   null  -> every manifest row enters pretraining: TRANSDUCTIVE label-free
   #            pretraining. No labels are used, but downstream test images are
   #            seen during representation learning.

@@ -30,7 +30,7 @@ parameters:
   schedule.warmup_ratio:
     values: [0.05, 0.10]
   
-  # ========== Smoothness (fixed alpha means smooth matters more) ==========
+  # ========== Smoothness (more influential when alpha is fixed) ==========
   mil.smooth.lambda_smooth:
     values: [0.0001, 0.0003, 0.001]
 

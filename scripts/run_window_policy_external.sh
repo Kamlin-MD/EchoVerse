@@ -1,39 +1,36 @@
 #!/usr/bin/env bash
 # Window-policy comparison on the external MIMIC cohorts, under distribution shift.
 #
-# The policy grid was only ever run on EchoNet (VAL/TEST). On MIMIC there is a
-# 12-study smoke test and nothing else. This closes that gap.
+# Extends the window-policy comparison, run on EchoNet VAL and TEST, to the
+# MIMIC cohorts.
 #
-# Why it is the discriminating experiment: min_sigma's EchoNet advantage runs
-# through the delta-method formula, where EDV sits in the denominator of both
-# sigma terms. argmin(sigma) is therefore partly argmax(EDV), and it helps on
-# EchoNet only because that model under-predicts EDV by ~3 mL. MIMIC volume
-# behaviour differs (adapted EDV MAE ~24 mL), so these runs either generalise
-# the mechanism or expose it as a source-specific artefact.
+# Rationale: the advantage of min_sigma on EchoNet arises through the
+# delta-method formula, in which EDV appears in the denominator of both sigma
+# terms. argmin(sigma) is therefore partly argmax(EDV), and it helps on EchoNet
+# because the model under-predicts EDV there by ~3 mL. Volume behaviour on MIMIC
+# differs (adapted EDV MAE ~24 mL), so these runs test whether the mechanism
+# generalises or is specific to the source dataset.
 #
-# Two configurations, and the distinction matters:
+# Two configurations:
 #
-#   zs        the publication EchoNet Phase-2 checkpoint (uniform_90, olm10c4l)
-#             applied unchanged to both cohorts. This is the PRIMARY test --
-#             same weights as the EchoNet result, so any change in the policy
-#             ranking is attributable to shift alone.
+#   zs        the reported EchoNet Phase-2 checkpoint (uniform_90, olm10c4l)
+#             applied unchanged to both cohorts. This is the primary test: the
+#             weights are those of the EchoNet result, so a change in the
+#             policy ranking is attributable to distribution shift alone.
 #   bp_llrd   the nested MIMIC-biplane adapted checkpoints, scored on their own
-#             held-out outer folds and pooled. Confounds shift with adaptation,
-#             so it answers a different question: does the ranking survive in a
+#             held-out outer folds and pooled. Shift and adaptation are
+#             confounded here, so this tests whether the ranking holds in a
 #             locally adapted model.
 #
-# A4C has zs only -- no A4C-adapted checkpoint exists anywhere in the tree.
+# A4C is evaluated zero-shot (zs) only.
 #
 #   bash scripts/run_window_policy_external.sh --list
 #   bash scripts/run_window_policy_external.sh
 #   bash scripts/run_window_policy_external.sh zs_a4c
 #
-# Detached, which is how this should be run:
-#   nohup bash scripts/run_window_policy_external.sh > logs/window_policy_external.log 2>&1 &
-#
 # Completed stages are skipped on a re-run, so an interrupted queue resumes.
-# Estimates are extrapolated from the measured EchoNet rate (38 ms/window,
-# mean 6.2 windows/study on an RTX 5090), not guessed.
+# Run-time estimates are extrapolated from the measured EchoNet rate
+# (38 ms/window, mean 6.2 windows/study on an RTX 5090).
 #
 # Environment
 #   ECHOVERSE_PYTHON=...   interpreter (default: .venv/bin/python, else python3)

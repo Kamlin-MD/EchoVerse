@@ -1,12 +1,9 @@
-"""Resolve the inference device, refusing a silent fall back to CPU.
+"""Resolve the inference device without silently falling back to CPU.
 
-``default="cuda" if torch.cuda.is_available() else "cpu"`` is the pattern this
-replaces. When the CUDA driver is unavailable, a script carrying that pattern
-keeps running on CPU in float32, at roughly twenty times the wall clock, without
-any warning.
-
-A run on CPU is legitimate; a run that *silently became* a run on CPU is not.
-So CPU has to be asked for.
+With the common pattern ``default="cuda" if torch.cuda.is_available() else
+"cpu"``, a script whose CUDA driver is unavailable continues on CPU in float32,
+at roughly twenty times the wall-clock time, without any warning. Here CPU is
+used only when it is requested explicitly.
 """
 from __future__ import annotations
 
@@ -27,7 +24,7 @@ _CUDA_UNAVAILABLE = (
 
 
 def resolve_device(requested: Optional[str]) -> str:
-    """``requested`` as given, or ``cuda``; never CPU by accident.
+    """``requested`` as given, or ``cuda``; CPU only when requested.
 
     Pass the parsed ``--device`` value, whose default must be ``None`` so that
     "unset" is distinguishable from "the user asked for CPU".

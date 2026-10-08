@@ -4,30 +4,28 @@
 The downstream pipeline (``scripts/train_finetune_curve_mil.py``, Phase 1) loads
 its encoder through ``load_encoder_checkpoint(..., strict=True)``, which accepts
 exactly one layout: ``{"format": "echoverse-encoder-only/1", "encoder": ...}``.
-Neither baseline arm arrives in that layout, so each is converted here, once,
+Neither baseline arm is stored in that layout, so each is converted here, once,
 into a file the training script can load without a special case.
 
-Why not special-case the training script instead
-------------------------------------------------
-Because the point of this ablation is that the three arms differ *only* in the
-encoder weights. Every ``if arm == ...`` on the training path is a way for them
-to differ in something else as well. Converting up front keeps one code path:
-all arms are a strict load of a 147-tensor encoder-only checkpoint, and the
-difference between them is entirely in the bytes.
+Why the encoders are converted rather than special-cased in training
+--------------------------------------------------------------------
+The ablation requires the three arms to differ *only* in the encoder weights.
+Arm-specific branches on the training path would introduce other differences.
+Converting the encoders beforehand keeps one code path: every arm is a strict
+load of a 147-tensor encoder-only checkpoint.
 
-It also makes each baseline a hashable artefact with embedded provenance, so a
-re-run a month from now is demonstrably the same encoder rather than merely the
-same command.
+Each baseline is also a hashable artefact with embedded provenance, so a later
+re-run can be verified to use the same encoder.
 
 The arms
 --------
 ``random_init``
     An untrained ``EchoVerseEncoder`` at its own initialisation, seeded. Phase 1
     freezes it, so this arm measures what the downstream heads can extract from
-    random features — the floor that any pretraining has to beat. Passing
+    random features, which is the lower bound for any pretraining. Passing
     ``pretrained_encoder_ckpt: null`` would train the same model, but the
     encoder would exist only inside that run; exporting it makes the comparison
-    reproducible and lets the arm travel the identical strict-load path.
+    reproducible and uses the same strict-load path as the other arms.
 
 ``videomae_base_k400_full`` / ``videomae_base_ssv2_full``
     VideoMAE-Base pretrained on Kinetics-400 and on Something-Something V2,
@@ -37,25 +35,24 @@ The arms
     is the tier that corresponds most closely to how the EchoVerse arms are
     loaded.
 
-The CLS-token asymmetry, stated rather than hidden
---------------------------------------------------
-EchoVerse's encoder owns a ``cls_token``; VideoMAE has none, so under ``full``
+The CLS token
+-------------
+EchoVerse's encoder has a ``cls_token``; VideoMAE has none, so under ``full``
 transfer that one parameter stays at random initialisation for the external
 arms. The MIL head pools over chunk embeddings and never reads the CLS position
 (see ``EchoVerseViViTQuantileCurveMIL``: "CLS kept only for checkpoint
-compatibility; not used downstream"), so this should not affect the result — but
-it is recorded in every checkpoint's ``meta.left_random`` rather than left to be
-rediscovered. 146 of 147 tensors transfer.
+compatibility; not used downstream"), so this is not expected to affect the
+result. It is recorded in every checkpoint's ``meta.left_random``. 146 of 147
+tensors transfer.
 
 Verification
 ------------
 Every export is read back into a fresh ``EchoVerseEncoder`` and required to
 reproduce the source encoder's embeddings on a fixed input before the file is
-accepted. The failure this guards against is the one
-``scripts/convert_external_encoders.py`` documents at length: a checkpoint that
-populates most of an architecture and silently leaves the rest at
-initialisation still produces a number, and the number is wrong in a direction
-nothing reports.
+accepted. This guards against the failure described in
+``scripts/convert_external_encoders.py``: a checkpoint that populates most of
+an architecture and silently leaves the rest at initialisation still produces
+outputs, but they are wrong.
 
 Usage
 -----
@@ -77,9 +74,8 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
-# The transfer-coverage contract lives with the probe suite, which is where the
-# silently-incomplete-transfer defect was found and fixed. Reused rather than
-# restated so the two cannot drift.
+# The transfer-coverage check is defined in the probe suite and reused here so
+# that the two stay consistent.
 sys.path.insert(0, str(REPO_ROOT / "probes"))
 
 from echoverse_mae.data.manifest import sha256_file  # noqa: E402
@@ -108,8 +104,8 @@ EMBEDDING_ATOL = 1e-6
 # ``state_key`` names where the converted file keeps its state dict.
 # ``scripts/convert_external_encoders.py`` writes ``encoder_full`` for the full
 # tier and ``encoder_blocks`` for blocks-only; the blocks-only tier is not used
-# here, because leaving the tubelet embedding random would confound "general
-# video pretraining does not transfer" with "the tokeniser was thrown away".
+# here, because leaving the tubelet embedding random would confound the effect
+# of generic video pretraining with the loss of the pretrained tokeniser.
 ARMS: Dict[str, Dict[str, Any]] = {
     "random_init": dict(
         source=None,
@@ -143,9 +139,7 @@ ARMS: Dict[str, Dict[str, Any]] = {
 def _rel(path: Path) -> str:
     """Repo-relative when it can be, absolute otherwise.
 
-    Output roots are overridable, so a path outside the repo is legitimate.
-    Raising here would replace a real error message with a ValueError about
-    path arithmetic.
+    Output roots are overridable, so a path outside the repo is valid.
     """
     path = Path(path)
     try:
@@ -208,8 +202,8 @@ def verify_roundtrip(
     """Require the exported file to reproduce *reference*'s embeddings.
 
     Builds a fresh encoder, loads the export into it strictly, and compares
-    outputs on a fixed input. A strict load already proves every key is present;
-    this proves the values are the ones that were meant to be there.
+    outputs on a fixed input. A strict load verifies that every key is present;
+    this check verifies the values.
     """
     mcfg = cfg["model"]
     fresh = EchoVerseEncoder(
@@ -227,7 +221,7 @@ def verify_roundtrip(
     )
     load_encoder_checkpoint(exported, fresh, strict=True)
 
-    # Fixed input, fixed seed: the comparison must not depend on when it runs.
+    # Fixed input and seed, so the comparison is deterministic.
     gen = torch.Generator().manual_seed(0)
     shape = (2, *tuple(mcfg.get("input_shape", (1, 32, 112, 112))))
     x = torch.randn(*shape, generator=gen)
@@ -300,8 +294,8 @@ def export_arm(
             print(f"   left at random init: {left_random}")
     else:
         print(f"   no source; encoder stays at initialisation (seed {seed})")
-        # Naming all 147 parameters here would bury every downstream log that
-        # echoes this meta. "Everything" is the whole point of this arm.
+        # All 147 parameters are random in this arm; they are not listed
+        # individually to keep downstream logs short.
         left_random = ["<all parameters>"]
 
     meta = {

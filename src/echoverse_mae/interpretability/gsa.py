@@ -4,9 +4,9 @@ The encoder emits one CLS token followed by ``t_chunks * s_tokens`` patch tokens
 so attention matrices are ``(heads, 1 + N, 1 + N)``. Column 0 is CLS. Slicing a
 chunk's columns as ``t*S : (t+1)*S`` therefore shifts every map one patch in
 raster order and drops the chunk's last patch; the correct slice starts at
-``1 + t*S``. That off-by-one is silent -- the maps still look plausible -- so
+``1 + t*S``. The off-by-one error still produces plausible-looking maps, so
 ``chunk_attention_map`` derives the offset from the token layout and rejects a
-matrix whose width does not match, rather than trusting the caller.
+matrix whose width does not match, rather than relying on the caller.
 
 Read-out convention: a chunk's map is the attention *received* by each of its
 spatial positions, averaged over all query tokens, then normalised to sum to one
@@ -48,8 +48,8 @@ def chunk_attention_map(
         chunk: temporal chunk index in ``[0, t_chunks)``.
         t_chunks, s_tokens: token grid, used to locate the chunk's columns.
         grid_hw: spatial grid the ``s_tokens`` columns reshape to.
-        query_tokens: ``all`` preserves the historical read-out including the
-            CLS query; ``patch`` excludes it. Neither reads the CLS key column.
+        query_tokens: ``all`` averages over every query token including CLS
+            (the default read-out); ``patch`` excludes the CLS query.Neither reads the CLS key column.
             CLS still participates in the encoder in both cases.
 
     Returns:

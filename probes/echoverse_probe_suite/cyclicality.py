@@ -1,55 +1,53 @@
-"""Does an encoder's chunk sequence trace the cardiac cycle?
+"""Measures of whether an encoder's chunk sequence follows the cardiac cycle.
 
-The confound this module is built around
-----------------------------------------
-The encoder is handed a fixed sinusoidal positional code, and sinusoids are
-cyclic. So a ring in embedding space, or a period recovered from chunk
-embeddings, is not by itself evidence of anything cardiac — the positional code
-alone would produce both, in every study identically.
+Positional-code confound
+------------------------
+The encoder receives a fixed sinusoidal positional code, and sinusoids are
+cyclic. A ring in embedding space, or a period recovered from chunk embeddings,
+is therefore not evidence of cardiac structure on its own: the positional code
+alone produces both, identically in every study.
 
-What breaks the tie is that **the cardiac period varies between studies and the
-positional code does not**. Every measure here is therefore keyed on a
-per-study period measured in pixel space (`scripts/build_ssim_reference.py`),
-never on the embeddings' own idea of a period alone.
+The cardiac period varies between studies and the positional code does not.
+Every measure here is therefore keyed on a per-study period measured in pixel
+space (`scripts/build_ssim_reference.py`), not only on a period estimated from
+the embeddings.
 
-Three measures, and one that had to be retired
-----------------------------------------------
-``free_period`` (**the one to lead with**)
-    The period the embedding sequence peaks at, estimated with no reference to
-    pixels, correlated across studies against the pixel period. This is the
-    robust measure: an artefact of decay cannot manufacture a *peak* at the
-    right lag, and an untrained encoder does not produce a resolvable period at
-    all.
+Measures
+--------
+``free_period`` (primary measure)
+    The period at which the embedding sequence peaks, estimated without
+    reference to pixels and correlated across studies with the pixel period.
+    It is robust because similarity decay cannot produce a peak at the correct
+    lag, and an untrained encoder does not produce a resolvable period.
 
-``cycle_return`` (targeted, but only against a permutation null)
-    Given the study's pixel-derived period P, how much more alike are chunk
-    embeddings P apart than P/2 apart? A representation tracking the cardiac
-    cycle returns toward itself after a full cycle and is furthest away at half
-    a cycle, when the ventricle is at the opposite extreme. Read as a level it
-    is informative; read as a correlation against P it is not — see below.
+``cycle_return`` (tested only against a permutation null)
+    Given the study's pixel-derived period P, the difference in similarity
+    between chunk embeddings P apart and P/2 apart. A representation that
+    tracks the cardiac cycle returns towards itself after a full cycle and is
+    furthest away at half a cycle, when the ventricle is at the opposite
+    extreme. Its level is informative; its correlation with P is not (see
+    below).
 
 ``winding`` / ``reversal_frac`` / ``net_frac`` (trajectory shape)
-    What the ring plots actually show. Planarity does not: it was 0.44-0.47 for
-    every arm including the untrained one, because it asks whether the path is
-    flat rather than what shape it makes. The shape statistics separate the arms
-    cleanly, and the spread of ``winding`` across studies is the sharpest single
-    number in the suite — an untrained encoder traces the *same* arc every time.
+    The shape shown in the ring plots. Planarity does not capture it: it was
+    0.44-0.47 for every arm, including the untrained one, because it measures
+    whether the path is flat rather than its shape. The shape statistics
+    separate the arms, and the across-study spread of ``winding`` is the most
+    discriminating single number in the suite: an untrained encoder traces the
+    same arc in every study.
 
-**Retired: correlating cycle_return against the period.** The original design
-argued that the positional code has no access to heart rate, so a cycle_return
-varying with P had to be cardiac. That was wrong, and the untrained control
-caught it. Chunk similarity falls steeply over the first few lags and then
-**plateaus**. For a short period both P and P/2 straddle the steep part, so
-``sim(P) - sim(P/2)`` is strongly negative; for a long period both sit on the
-plateau and the difference approaches zero. That makes cycle_return an
-increasing function of P with no cycle involved anywhere. Worse than biased,
-its *sign* is not stable: where the plateau falls outside the range of periods
-in play the correlation inverts, so the statistic cannot even be read with a
-fixed expectation. On real data
-``echoverse_random`` scored rho +0.79 against +0.23 and -0.17 for the two
-pretrained arms — the untrained encoder tracked the period best. Use
-:func:`permutation_test` instead: shuffling which period belongs to which study
-leaves the shared decay intact and destroys only the pairing.
+**Not used: correlation of cycle_return with the period.** The positional code
+has no access to heart rate, which suggests that a cycle_return varying with P
+must be cardiac. It is not. Chunk similarity falls steeply over the first few
+lags and then plateaus. For a short period both P and P/2 lie on the steep
+part, so ``sim(P) - sim(P/2)`` is strongly negative; for a long period both lie
+on the plateau and the difference approaches zero. cycle_return is therefore an
+increasing function of P without any cycle. Its sign is also unstable: where
+the plateau falls outside the range of periods present, the correlation
+inverts. On real data ``echoverse_random`` scored rho +0.79, against +0.23 and
+-0.17 for the two pretrained arms. :func:`permutation_test` is used instead:
+shuffling which period belongs to which study keeps the shared decay and
+removes only the pairing.
 """
 from __future__ import annotations
 
@@ -94,33 +92,34 @@ def chunk_similarity(z: np.ndarray) -> np.ndarray:
 def trajectory_shape(z: np.ndarray) -> dict:
     """Geometry of the chunk trajectory in its leading plane.
 
-    Planarity — the share of variance in the first two components — turned out
-    to discriminate nothing (0.44-0.47 for pretrained and untrained arms alike),
-    because it asks whether the path is flat and not what shape it makes. These
-    do ask about the shape, and they separate the arms cleanly:
+    Planarity, the share of variance in the first two components, does not
+    discriminate between arms (0.44-0.47 for pretrained and untrained arms
+    alike), because it measures whether the path is flat rather than its shape.
+    The following measures describe the shape and separate the arms:
 
     ``winding``
         Net laps around the centroid. A representation going round the cardiac
         cycle accumulates laps; one that sweeps back and forth does not. Angles
         are taken about the centroid, which for an open arc sits off the centre
-        of curvature, so a partial lap reads slightly high — exact once the path
-        closes. The convention is shared by every arm, so comparisons hold.
+        of curvature, so a partial lap reads slightly high; the value is exact
+        once the path closes. All arms use the same convention, so comparisons
+        between them are unaffected.
 
     ``reversal_frac``
-        Share of consecutive steps where the angular direction flips. The
-        zigzag detector. Note that a *local* turning-angle cosine does not work
-        here: the zigzag is made of long smooth sweeps that reverse only at
-        their ends, so chunk-to-chunk smoothness misses it entirely.
+        Share of consecutive steps where the angular direction reverses, which
+        detects back-and-forth motion. A local turning-angle cosine does not:
+        the motion consists of long smooth sweeps that reverse only at their
+        ends, so chunk-to-chunk smoothness does not register it.
 
     ``net_frac``
         Net angular travel over total angular travel, in [0, 1]. 1.0 is
         monotone progress around the centroid; 0.5 means half the motion is
         cancelled by backtracking.
 
-    Read the spread of ``winding`` across studies, not only its mean. On real
-    data ``echoverse_random`` wound 0.74 laps with a standard deviation of
-    0.0009 — the same arc in every study, which is the fixed positional code
-    made visible.
+    The across-study spread of ``winding`` is informative as well as its mean.
+    On real data ``echoverse_random`` wound 0.74 laps with a standard deviation
+    of 0.0009: the same arc in every study, reflecting the fixed positional
+    code.
     """
     x = z.astype(np.float64)
     x = x - x.mean(axis=0, keepdims=True)
@@ -219,7 +218,7 @@ def _cycle_return_vec(acfs: np.ndarray, periods: np.ndarray) -> np.ndarray:
     """:func:`cycle_return_at` for every study at once.
 
     The permutation null needs thousands of re-pairings, which a Python loop
-    over studies makes unaffordable; this keeps the whole test interactive.
+    over studies would make slow; vectorising keeps the test fast.
     """
     t = acfs.shape[1]
     out = np.full(len(acfs), np.nan)
@@ -241,20 +240,19 @@ def _cycle_return_vec(acfs: np.ndarray, periods: np.ndarray) -> np.ndarray:
 
 def permutation_test(acfs: np.ndarray, periods: np.ndarray, n_perm: int = 10000,
                      seed: int = 0) -> dict:
-    """Does keying each study to *its own* period beat keying it to another's?
+    """Test whether keying each study to its own period beats a shuffled pairing.
 
-    This replaces correlating cycle_return against the period, which turned out
-    to measure the wrong thing. ``sim(P) - sim(P/2)`` depends on P through the
-    ordinary decay of similarity with lag — both lags scale with P, and
-    similarity falls with lag for essentially any sequence — so the correlation
-    is large for a representation with *no* cycle at all. On real data the
-    untrained arm scored the highest such correlation of the three (rho +0.79),
-    which is how the artefact was caught.
+    This replaces correlating cycle_return with the period, which does not
+    measure cyclicality. ``sim(P) - sim(P/2)`` depends on P through the ordinary
+    decay of similarity with lag (both lags scale with P, and similarity falls
+    with lag for almost any sequence), so the correlation is large even for a
+    representation with no cycle. On real data the untrained arm had the
+    highest such correlation of the three arms (rho +0.79).
 
-    Permuting which period goes with which study leaves that shared decay intact
-    and destroys only the pairing, so the gap between observed and null isolates
-    what the pairing is worth. A two-sided p is reported with the observed value
-    counted into the null, so it can never be zero.
+    Permuting which period goes with which study keeps the shared decay and
+    removes only the pairing, so the difference between the observed value and
+    the null measures the contribution of the pairing. The two-sided p counts
+    the observed value as part of the null, so it is never zero.
     """
     rng = np.random.default_rng(seed)
     periods = np.asarray(periods, dtype=float)

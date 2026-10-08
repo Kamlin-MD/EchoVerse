@@ -83,11 +83,11 @@ def test_a_config_without_extends_is_unchanged(tmp_path):
 
 
 # --------------------------------------------------------------------------
-# The shipped configs
+# The released configs
 # --------------------------------------------------------------------------
 
 def test_the_relaxed_replicate_overrides_only_the_partition_and_its_name():
-    """Anything else diverging would make it a different experiment."""
+    """Any other difference would make it a different experiment."""
     path = CONFIGS / "registry_sweep_a_relaxed.yaml"
     raw = yaml.safe_load(path.read_text())
 

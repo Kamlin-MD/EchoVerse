@@ -38,9 +38,9 @@ import torch
 from tqdm import tqdm
 
 # Resolve `echoverse_mae` from this repository's src/ before anything installed
-# site-wide. An editable install elsewhere on the machine would otherwise shadow
-# it, and the run would quietly execute a different copy of the code than the
-# one this checkout records in its provenance.
+# site-wide. An editable install elsewhere would otherwise shadow it, and the
+# run would execute a different copy of the code from the one this checkout
+# records in its provenance.
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "src"))
@@ -261,13 +261,12 @@ def _finalise_outputs(
     evaluated_stems = pred_df["stem"].astype(str).tolist()
 
     if not inference_only and not allow_train_split:
-        # A TEST estimate has to be clean of both uses of a label. TRAIN is the
-        # gradient set; VAL chose the epoch. Checking only the first passes a
-        # run that selected its checkpoint on the very records it is scoring,
-        # which is what nested cross-validation exists to prevent, so the
-        # stronger check is what a TEST split gets. VAL and TRAIN selections
-        # keep the narrower one -- a validation score is *meant* to be measured
-        # on the selection set.
+        # A TEST estimate must exclude both uses of a label: TRAIN provides the
+        # gradients and VAL selects the epoch. Checking TRAIN alone would accept
+        # a run that selected its checkpoint on the records it is scoring, which
+        # nested cross-validation is designed to prevent, so TEST splits get the
+        # stronger check. VAL and TRAIN selections keep the narrower check,
+        # because a validation score is by design measured on the selection set.
         if manifest.split == "TEST":
             isolation = assert_untouched_by_selection(
                 manifest, evaluated_stems,
@@ -779,9 +778,9 @@ def run_entropy_window_eval(
     pred_df.to_csv(pred_csv, index=False)
     print("Saved:", pred_csv)
 
-    # curves.npz, under the entropy protocol. The curve, the selector weights
-    # and the windows they came from, so a temporal figure can be drawn from the
-    # same forward passes the reported metrics came from.
+    # curves.npz, under the entropy protocol: the curve, the selector weights
+    # and their windows, so temporal figures use the same forward passes as
+    # the reported metrics.
     if args.save_curves:
         curve_rows = [r for r in results if r.get("v_latent_q_ml") is not None]
         if not curve_rows:
@@ -1007,10 +1006,10 @@ def main():
     # Model.
     #
     # load_readout_model delegates to load_curve_mil_model for a checkpoint with
-    # no 'head' key or head 'shared_mil', so every checkpoint this script has
-    # ever been pointed at loads exactly as before. The dispatch exists so the
-    # read-out ablation's other selector arm can also be run through the entropy
-    # protocol, which is defined for any model emitting w_ed/w_es.
+    # no 'head' key or head 'shared_mil', so shared-MIL checkpoints load through
+    # the original path. The dispatch allows the read-out ablation's other
+    # selector arm to run through the entropy protocol, which is defined for any
+    # model emitting w_ed/w_es.
     model = load_readout_model(ckpt_path, device)
     
     # ===== Set alpha from CLI (always override checkpoint value) =====
@@ -1219,9 +1218,9 @@ def main():
 
             # --inference_only is label-free by definition. A cohort that
             # publishes EF but not volumes has an all-NaN label column, and
-            # dropping those rows here discards every prediction and then
-            # fails on an empty result. The entropy path keeps them and
-            # records the absence; this path does the same. n_valid still
+            # dropping those rows here would discard every prediction and
+            # fail on an empty result. As in the entropy path, the rows are
+            # kept and the missing labels recorded. n_valid still
             # counts only labelled rows, so the metrics below are computed on
             # labelled studies alone.
             mask = np.ones_like(label_ok) if args.inference_only else label_ok
@@ -1368,7 +1367,7 @@ def main():
     print("Saved:", pred_csv)
     print(f"Columns: {list(pred_df.columns)}")
 
-    # curves.npz (optional, full tensors for later notebook experiments)
+    # curves.npz (optional, full tensors for downstream analysis)
     if args.save_curves and len(v_latent_q_all) == 0:
         raise RuntimeError(
             "--save_curves was requested but no latent curve was collected. "

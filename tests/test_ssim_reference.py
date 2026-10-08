@@ -1,10 +1,10 @@
-"""The pixel-space period estimator, which every cyclicality claim rests on.
+"""The pixel-space period estimator used by every cyclicality measure.
 
-The estimator has no labels and no encoder, so nothing downstream can catch it
-being wrong — a period that is quietly double the truth would make an embedding
-periodicity look uncorrelated with physiology when it is not. These tests fix
-its behaviour on sequences whose period is known by construction, and pin the
-clip geometry to what the probe dataset actually cuts.
+The estimator uses no labels and no encoder, so no later step can detect an
+error in it: a period estimated at double its true value would make an
+embedding periodicity look uncorrelated with physiology when it is not. These
+tests check its behaviour on sequences whose period is known by construction,
+and check that its clip geometry matches the clips the probe dataset cuts.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from echoverse_probe_suite import periodicity as per  # noqa: E402
 
 def _periodic_video(period: int, n_frames: int = 200, size: int = 32,
                     noise: float = 0.0, seed: int = 0) -> np.ndarray:
-    """A clip that literally cycles with *period*: one blob, moving on a loop."""
+    """A clip that cycles with *period*: one blob moving on a loop."""
     rng = np.random.default_rng(seed)
     yy, xx = np.mgrid[0:size, 0:size]
     frames = []
@@ -75,7 +75,7 @@ def test_a_flat_autocorrelation_yields_no_period():
 
 
 def test_constant_frames_do_not_produce_nan():
-    """A dead frame has no structure; it must not poison every lag it touches."""
+    """A constant frame has no structure and must not produce NaN at any lag."""
     video = _periodic_video(10, n_frames=40)
     video[5] = 0.7  # uniform, so mean-centring leaves it exactly zero
     sim = per.cosine_similarity_matrix(video)
@@ -83,7 +83,7 @@ def test_constant_frames_do_not_produce_nan():
 
 
 def test_the_clip_cut_matches_the_probe_dataset():
-    """start_idx/stride and 2-frames-to-a-chunk, or the two matrices disagree."""
+    """Clips are cut with start_idx/stride and two frames per chunk, as in the probe dataset."""
     video = np.arange(200 * 4 * 4, dtype=np.float32).reshape(200, 4, 4)
     chunks = ssr.chunk_representatives(video, start_idx=7, stride=3)
     assert chunks.shape == (ssr.N_CHUNKS, 4, 4)

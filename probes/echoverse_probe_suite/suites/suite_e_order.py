@@ -1,76 +1,71 @@
-"""Suite E: can a read-out recover which of two chunks came first?
+"""Suite E: whether a read-out can recover which of two chunks came first.
 
-The answer is very nearly guaranteed to be yes, and that is not the point. The
-encoder is handed a fixed sinusoidal positional code, so chunk index is injected
-into every token; the original repo's ablation showed the consequence plainly —
-switch the code off and ED/ES localisation collapses from 32% to chance.
+Order is expected to be recoverable, because the encoder receives a fixed
+sinusoidal positional code and chunk index is therefore present in every
+token. With the positional code disabled, ED/ES localisation falls from 32% to
+chance.
 
-What the suite is for is the **shape of the gap curve**, because a positional
-ramp and a cardiac cycle make opposite predictions about it:
+The quantity of interest is the shape of the accuracy-versus-gap curve, for
+which a positional ramp and a cardiac cycle make opposite predictions:
 
-* A **ramp** is monotone. Accuracy rises with the separation ``|i - j|`` and
-  never falls, because a wider gap means a larger difference along the ramp.
-* A **cycle** wraps. Accuracy should peak near a half period and then *degrade*,
-  because chunks a full cycle apart look alike — a representation that has
-  genuinely folded time into a loop has thrown away absolute order at long
-  range, and that loss is the evidence.
+* A ramp is monotone. Accuracy rises with the separation ``|i - j|`` and does
+  not fall, because a wider gap means a larger difference along the ramp.
+* A cycle wraps. Accuracy should peak near half a period and then fall,
+  because chunks a full cycle apart look alike; a representation that folds
+  time into a loop loses absolute order at long range.
 
-At this cohort's median period of 7.8 chunks the prediction is a peak near gap 4
-and a dip near gap 8.
+At this cohort's median period of 7.8 chunks, a cycle predicts a peak near gap
+4 and a dip near gap 8.
 
-The head is deliberately **antisymmetric**: a single scalar ``f(z) = w·z`` per
-chunk, with the pair scored by ``f(z_j) - f(z_i)``. A head over the concatenated
-pair could recover absolute position and answer without using order at all;
-this one cannot — swapping the pair necessarily flips the sign of its output.
+The head is antisymmetric: a single scalar ``f(z) = w·z`` per chunk, with the
+pair scored by ``f(z_j) - f(z_i)``. A head over the concatenated pair could
+recover absolute position and answer without using order; with this head,
+swapping the pair flips the sign of the output.
 
-Why the raw condition is not enough
------------------------------------
-The first run of this suite scored **1.000 at every gap for every arm, including
-the untrained one**. Completely saturated: no dynamic range, so the gap curve
-could not distinguish anything, which was its entire purpose. An untrained
-encoder scoring 1.000 is the proof — position alone suffices, and the flat
-sinusoid over 3,136 positions is effectively monotone at chunk scale, so nothing
-wraps.
+Conditions
+----------
+On the raw embeddings, every arm, including the untrained one, scores 1.000 at
+every gap. The curve is saturated and cannot discriminate between arms.
+Position alone is sufficient, and the flat sinusoid over 3,136 positions is
+effectively monotone at chunk scale, so nothing wraps.
 
-So the suite now runs two conditions and reports both:
+Two conditions are therefore run and both are reported:
 
 ``raw``
-    The embeddings as they are. Expected to saturate; kept because reporting
-    only the corrected number would hide that it does.
+    The embeddings unchanged. Expected to saturate; reported for completeness.
 
-``residual`` (the one to read)
-    The mean embedding at each chunk index, computed **on the fit split only**,
-    subtracted from every study. The positional code is added identically to
-    every study, so this removes it exactly, along with whatever content is on
-    average present at that index. What remains is each study's own deviation,
-    and order is recoverable from it only if the encoder represents *this*
-    clip's temporal progression.
+``residual`` (primary)
+    The mean embedding at each chunk index, computed on the fit split only, is
+    subtracted from every study. The positional code is identical in every
+    study, so this removes it exactly, together with any content that is on
+    average present at that index. Order is recoverable from the remaining
+    per-study deviation only if the encoder represents the temporal
+    progression of the individual clip.
 
-Outcome, and why this suite no longer discriminates
----------------------------------------------------
-Both conditions were run on all eleven arms. **Neither separates anything.**
+Results
+-------
+Both conditions were run on all eleven arms, and neither separates them.
 
-``raw`` saturates at 1.000 for every arm at every gap. ``residual`` sits at
-chance for every arm (0.44-0.54). Removing the per-index mean strips 40% of the
-embedding variance for ``echoverse_uniform_90``, 72% for ``echoverse_flow_90``
-and **99.9%** for ``echoverse_random`` — an untrained encoder's chunk embeddings
-are very nearly the positional code and nothing else.
+``raw`` saturates at 1.000 for every arm at every gap. ``residual`` is at
+chance for every arm (0.44-0.54). Removing the per-index mean removes 40% of
+the embedding variance for ``echoverse_uniform_90``, 72% for
+``echoverse_flow_90`` and 99.9% for ``echoverse_random``: the chunk embeddings
+of an untrained encoder are almost entirely the positional code.
 
-The residual is not merely misaligned, it is thin: the per-study correlation
-between chunk index and the study's own leading component is a median 0.13-0.21
-for the EchoVerse arms against 0.70 for ``echoverse_random``, and that inversion
-points at edge effects — chunks 0 and 15 have one-sided context — rather than at
-content.
+The residual is also weakly ordered: the per-study correlation between chunk
+index and the study's own leading component has a median of 0.13-0.21 for the
+EchoVerse arms against 0.70 for ``echoverse_random``. This inversion suggests
+edge effects (chunks 0 and 15 have one-sided context) rather than content.
 
-So the suite is kept and reported, but **not as a discriminator**. What it
-establishes is worth stating on its own: *no globally shared linear temporal
-axis survives removal of the positional component, in any encoder tested.* Note
-the scope — this is about one direction shared across studies. It does not show
-that no temporal structure exists, and Suite C, which analyses each study's
-trajectory on its own terms, shows that it plainly does.
+The suite is therefore reported but not used to discriminate between encoders.
+Its finding is that no linear temporal axis shared across studies remains
+after removal of the positional component, in any encoder tested. This
+concerns a single direction shared across studies; it does not show that no
+temporal structure exists. Suite C, which analyses each study's trajectory
+separately, shows that such structure is present.
 
-Suite C subsumes this suite's intended job. Run E to reproduce the finding, not
-to rank encoders.
+Suite C covers the intended purpose of this suite. Suite E is retained to
+reproduce the finding above, not to rank encoders.
 """
 from __future__ import annotations
 
@@ -126,8 +121,8 @@ def per_sample_scores(scores: torch.Tensor, i: torch.Tensor, j: torch.Tensor,
 def position_means(cache) -> torch.Tensor:
     """(T, D) mean embedding at each chunk index across studies.
 
-    Taken from the fit split alone. Computing it on the scored split would let
-    the correction be fitted to the data it is later evaluated on.
+    Taken from the fit split only, so the correction is not fitted to the data
+    on which it is evaluated.
     """
     return cache.z.mean(dim=0)
 
@@ -149,14 +144,14 @@ def _probe(caches, ctx) -> "list":
     e_cfg = ctx.block("suite_e")
     t = ctx.t_chunks
     i, j, gaps = pair_indices(t, ctx.device)
-    # Reported separations. The default spans a half period to beyond a full one
-    # at this cohort's median, which is where a ramp and a cycle disagree.
+    # Reported separations. The default spans half a period to more than a full
+    # period at this cohort's median, the range where a ramp and a cycle differ.
     report_gaps = [int(g) for g in e_cfg.get("report_gaps", [1, 2, 4, 6, 8, 12])]
     bce = nn.BCEWithLogitsLoss()
 
     def loss_fn(head, z, ed, es):
-        # Target is 1 everywhere: j is after i by construction, so the head has
-        # to learn the direction rather than a class balance.
+        # Target is 1 everywhere: j is after i by construction, so the head
+        # learns the direction rather than a class balance.
         logits = pair_logits(head(z), i, j)
         return bce(logits, torch.ones_like(logits))
 

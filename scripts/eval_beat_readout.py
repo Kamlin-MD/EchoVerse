@@ -1,10 +1,10 @@
 """Compare beat-constrained EF read-outs on cached window curves.
 
-The window policy study asked which *clip* to report. This asks which *beat*
-inside it: the deployed selector takes the global argmax and argmin of the
-volume curve, which need not lie in the same cardiac cycle. Every arm here is
-scored on the curves already cached by ``eval_window_policies.py``, so this
-runs on CPU in seconds and adds no forward passes.
+The window policy study compares which *clip* to report; this script compares
+which *beat* inside it. The deployed selector takes the global argmax and argmin
+of the volume curve, which need not lie in the same cardiac cycle. Every arm is
+scored on the curves already cached by ``eval_window_policies.py``, so the
+script runs on CPU in seconds and adds no forward passes.
 
     python scripts/eval_beat_readout.py \
         --windows outputs/paper/window_policies/echonet_test/windows \
@@ -12,8 +12,8 @@ runs on CPU in seconds and adds no forward passes.
         --window_policy min_sigma \
         --out_dir outputs/paper/beat_readout/echonet_test
 
-Arms are compared against ``selector`` -- what the pipeline reports today --
-so a positive delta is a regression against current behaviour.
+Arms are compared against ``selector``, the reported read-out, so a positive
+delta is worse than the reported behaviour.
 """
 from __future__ import annotations
 

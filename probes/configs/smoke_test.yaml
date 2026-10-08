@@ -1,6 +1,6 @@
 # Smoke configuration: exercises the real loader, encoder builder and suite code
-# on a handful of studies. Not a measurement — the sample is far too small for
-# the intervals to mean anything.
+# on a handful of studies. It is not a measurement: the sample is too small for
+# the intervals to be meaningful.
 #
 #   PYTHONPATH=probes python -m echoverse_probe_suite.run_probes \
 #       --config probes/configs/smoke_test.yaml \

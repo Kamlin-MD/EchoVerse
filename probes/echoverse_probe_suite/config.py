@@ -1,19 +1,19 @@
 """Probe configuration loading, with one level of inheritance.
 
-A sweep that differs from another only in which partition CSVs it reads — the
-relaxed-window sensitivity replicate, for instance — must not be a copy of it.
-Copies drift: the model block, the seeds, the suite hyperparameters and the
-gate-relevant ``suite_a.target_selection`` would all have to be changed in two
-places, and a sensitivity check run under settings that no longer match its
-primary is not a sensitivity check.
+A sweep that differs from another only in its partition CSVs (for example the
+relaxed-window sensitivity replicate) inherits from it instead of copying it.
+Copies can diverge: the model block, the seeds, the suite hyperparameters and
+the gate-relevant ``suite_a.target_selection`` would have to be kept in step in
+two places, and a sensitivity check is only valid if its settings match the
+primary sweep.
 
-``extends:`` therefore names a parent config, resolved relative to the child,
-and the child's keys are merged over it. Mappings merge key by key; anything
-else, including the ``encoders`` list, replaces wholesale, since a sweep that
-overrides the arm list means to replace it rather than append to it.
+``extends:`` names a parent config, resolved relative to the child, and the
+child's keys are merged over it. Mappings merge key by key; other values,
+including the ``encoders`` list, are replaced wholesale, so a sweep that sets
+its own arm list replaces the parent's rather than appending to it.
 
-Only one level is followed. A chain of parents would make the effective settings
-of a run something you have to compute rather than read.
+Only one level is followed, so that a run's effective settings can be read
+directly from two files.
 """
 from __future__ import annotations
 

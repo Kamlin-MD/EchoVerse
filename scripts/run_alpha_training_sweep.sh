@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 # One-factor Phase-1 alpha sweep on the reported encoder (uniform_90).
 #
-# Question: does TRAINING at a sharper soft extremum remove the in-distribution
-# EF bias, or does the head learn to compress the curve to compensate? The
-# inference sweep (docs/inference_and_uncertainty.md) shows that at the trained
-# alpha = 12 the soft extremum shortens stroke volume by ~4 mL, which is the
-# principal model's EF bias. Only training can say whether a head trained at
-# another alpha behaves differently.
+# Tests whether training at a sharper soft extremum removes the
+# in-distribution EF bias, or whether the head compresses the curve to
+# compensate. The inference-time sweep (docs/inference_and_uncertainty.md) shows
+# that at the trained alpha = 12 the soft extremum shortens stroke volume by
+# ~4 mL, which accounts for the principal model's EF bias. Whether a head
+# trained at a different alpha behaves differently can only be determined by
+# training it.
 #
 # Design (fixed before any run):
-#   encoder   uniform_90 only -- a question about the head, not the encoder
+#   encoder   uniform_90 only; the experiment concerns the head, not the encoder
 #   varied    mil.alpha.end in {4, 8, 12, 16, 24, 32}; the warm-up shape
 #             (start 1, cosine, 30% of training) is unchanged
 #   fixed     every other setting at configs/finetune_curve_mil_phase1.yaml,
 #             which reproduces the reported run v5t1w2vk exactly
-#   seeds     42, 43, 44 -- the alpha effect near 12 may be smaller than seed
-#             variation, so one seed per alpha could not separate them
+#   seeds     42, 43, 44; the alpha effect near 12 may be smaller than seed
+#             variation, which a single seed per alpha cannot separate
 #   stage     Phase 1 only (frozen encoder); alpha is never changed in Phase 2/3
 #   eval      every candidate window cached on EchoNet VAL (primary; also used
 #             for epoch selection, equally in every arm) and TEST (secondary),
@@ -24,14 +25,14 @@
 #   build     one torch build for every arm; the alpha=12 seed-42 arm is the
 #             in-build reference and doubles as a reproduction of v5t1w2vk
 #
-# Order front-loads the decisive work: seed 42 across all alphas first (usable
-# on its own), then 43, then 44; within a seed, 12 first, then the extremes.
+# Runs are ordered by seed: seed 42 across all alphas first (a complete sweep
+# on its own), then 43, then 44. Within a seed, alpha = 12 runs first, then the
+# extremes.
 #
 #   bash scripts/run_alpha_training_sweep.sh --list
-#   nohup setsid bash scripts/run_alpha_training_sweep.sh > logs/alpha_training_sweep.out 2>&1 &
-#   disown
+#   bash scripts/run_alpha_training_sweep.sh
 #
-# Then:  python scripts/analyse_alpha_training_sweep.py
+# Analysis:  python scripts/analyse_alpha_training_sweep.py
 #
 # Finished stages are skipped on a re-run. An interrupted eval directory is
 # moved aside (.incomplete-<time>) rather than overwritten.

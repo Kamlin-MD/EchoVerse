@@ -171,11 +171,11 @@ class DatasetManifest:
 
 
 # Manifests are written by scripts/build_manifest.py, which always emits commas.
-# The delimiter is still detected so a hand-edited or exported manifest is read,
-# but only over this closed set: csv.Sniffer given a single-column file has no
-# delimiter to find and returns a character from the data itself, which silently
-# shreds a header. A stem-only manifest -- the documented label-free path -- is
-# exactly that case.
+# The delimiter is still detected so that a hand-edited or exported manifest can
+# be read, but only from this closed set. Given a single-column file, csv.Sniffer
+# finds no delimiter and returns a character from the data itself, which splits
+# the header incorrectly. A stem-only manifest, used for label-free inference, is
+# such a file.
 _MANIFEST_DELIMITERS = (",", ";", "\t", "|")
 
 
@@ -357,19 +357,17 @@ def assert_untouched_by_selection(
 ) -> Dict[str, object]:
     """Raise if evaluated records were seen by training *or* by checkpoint selection.
 
-    ``assert_disjoint_from_training`` checks TRAIN only, which is the right
-    question for a validation score but not for a held-out test estimate: a
-    record can be absent from TRAIN and still have chosen the epoch. This
-    checks TRAIN and VAL.
+    ``assert_disjoint_from_training`` checks TRAIN only. That suffices for a
+    validation score but not for a held-out test estimate, because a record
+    absent from TRAIN can still have been used to select the epoch. This
+    function checks TRAIN and VAL.
 
-    Where the manifest carries ``group_id`` the same question is asked at
+    Where the manifest carries ``group_id``, the check is also applied at
     patient level, since a repeat study from a fitted patient is not an
-    independent test record either. That is a stronger claim than a split
-    column alone makes — plenty of published splits are study-level by design
-    — so ``require_patient_isolation=False`` records the overlap in the
-    returned fields instead of raising. Callers that mean to assert patient
-    independence should leave it on; the default here is strict because a
-    function with this name should not quietly pass a study-level split.
+    independent test record. Many published splits are defined at study level,
+    so ``require_patient_isolation=False`` records the overlap in the returned
+    fields instead of raising. The default is strict, so that a study-level
+    split is not reported as patient-independent without an explicit choice.
 
     Returns fields for the provenance record.
     """
@@ -426,9 +424,8 @@ def assert_untouched_by_selection(
             n_patients_in_both=len(shared),
         )
         if shared:
-            # Not raising, so the number has to survive into the record: a
-            # study-level estimate reported as patient-independent is the
-            # failure this field exists to make visible.
+            # Not raising, so the overlap is recorded instead. This field makes a
+            # study-level estimate distinguishable from a patient-independent one.
             result["patient_isolation_note"] = (
                 f"{len(shared)} patient(s) appear in both the scored records and "
                 "TRAIN/VAL; this is a study-level estimate. Pass "

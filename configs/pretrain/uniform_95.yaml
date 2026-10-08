@@ -1,25 +1,22 @@
 # ── Pretraining: uniform random masking, 95% masking ────────────────────────
 #
-# An extension beyond the 3x2 grid, not a cell of it. The grid sampled
-# {50, 75, 90} x {flow_guided, uniform_random}; on every probe measure the
-# uniform arm improved monotonically across those three and the geometric ones
-# were still accelerating at 90%, so its optimum is not located. Flow-guided
-# masking peaks at 75% and collapses at 90% — it preferentially masks
-# high-motion tubelets, so at 90% the visible tenth is almost all static
-# background. Uniform has no such mechanism and may keep improving.
+# An extension of the 3x2 grid ({50, 75, 90} x {flow_guided, uniform_random}),
+# not a cell of it. On every probe measure the uniform arm improved
+# monotonically from 50% to 90%, so its optimum lies at or beyond 90%.
+# Flow-guided masking peaked at 75% and degraded at 90%: it preferentially masks
+# high-motion tubelets, so at 90% the visible tokens are mostly static
+# background. Uniform masking has no such mechanism.
 #
-# Token budget, which is what sets the cliff
+# Token budget
 #   3,136 tokens per clip (16 chunks x 196). Visible tokens per chunk:
 #     90%  314 total, ~20 per chunk
 #     95%  157 total, ~10 per chunk     <- this config
-#     99%   31 total,  ~2 per chunk     (almost certainly past the cliff)
-#   95% is within the range the video-MAE literature uses.
+#     99%   31 total,  ~2 per chunk     (likely too few to reconstruct from)
+#   95% is within the range used in the video-MAE literature.
 #
-# The 800-epoch budget is deliberately UNCHANGED from the six grid arms. A
-# harder objective might well benefit from longer, but changing the budget would
-# break comparability with everything it is being compared against, and a
-# matched comparison is worth more here than a per-arm optimum. Record it as a
-# limitation rather than fixing it.
+# The 800-epoch budget is the same as for the six grid arms, so that the
+# comparison is matched. A harder objective may benefit from longer training;
+# this is a limitation of the comparison.
 #
 # Split discipline
 #   Pretraining consumes the EchoNet-Dynamic TRAIN split only
@@ -62,8 +59,8 @@ data:
   # pretrain_split selects one split from the manifest.
   #   TRAIN -> split-restricted pretraining. VAL and TEST images are never read
   #            during representation learning, so the downstream held-out
-  #            evaluation is uncontaminated and encoder selection on the probe
-  #            VAL partition scores genuinely unseen studies.
+  #            evaluation is not contaminated and encoder selection on the probe
+  #            VAL partition scores studies not seen in pretraining.
   #   null  -> every manifest row enters pretraining: TRANSDUCTIVE label-free
   #            pretraining. No labels are used, but downstream test images are
   #            seen during representation learning.

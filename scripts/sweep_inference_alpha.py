@@ -16,7 +16,7 @@ stable ties, volume quantiles averaged). Two modes:
 
 - ``fixed``: windows chosen at the trained alpha (12), read-out at alpha.
   Isolates the soft-extremum effect on the volumes.
-- ``reselect``: windows chosen and read out at alpha -- what deployment at that
+- ``reselect``: windows chosen and read out at alpha, as deployment at that
   alpha would do. alpha = inf (hard max/min) is fixed-only: one-hot weights
   give every window the same entropy score, so re-selection is undefined.
 
@@ -29,9 +29,9 @@ Argmax localisation is alpha-invariant on a fixed window (softmax is
 monotone); it can move only through window re-selection, which is reported as
 the fraction of studies whose selected windows change.
 
-The head was trained at alpha = 12; other values move it off what training
-calibrated, so a bias shift away from 12 is expected. This measures
-sensitivity, not a better alpha.
+The head was trained at alpha = 12, and other values depart from the
+calibration obtained in training, so a bias shift away from 12 is expected. The
+sweep measures sensitivity to alpha; it does not select a better alpha.
 
     python scripts/sweep_inference_alpha.py --out outputs/paper/alpha_sweep
 """
@@ -162,7 +162,7 @@ def sweep(studies):
 
 
 def resamples(groups, n_boot, seed):
-    """Patient-clustered resampling, as notebooks/paper/tmi_style.bootstrap_ci."""
+    """Patient-clustered resampling: whole patients are drawn with replacement."""
     rng = np.random.default_rng(seed)
     groups = np.asarray(groups)
     unique = np.unique(groups)

@@ -319,13 +319,12 @@ def test_evaluation_of_train_split_is_refused_without_acknowledgement(pipeline):
 
 
 def test_label_free_inference_runs_on_an_unlabelled_manifest(pipeline):
-    """A cohort with no volumes is the reason --inference_only exists.
+    """--inference_only runs on a cohort with no volume labels.
 
     External cohorts commonly publish EF but not EDV/ESV, which leaves the
-    manifest with no label columns at all. The entropy window path handled
-    that; every other window path dropped each row as unlabelled and then
-    failed on the empty result, so the compute-matched baseline could not be
-    run on such a cohort.
+    manifest with no label columns. Every window path, not only the entropy
+    path, must accept such a manifest rather than dropping each row as
+    unlabelled, so that the compute-matched baseline can also be run on it.
     """
     import pandas as pd
 

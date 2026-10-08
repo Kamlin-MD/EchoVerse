@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Does the shared-volume quantile MIL read-out earn its place? — the queue.
+# Read-out ablation: the shared-volume quantile MIL read-out compared with
+# simpler alternatives.
 #
-# The project's encoder experiments vary the encoder and hold the read-out
-# fixed. Nothing so far varies the read-out, so the manuscript's central
-# methodological claim rests on argument rather than measurement, and it says so
-# itself. This runs the missing comparison: one encoder (uniform_90), one
-# dataset, one split, one window policy, six read-outs.
+# The encoder experiments vary the encoder and hold the read-out fixed. This
+# script holds everything else fixed and varies the read-out: one encoder
+# (uniform_90), one dataset, one split, one window policy, six read-outs.
 #
 #   ef_cls              EF only, from the CLS token. No component volumes exist.
 #   ef_attn             EF only, with temporal attention pooling.
@@ -16,28 +15,27 @@
 #   decoupled_selector  one shared value sequence, selectors from their own head.
 #   shared_mil          the proposed model.
 #
-# Each step of that ladder adds exactly one structural commitment, so a
-# difference between neighbours attributes to that commitment and not to a pile
-# of them at once.
+# Each step of this sequence adds one structural constraint, so a difference
+# between neighbouring arms can be attributed to that single constraint.
 #
-# Every arm is given its own Bayesian search
-# ------------------------------------------
-# A comparison in which the baselines run on hyperparameters swept for the
-# proposed head answers a question nobody asked. Each arm therefore gets its own
-# W&B Bayesian sweep at both phases, over the same space, with the same trial
-# budget, including the reference arm — whose published hyperparameters are *not*
-# reused here for exactly that reason. scripts/make_readout_sweep_configs.py
-# builds the spaces; scripts/select_best_trial.py picks each winner from the
-# runs' own provenance rather than from a dashboard.
+# Each arm has its own Bayesian search
+# ------------------------------------
+# Baselines run on hyperparameters tuned for the proposed head would be
+# disadvantaged. Each arm therefore gets its own W&B Bayesian sweep at both
+# phases, over the same search space and with the same trial budget. This
+# includes the reference arm, whose published hyperparameters are not reused,
+# for the same reason. scripts/make_readout_sweep_configs.py builds the search
+# spaces; scripts/select_best_trial.py selects each winner from the runs'
+# recorded provenance.
 #
-# The reference arm is re-trained inside this queue
-# -------------------------------------------------
-# It has to be. The published runs are on torch 2.10.0.dev20251208+cu128 and the
-# pretraining ablation on 2.10.0+cu128; this machine now has something else
-# again (REPRODUCIBILITY.md). Reading the reference off one build while
-# training the arms on another puts a torch version inside a comparison whose
-# premise is that the arms differ only in read-out. The published numbers are
-# never written to and are reported alongside, labelled, by the summariser.
+# The reference arm is re-trained in this queue
+# ---------------------------------------------
+# The published runs used torch 2.10.0.dev20251208+cu128 and the pretraining
+# ablation used 2.10.0+cu128; the current environment may differ again
+# (REPRODUCIBILITY.md). Taking the reference from one build and training the
+# other arms on another would add a software difference to a comparison that
+# assumes the arms differ only in read-out. The published outputs are not
+# modified and are reported alongside, labelled, by the summariser.
 #
 #   bash scripts/run_readout_ablation.sh                 # everything
 #   bash scripts/run_readout_ablation.sh --list          # arms, stages, projected hours
@@ -88,16 +86,15 @@ DRY="${ECHOVERSE_DRY_RUN:-0}"
 
 export PYTHONPATH="$REPO/src${PYTHONPATH:+:$PYTHONPATH}"
 
-# Cohort definitions are shared with every other runner so that two arms
-# evaluated weeks apart are evaluated on the same studies.
+# Cohort definitions are shared with every other runner so that all arms are
+# evaluated on the same studies.
 # shellcheck source=lib/eval_cohorts.sh
 source "$REPO/scripts/lib/eval_cohorts.sh"
 
-# Reference last, so an interrupted queue that reaches it has every arm it is
-# measured against. Opposite of the pretraining ablation's ordering, and for the
-# opposite reason: there, the reference was the scarce half of every contrast;
-# here the ladder reads from the weakest structural commitment upward, and a
-# partial queue is still a readable prefix of it.
+# Reference last. Arms are ordered from the fewest structural constraints to
+# the most, so a partially completed queue still covers a contiguous start of
+# the sequence. (The pretraining ablation runs its reference first, because
+# there every contrast is measured against it.)
 ARMS_DEFAULT=(ef_cls ef_attn independent_cls independent_attn decoupled_selector shared_mil)
 REFERENCE_ARM="shared_mil"
 
@@ -161,9 +158,9 @@ has_stage() {
   case " ${STAGES[*]} " in *" $1 "*) return 0 ;; *) return 1 ;; esac
 }
 
-# Measured on this project's own runs, not estimated: Phase 1 is 38 min for 20
-# frozen-encoder epochs and Phase 2 is 17 min for 5 LLRD epochs
-# (logs/finetune_pair.out). Everything below scales from those two numbers.
+# Measured run times: Phase 1 takes 38 min for 20 frozen-encoder epochs and
+# Phase 2 takes 17 min for 5 LLRD epochs (logs/finetune_pair.out). The
+# estimates below are scaled from these two values.
 P1_MIN_PER_EPOCH=190     # hundredths of a minute, to stay in integer arithmetic
 P2_MIN_PER_EPOCH=340
 EVAL_MIN_PER_ARM=8
@@ -179,7 +176,7 @@ projected_hours() {
 }
 
 if [ "${LIST:-0}" = "1" ]; then
-  echo "arms (the ladder, weakest structural commitment first):"
+  echo "arms (fewest structural constraints first):"
   for a in "${ARMS_DEFAULT[@]}"; do printf '  %-20s %s\n' "$a" "${NOTE[$a]}"; done
   echo
   echo "stages:"
@@ -219,10 +216,10 @@ for c in "${COHORT_ORDER_WITH_VAL[@]}"; do
   [ -f "$REPO/$man" ] || { echo "MISSING manifest for $c: $man"; fail=1; }
 done
 
-# The build is part of what this reports, so it is pinned at launch and recorded
-# rather than discovered in the results. With no expectation given, whatever is
-# installed becomes the expectation for the whole queue — the requirement is
-# that one build serves every arm, not that it is any particular build.
+# The torch build is part of what this ablation reports, so it is fixed at
+# launch and recorded. If no build is specified, the installed build is used
+# for the whole queue; the requirement is that every arm uses the same build,
+# not any particular one.
 torch_actual="$("$PY" -c "import torch; print(torch.__version__)" 2>/dev/null)"
 TORCH_EXPECTED="${ECHOVERSE_EXPECT_TORCH:-$torch_actual}"
 if [ -z "$torch_actual" ]; then
@@ -334,7 +331,7 @@ print('val/crps_ef' if head_spec('$arm').is_ef_only else 'val/crps_vol_ml')")"
     return 0
   fi
 
-  # Generate the arm's sweep configuration, create the sweep, spend the budget.
+  # Generate the arm's sweep configuration, create the sweep and run its trials.
   local sweep_cfg
   local gen_args=(--arm "$arm" --phase "$phase" --out_dir "$SWEEPDIR"
                   --run_out_dir "${out#$REPO/}" --wandb_group "$GROUP"
@@ -408,8 +405,8 @@ stage_sweep2() {
            "${p1#$REPO/}. Run sweep1 and select1 first."
       return 1
     fi
-    # The head's shape and selector sharpness are not free at Phase 2: the
-    # checkpoint is loaded whole. They come from the winning Phase-1 trial.
+    # The head's shape and selector sharpness are not tuned at Phase 2, because
+    # the checkpoint is loaded whole. They come from the winning Phase-1 trial.
     inherit="$("$PY" "$REPO/scripts/select_best_trial.py" --phase_dir "$p1" \
                 --print inherit --quiet | tail -n 1)"
     echo "        inherited from Phase 1: $inherit"
@@ -428,16 +425,15 @@ stage_select2() { select_stage "$1" 2; }
 
 # The deployed inference protocol, for the arms that can use it.
 #
-# Reported apart from everything else and never merged into the matched table.
-# Entropy windowing scores candidate windows by selector concentration, so only
-# shared_mil and decoupled_selector can run it at all; a table mixing it with
-# the single-window arms would be comparing read-outs and inference rules at
-# once. What it isolates is the other half of that question — how much of an
-# arm's EF error is the read-out and how much is the single centred window the
-# matched protocol imposes on it.
+# Reported separately and not merged into the matched table. Entropy
+# windowing scores candidate windows by selector concentration, so only
+# shared_mil and decoupled_selector can use it; mixing it with the
+# single-window arms would compare read-outs and inference rules at the same
+# time. It separates the part of an arm's EF error due to the read-out from the
+# part due to the single centred window used in the matched protocol.
 #
-# alpha comes from the checkpoint rather than the evaluator's default, which
-# would otherwise silently re-temper a model swept to a different sharpness.
+# alpha is taken from the checkpoint rather than the evaluator's default, which
+# would otherwise change the sharpness of a model tuned to a different value.
 stage_eval_entropy() {
   local arm="$1"
   local has_selector
@@ -525,8 +521,8 @@ stage_eval() {
 }
 
 # ── queue ────────────────────────────────────────────────────────────────────
-# Arm-major: an interrupted queue leaves whole arms rather than a Phase-1
-# fragment of every arm.
+# Arm-major: an interrupted queue leaves complete arms rather than a partial
+# run of every arm.
 failed=()
 for arm in "${ARMS[@]}"; do
   echo "── $arm — ${NOTE[$arm]}"

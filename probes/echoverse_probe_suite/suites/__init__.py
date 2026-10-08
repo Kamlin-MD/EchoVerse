@@ -1,8 +1,7 @@
 """Probe suites, registered on import.
 
-Importing this package is what populates :data:`registry.SUITES`. A suite that
-is not imported here does not exist as far as the runner is concerned, which is
-the one thing to remember when adding one.
+Importing this package populates :data:`registry.SUITES`. A new suite must be
+imported and registered here; otherwise the runner does not see it.
 """
 from . import (
     suite_a_context,

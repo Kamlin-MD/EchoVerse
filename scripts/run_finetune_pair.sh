@@ -17,9 +17,9 @@
 # it stopped. Delete the stage's output directory to force a redo.
 #
 # Phase 2 needs the Phase-1 checkpoint, whose directory is named after the W&B
-# run id and so is not known until Phase 1 has started. This script resolves it
-# rather than making you look it up: each arm gets its own output root, leaving
-# exactly one run directory to find.
+# run id and so is not known until Phase 1 has started. The script resolves it
+# automatically: each arm has its own output root, which contains exactly one
+# run directory.
 #
 # Environment
 #   ECHOVERSE_PYTHON=...        interpreter (default: python3 on PATH)
@@ -92,8 +92,8 @@ done
 for c in finetune_curve_mil_phase1 finetune_curve_mil_phase2; do
   [ -f "$REPO/configs/$c.yaml" ] || { echo "MISSING config: configs/$c.yaml"; fail=1; }
 done
-# W&B is how these two arms get compared, so a broken login is a setup error
-# rather than something to discover an hour in.
+# The arms are compared through W&B, so the login is checked before training
+# starts.
 if ! "$PY" -c "import wandb, sys; sys.exit(0 if wandb.api.api_key else 1)" 2>/dev/null; then
   echo "W&B is not logged in. Run 'wandb login', or set WANDB_MODE=offline to"
   echo "record locally and sync later."
@@ -175,8 +175,8 @@ for arm in "${ARMS[@]}"; do
   echo "── $arm — ${NOTE[$arm]}"
   for phase in phase1 phase2; do
     if ! run_stage "$arm" "$phase"; then
-      # Phase 2 has nothing to resume from without Phase 1, so this arm stops.
-      # The other arm is independent and still worth having.
+      # Phase 2 requires the Phase-1 checkpoint, so this arm stops here. The
+      # other arm is independent and continues.
       echo "[$(date -Is)] skipping the rest of $arm"
       break
     fi

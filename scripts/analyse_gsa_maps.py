@@ -9,18 +9,19 @@ chunk. Three descriptors per chunk:
                   ring, i.e. cavity-directed minus periphery-directed
     apex_band     mean attention in the top two rows, the near-field region
 
-Aggregating these across a cohort is what distinguishes a chunk-dependent spatial
+Aggregating these across a cohort distinguishes a chunk-dependent spatial
 pattern from a per-study idiosyncrasy. Mean maps per chunk, and pooled over a
 near-field and a later band, are written for inspection.
 
-Interpretation limits, which the outputs cannot enforce:
+Interpretation limits (not enforced by the outputs):
 
   - Maps are normalised within each chunk, so cross-chunk comparison is of shape,
-    not magnitude. Do not compare normalised maps across conditions that add or
-    remove tokens: renormalisation moves every remaining cell on its own.
+    not magnitude. Normalised maps should not be compared across conditions
+    that add or remove tokens, because renormalisation changes every remaining
+    cell.
   - Attention mass is not evidence of information. A region receiving attention
-    may contribute nothing to the prediction; establishing contribution needs an
-    ablation, not a heatmap.
+    may contribute nothing to the prediction; establishing contribution requires
+    an ablation.
   - This is a post-hoc audit of a trained model. It changes no prediction.
 
 Example

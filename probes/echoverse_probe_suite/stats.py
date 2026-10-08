@@ -1,20 +1,20 @@
 """Sample-weighted aggregation and bootstrap uncertainty for probe metrics.
 
-Why per-sample values
----------------------
-Probe metrics used to be averaged over mini-batches. With 205 validation studies
-at batch size 16 the final batch holds 13, so a plain mean over batch means gives
-those 13 studies 23% more weight each than the rest. Every suite therefore
-returns one value per study, and aggregation happens once, here.
+Per-sample values
+-----------------
+Averaging over mini-batches weights studies unequally: with 205 validation
+studies at batch size 16 the final batch holds 13, so a plain mean of batch
+means gives each of those 13 studies 23% more weight than the rest. Every suite
+therefore returns one value per study, and aggregation happens once, here.
 
-Why bootstrap intervals
------------------------
-The probe suite ranks encoders, and a ranking on 205 studies is worth little
-without a statement of how much of the gap is sampling noise. Every reported
-mean carries a percentile bootstrap interval resampled over studies, and
-encoders are compared with a *paired* bootstrap over the same study set, which
-removes the between-study variance that both encoders share and is far more
-sensitive than comparing two independent intervals.
+Bootstrap intervals
+-------------------
+A ranking of encoders on 205 studies requires an estimate of how much of each
+gap is sampling noise. Every reported mean carries a percentile bootstrap
+interval resampled over studies, and encoders are compared with a paired
+bootstrap over the same study set. Pairing removes the between-study variance
+that both encoders share and is more sensitive than comparing two independent
+intervals.
 
 Overlapping marginal intervals do not imply a non-significant difference. Use
 :func:`paired_bootstrap_diff` for the comparison, not the marginals.
@@ -51,8 +51,8 @@ def bootstrap_ci(
     Returns:
         ``mean``, ``ci_lo``, ``ci_hi``, ``se`` (bootstrap standard error),
         ``n``. Degenerate inputs (empty, or a single study) return the mean with
-        a null interval rather than raising, so one thin stratum cannot abort a
-        whole run.
+        a null interval rather than raising, so a single sparse stratum does not
+        stop a run.
     """
     arr = _as_1d(values)
     n = arr.size
@@ -207,8 +207,8 @@ def rank_encoders(
         metric: Name recorded on each row.
         higher_is_better: Sort direction.
         reference: Encoder to compare against. Defaults to the best-scoring one,
-            which makes every other row read as "how far behind, and is the gap
-            distinguishable from noise".
+            so every other row gives its distance from the best encoder and
+            whether that gap is distinguishable from noise.
 
     Returns:
         Rows ordered best first, each with the encoder's mean and interval and,

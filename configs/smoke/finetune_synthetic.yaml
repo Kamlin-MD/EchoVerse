@@ -72,7 +72,7 @@ schedule:
   min_lr: 0.000001
 
 labels:
-  # Noise on, deliberately: this config exists to exercise the pipeline on
+  # Noise is on because this config exists to exercise the pipeline on
   # synthetic data, and the perturbation path is part of what the end-to-end test
   # covers. The reproduction configs in configs/release/ have it off.
   noise:

@@ -6,10 +6,10 @@ data, and reused for every later read-out.
 Two criteria, combined multiplicatively:
 
     focus              1 - normalised spatial entropy, averaged over chunks. A
-                       diffuse head cannot localise anything.
+                       diffuse head does not localise.
     discriminativeness total-variation distance between the head's map at the
                        predicted ED chunk and at the predicted ES chunk. A head
-                       with the same map at both phases is not tracking motion.
+                       with the same map at both phases does not track motion.
 
 Both are min-max normalised across all heads before multiplying, so neither
 dominates on scale alone. ``--layer_depth_bonus`` adds a small term rising with
@@ -19,8 +19,8 @@ The selected heads and their gate weights are written as JSON for
 scripts/analyse_gsa_maps.py to consume. This is a post-hoc audit of a trained
 model: it selects nothing about the model itself and changes no prediction.
 
-Each forward pass with attention returns 12 x (1, 12, 3137, 3137) matrices, which
-is why this is a script processing one study at a time rather than a batched job.
+Each forward pass with attention returns 12 x (1, 12, 3137, 3137) matrices, so
+studies are processed one at a time rather than in batches.
 
 Example
 -------

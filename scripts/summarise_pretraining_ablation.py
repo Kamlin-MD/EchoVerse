@@ -1,43 +1,43 @@
 #!/usr/bin/env python3
 """Assemble the pretraining ablation into one comparison against uniform_90.
 
-Reads what ``scripts/run_pretraining_ablation.sh`` produced — the Phase-1 and
-Phase-2 fine-tuning records, and the held-out and OOD evaluations — alongside
-the reported ``uniform_90`` arm sitting in its own output roots, and writes the
-tables the manuscript needs.
+Reads the outputs of ``scripts/run_pretraining_ablation.sh`` (the Phase-1 and
+Phase-2 fine-tuning records, and the held-out and OOD evaluations) alongside
+the reported ``uniform_90`` arm in its own output roots, and writes the
+manuscript tables.
 
 The two contrasts
 -----------------
 ``uniform_90 - random_init``
-    What echo-specific MAE pretraining bought over no pretraining at all.
+    The effect of echo-specific MAE pretraining relative to no pretraining.
 
 ``uniform_90 - videomae_base_*``
-    What it bought over general-purpose video pretraining of the same
+    The effect relative to general-purpose video pretraining of the same
     architecture and roughly the same scale.
 
 Both are reported at Phase 1 and Phase 2. Phase 1 freezes the encoder, so it
-measures the representation directly. Phase 2 unfreezes it, so it measures what
-survives after the downstream task has had a chance to repair a bad starting
-point — the two can and should disagree, and a pretraining effect that vanishes
-at Phase 2 is a different (weaker) claim from one that does not.
+measures the representation directly. Phase 2 unfreezes it, so it measures the
+effect that remains after fine-tuning can compensate for a poor starting point.
+The two may differ; a pretraining effect that disappears at Phase 2 is a weaker
+result than one that persists.
 
-Why the differences carry intervals
------------------------------------
-A gap of 0.4 mL between two arms on 1,277 studies is not a result on its own.
+Intervals on differences
+------------------------
+A gap of 0.4 mL between two arms on 1,277 studies needs an uncertainty estimate.
 Every held-out difference is therefore accompanied by a **paired** percentile
 bootstrap over studies: both arms scored the same studies, so resampling them
 jointly removes the between-study variance that dominates the unpaired
-interval. An interval that straddles zero is reported as straddling zero.
+interval. Intervals that include zero are reported as such.
 
 The per-study scores are recomputed here from ``predictions.csv`` rather than
 taken from ``metrics.json``, because a bootstrap needs the per-study values and
 ``metrics.json`` only holds their means. ``--check`` (on by default) verifies
 the recomputed means reproduce the reported ones before any interval is
-believed; a mismatch means this script and the evaluator disagree about what
-the metric is, and that has to be fixed rather than averaged over.
+computed; a mismatch means this script and the evaluator define the metric
+differently, and is an error.
 
-Which uniform_90 run is the reference
--------------------------------------
+Reference uniform_90 run
+------------------------
 ``--reference rerun`` (the default) measures every difference against the
 uniform_90 arm re-trained inside the ablation, so all four arms share one torch
 build.
@@ -79,11 +79,11 @@ from echoverse_mae.metrics.proper_scoring import crps_from_quantiles  # noqa: E4
 # PUBLISHED_ARM below and REPRODUCIBILITY.md.
 REFERENCE_ARM = "uniform_90"
 
-# The original published uniform_90 runs, trained under a torch nightly that no
-# longer exists. Read and shown as their own row, never used as the reference
-# for a difference: the gap between this row and REFERENCE_ARM is environment
-# and session drift, not an encoder effect, and collapsing the two would hide
-# exactly the quantity the reader needs in order to judge the small gaps.
+# The original published uniform_90 runs, trained under a torch nightly build
+# that is no longer available. Under the default --reference rerun they are
+# shown as their own row and not used as the reference for a difference: the gap
+# between this row and REFERENCE_ARM reflects environment and session drift, not
+# an encoder effect, and is reported so the small gaps can be judged against it.
 PUBLISHED_ARM = "uniform_90_published"
 # Under --reference published the re-run is renamed to this, and the published
 # run takes REFERENCE_ARM's place.
@@ -120,8 +120,8 @@ TEST_METRICS = ["crps_norm", "crps_edv_ml", "crps_esv_ml",
                 "edv_mae_ml", "esv_mae_ml", "ef_mae"]
 
 # Per-study scores the bootstrap runs on, recomputed from predictions.csv.
-# crps_norm is absent by design: it lives in normalised volume space and cannot
-# be rebuilt from the millilitre predictions without the run's normaliser.
+# crps_norm is omitted: it is defined in normalised volume space and cannot be
+# recomputed from the millilitre predictions without the run's normaliser.
 PAIRED_METRICS = ["crps_edv_ml", "crps_esv_ml", "edv_mae_ml", "esv_mae_ml",
                   "ef_mae"]
 
@@ -136,9 +136,7 @@ CHECK_RTOL = 1e-3
 def _rel(path: Path) -> str:
     """Repo-relative when it can be, absolute otherwise.
 
-    Output roots are overridable, so a path outside the repo is legitimate.
-    Raising here would replace a real error message with a ValueError about
-    path arithmetic.
+    Output roots are overridable, so a path outside the repo is valid.
     """
     path = Path(path)
     try:
@@ -182,7 +180,7 @@ def read_finetune(root: Path, arm: str, phase: str,
         "n_train_rows": prov.get("n_train_rows"),
         "n_val_rows": prov.get("n_val_rows"),
         "trainable_params": prov.get("trainable_params"),
-        # The build matters now: the published row ran on a different one.
+        # Recorded because the published row ran on a different torch build.
         "torch": (prov.get("environment") or {}).get("torch"),
     }
     best = prov.get("best_epoch_metrics") or {}
@@ -200,8 +198,8 @@ def read_finetune(root: Path, arm: str, phase: str,
     row["encoder_transfer_mode"] = src.get("transfer_mode")
     row["encoder_left_random"] = ", ".join(src.get("left_random", [])[:4]) or None
 
-    # Epoch-1 validation CRPS, as a crude convergence read: an encoder that
-    # starts useful is already good after one epoch of head training.
+    # Epoch-1 validation CRPS, as a coarse indicator of convergence speed: a
+    # useful encoder already scores well after one epoch of head training.
     history = prov.get("metrics_history") or []
     first = next((h for h in history if h.get("epoch") == 1), None)
     row["epoch1_val_crps_norm"] = (first or {}).get("val/crps_norm")
@@ -242,10 +240,9 @@ def read_eval(root: Path, arm: str, dirname: Optional[str] = None) -> List[Dict]
 def _per_study_crps(y: np.ndarray, q: np.ndarray) -> np.ndarray:
     """Per-study CRPS, from the project's own quantile CRPS one study at a time.
 
-    ``crps_from_quantiles`` returns the mean over its input, so calling it on
-    single rows is how a per-study value is obtained without restating the
-    definition here. Restating it is exactly how a summary drifts from the
-    evaluator it summarises; the loop costs milliseconds.
+    ``crps_from_quantiles`` returns the mean over its input, so it is called on
+    single rows to obtain per-study values without redefining the metric here.
+    This keeps the summary consistent with the evaluator.
     """
     return np.array([
         crps_from_quantiles(y[i:i + 1], q[i:i + 1], TAUS) for i in range(y.size)
@@ -288,7 +285,7 @@ def per_study_scores(eval_dir: Path) -> Optional[pd.DataFrame]:
 
 
 def check_against_reported(scores: pd.DataFrame, eval_dir: Path) -> List[str]:
-    """Recomputed means must match metrics.json, or the bootstrap means nothing."""
+    """Check that the recomputed means match metrics.json before bootstrapping."""
     reported = json.loads((eval_dir / "metrics.json").read_text())
     problems = []
     for metric in PAIRED_METRICS:
@@ -515,9 +512,8 @@ def write_paper_table(ft: pd.DataFrame, ev: pd.DataFrame, path: Path,
                       reference: str = "rerun") -> None:
     """The manuscript table: one row per arm, validation and held-out together.
 
-    Emitted in the same marker-plus-caption markdown the figure notebooks write
-    through ``tmi_style.write_table``, so the manuscript includes every table
-    the same way regardless of which stage produced it.
+    Emitted as marker-plus-caption markdown, the format used for every
+    manuscript table.
     """
     if ft.empty or ev.empty:
         print("paper table skipped: no finetune or eval rows")
@@ -611,9 +607,9 @@ def main() -> None:
     args = ap.parse_args()
 
     # ── fine-tuning ──
-    # Every arm, reference included, comes from the ablation root: that is the
-    # point of re-running the reference. The published run is read separately,
-    # out of its own root, under its own name.
+    # Every arm, reference included, comes from the ablation root, because the
+    # reference is re-run there. The published run is read separately, from its
+    # own root, under its own name.
     ft_rows: List[Dict] = []
     for arm in ARM_ORDER:
         if arm == PUBLISHED_ARM:
@@ -652,8 +648,7 @@ def main() -> None:
                 frame["label"] = frame["arm"].map(lambda a: ARM_LABEL.get(a, a))
 
     # A partial queue may not have the re-run reference yet. Fall back to the
-    # published run rather than producing no comparison at all, but label the
-    # table so nobody quotes a cross-environment delta as a clean one.
+    # published run, and label the table as a cross-environment comparison.
     fallback = False
     have_ref = (not ft.empty and (ft["arm"] == REFERENCE_ARM).any()) or \
                (not ev.empty and (ev["arm"] == REFERENCE_ARM).any())

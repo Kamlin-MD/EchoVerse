@@ -2,24 +2,23 @@
 """Pick the best trial of a sweep from the runs' own provenance records.
 
 A Weights & Biases sweep writes one trial per checkpoint directory under a
-phase's ``checkpoints/``. The next stage needs exactly one of them, and which
-one has to be decided by a rule that is written down rather than read off a
-dashboard. This script applies the rule: the trial with the lowest value of the
-metric its own run selected on, among trials that finished.
+phase's ``checkpoints/``. The next stage needs exactly one of them, chosen by
+a fixed rule: the trial with the lowest value of the metric its own run
+selected on, among trials that finished.
 
-It reads ``run_provenance.json`` and never the W&B API, so it works offline, it
-works after the sweep has been deleted, and the choice is reproducible from the
-files in the output tree alone.
+It reads ``run_provenance.json`` and not the W&B API, so it works offline and
+after the sweep has been deleted, and the choice is reproducible from the files
+in the output tree alone.
 
-Refusals
---------
+Errors
+------
 Trials that disagree about the selection metric are not comparable, and a
-mixture usually means two different arms wrote into one directory. That is an
-error rather than something to resolve by preferring one metric.
+mixture usually means two different arms wrote into one directory. This is
+treated as an error.
 
-Unfinished trials — no ``best_selection_value`` in the record — are skipped and
-counted. A sweep whose trials all crashed produces no winner and a non-zero
-exit, rather than a silent fallback to whatever happens to be on disk.
+Unfinished trials (no ``best_selection_value`` in the record) are skipped and
+counted. A sweep whose trials all failed produces no winner and a non-zero
+exit.
 
 Usage
 -----
@@ -105,11 +104,11 @@ def select(trials: List[Dict]) -> Dict:
     return min(finished, key=lambda t: t["value"])
 
 
-# Phase 2 loads the Phase-1 model whole, so the head's shape is not free to be
+# Phase 2 loads the Phase-1 model whole, so the head's shape cannot be
 # re-swept: a different head_hidden makes the state dict unloadable, and a
-# different alpha would change the meaning of the selector the Phase-1 weights
-# were fitted under. These are the values a later phase must inherit from the
-# trial it starts from, rather than take from its own base config.
+# different alpha would change the selector the Phase-1 weights were fitted
+# with. A later phase inherits these values from the trial it starts from,
+# not from its own base config.
 INHERITED_KEYS = (
     "model.head",
     "model.head_hidden",
