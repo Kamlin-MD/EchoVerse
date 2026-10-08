@@ -1,0 +1,80 @@
+# Synthetic test config for the pretraining path. Not a scientific configuration;
+# see configs/base/pretrain_full_75_masking.yaml for that.
+#
+# Tubelet [4, 16, 16] over a 32x112x112 clip gives 8x7x7 = 392 tokens, keeping CPU
+# attention cheap while exercising the same code as the 3,136-token model.
+
+run:
+  name: "smoke_pretrain"
+  seed: 0
+  device: "cpu"
+  out_dir: "outputs/smoke/pretrain"
+  resume: null
+
+wandb:
+  enable: false
+  log_recon_each_epoch: false
+  log_random_recon: false
+  log_every_steps: 1
+
+data:
+  npz_dir: "data/synthetic/npz"
+  flow_dir: "data/synthetic/flow"
+  # Explicit manifest is required. This one is TRAIN-only, so the smoke run
+  # demonstrates split-restricted (non-transductive) pretraining.
+  manifest: "data/synthetic/manifests/synthetic_labelled.csv"
+  pretrain_split: "TRAIN"
+  monitor_split: "VAL"
+  max_files: null
+  num_workers: 0
+  pin_memory: false
+  shuffle: true
+
+checkpoints:
+  save_full_every_epochs: 1
+  save_encoder_every_epochs: 1
+
+train:
+  epochs: 1
+  batch_size: 2
+  gradient_accumulation_steps: 1
+  grad_clip: 1.0
+  use_amp: false
+  augmentation: false
+
+optim:
+  lr: 0.0003
+  weight_decay: 0.05
+  betas: [0.9, 0.95]
+  eps: 1.0e-8
+
+schedule:
+  warmup_steps: 1
+  min_lr: 1.0e-6
+
+model:
+  tubelet: [4, 16, 16]
+  input_shape: [1, 32, 112, 112]
+  mask_ratio: 0.75
+  score_noise_std: 0.02
+
+  enc_dim: 96
+  enc_depth: 2
+  enc_heads: 3
+  enc_mlp: 192
+  enc_dropout: 0.0
+  enc_attn_dropout: 0.0
+  enc_droplayer: 0.0
+
+  dec_dim: 48
+  dec_depth: 1
+  dec_heads: 2
+  dec_mlp: 96
+  dec_dropout: 0.0
+  dec_attn_dropout: 0.0
+  dec_droplayer: 0.0
+
+  recon_latent: 32
+
+viz:
+  every: 999

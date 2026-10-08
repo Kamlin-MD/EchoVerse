@@ -1,0 +1,186 @@
+# Temporal analyses of the latent volume-time coordinate
+
+The shared-volume quantile MIL head computes, for every temporal chunk of a
+window, a value on a common volume scale, and pools that sequence into EDV and
+ESV with opposing soft extrema. The model is supervised on two study-level
+volumes and never on a frame index. The intermediate sequence is therefore a
+latent volume-time coordinate, not a calibrated physiological volume curve:
+only the pooled EDV and ESV are calibrated to the references, and the curve's
+amplitude depends on the selector sharpness it was trained against (see
+[inference_and_uncertainty.md](inference_and_uncertainty.md)). Its timing and
+shape can be examined; its instantaneous value should not be read in mL.
+
+The analyses below ask whether that coordinate carries phase-related structure.
+All are post-hoc measurements of the reported Phase-2 checkpoint on EchoNet
+TEST. They change no prediction and select nothing. MIMIC has no frame
+annotations, so none of them can be run there.
+
+## Resolution
+
+A window is 32 sampled frames in 16 chunks of two (`tubelet_t = 2`). One chunk
+covers `2 * stride` original frames: two, four or eight at strides 1, 2 and 4.
+No statement here is finer than a chunk, and a tolerance of one chunk is eight
+original frames at stride 4. The reference is two traced frames per study,
+chosen by a human; a neighbouring frame is often indistinguishable.
+
+## Running the stages
+
+`scripts/run_paper_analysis.sh` drives four temporal stages against the
+reported checkpoint (directory overridable with `ECHOVERSE_ZS_DIR`):
+
+| Stage | Script | Output (under `outputs/paper/`) |
+|---|---|---|
+| `curves` | `scripts/eval_curve_mil.py --save_curves` on EchoNet TEST and MIMIC (A4C, biplane) | `curves/zs/<cohort>/` |
+| `temporal` | `scripts/eval_temporal_localisation.py` | `temporal/zs/` |
+| `cycles` | `scripts/build_probe_dataset.py`, then `scripts/eval_cycle_pairs.py` | `cycle_pairs/test/` |
+| `equivariance` | `scripts/eval_cycle_shift_equivariance.py` | `cycle_pairs/shift_equivariance/` |
+
+```bash
+bash scripts/run_paper_analysis.sh --list
+bash scripts/run_paper_analysis.sh curves temporal cycles equivariance
+```
+
+A stage whose `metrics.json` exists is skipped, so an interrupted queue
+resumes; `ECHOVERSE_DRY_RUN=1` prints the commands. The `curves` stage repeats
+the principal evaluation with the same window protocol, so its metrics must
+agree with `scripts/run_eval_pair.sh`.
+
+## Cycle-pair analysis
+
+### Candidate table
+
+The candidate table gives, per study, one deterministic 32-frame window and the
+traced ED/ES frames as chunk indices. It is built over TEST with no probe
+partition, so it cannot enter encoder selection:
+
+```bash
+python scripts/build_probe_dataset.py \
+  --volume_tracings data/echonet_dynamic/VolumeTracings.csv \
+  --filelist        data/echonet_dynamic/FileList.csv \
+  --out_dir         data/echonet_dynamic \
+  --prefix          cycle_candidates_test \
+  --splits TEST --split_mode none
+```
+
+Under the default `--window_match exact`, a study qualifies only if the start,
+middle or end window samples both traced frames exactly and places them in
+different chunks. This gives the 243-study exact-phase subset. Qualification
+depends on the stride dividing the ED-to-ES interval, which correlates with
+heart rate, so the subset is not a random sample of TEST. `--window_match
+nearest` admits most of the split at the cost of approximate chunk labels.
+
+`scripts/eval_cycle_pairs.py` refuses TRAIN or VAL rows unless
+`--allow_seen_data` is passed, which stamps `seen_data: true` into the outputs;
+the probe tables hold TRAIN and VAL only and took part in encoder selection.
+
+### Candidates: descending limbs
+
+`decompose` in `src/echoverse_mae/inference/cycles.py` takes the decoded
+median-quantile curve, finds turning points (flat runs whose neighbours lie on
+the same side; a run at chunk 0 or 15 counts when its inward neighbour allows),
+and keeps those whose topographic prominence clears both thresholds:
+
+- `--min_prominence_ml 2.0`, absolute;
+- `--min_prominence_frac 0.10`, as a fraction of the curve's range.
+
+Surviving points are collapsed to an alternating maximum/minimum sequence, and
+each consecutive (maximum, minimum) pair is one candidate: a descending limb.
+Candidates are ranked by excursion (`--rank_by amplitude`). Pairs anchored at a
+window edge are flagged `boundary_anchored`.
+
+### Match classes and statistics
+
+`classify_match` assigns each study one class per tolerance (0 and 1 chunk):
+`solid` (the top-ranked limb matches both events), `derived` (a lower-ranked
+limb does), `phase_shifted` (a limb matches a whole beat away, detectable only
+where a beat length is admissible), `half`, `none` or `degenerate` (no limb).
+Every row with a loadable clip stays in the denominator; annotated pairs with
+ED at or after ES are kept and can only fail.
+
+Two statistics are reported, each against its own null: the rank-1 rate
+(`solid_rate`) and the any-rank rate (`hit_rate`, solid plus derived), which
+rises with the number of admitted candidates and is therefore reported with
+its candidate-count stratification (`hit_rate_by_n_candidates`).
+
+### Nulls and comparator
+
+- **Label permutation (the test).** Each study's candidates are scored against
+  another study's annotation, permuted within strata of (window mode, stride),
+  so the positional prior and window geometry are preserved
+  (`--permutation_draws 1000`). Singleton strata are excluded and counted.
+- **Circular shift.** Each curve is rolled by a random non-zero offset,
+  preserving shape while destroying alignment (`--shift_draws 200`).
+- **Combinatorial.** Uniform ordered chunk pairs; a reference only.
+- **Global selector extrema.** The argmax/argmin of the same windows, scored
+  with the same rule (`selector_hit_rate`), and `selector_pair_is_limb_frac`,
+  the fraction of studies whose global extremum pair is one descending limb.
+
+`prominence_sensitivity.csv` recomputes every class over the grid
+`--sweep_prominence_ml 0,1,2,4` x `--sweep_prominence_frac 0,0.05,0.10,0.20`.
+The rank-1 rate varies little across the grid; the any-rank rate tracks the
+candidate count. `latent_ef_corroboration` correlates the EF implied by the
+top-ranked limb with reference EF without using frame annotation; that latent
+EF is not a reported EF.
+
+Outputs: `study_matches.csv`, `cycle_pairs.csv`, `cycle_curves.npz` (from which
+the nulls and sweep can be recomputed without a GPU), `nulls.json`,
+`prominence_sensitivity.csv`, `metrics.json` (blocks `tolerance_0` and
+`tolerance_1`) and `run_provenance.json`.
+
+Reference values on the 243-study subset at one-chunk tolerance: top-ranked
+limb 42.0% against a 17.9% label-permutation null; global selector extrema
+16.5%.
+
+## Window-shift equivariance
+
+`scripts/eval_cycle_shift_equivariance.py` uses no annotation. It shifts the
+window by a whole number of chunks (`--chunk_shifts 1,2`, both directions),
+re-runs the model, and maps each candidate's chunk back to original frames.
+For a shift of `delta = n * 2 * stride` frames the chunk index moves by exactly
+`n`, so a model anchored to the video returns the identical frames; a model
+keyed to input position disagrees by exactly the shift. Only limbs wholly inside
+the overlapping span of the two windows, inset one chunk at each end, are
+compared, one-to-one within `--match_tolerance_chunks 2.0`; unmatched limbs are
+reported, not paired with the nearest. A half-chunk shift is also run as the
+quantisation floor and is kept separate. Contrasts for a window-locked and a
+uniformly random detector are computed per study. Equivariance is necessary for
+phase localisation, not sufficient; the annotation-based cycle-pair agreement
+is its complement.
+
+Outputs: `shift_limbs.csv`, `shift_studies.csv`, `metrics.json` (`by_shift`,
+`whole_chunk_shifts_pooled`) and `run_provenance.json`. All TEST studies are
+eligible, so this analysis carries no exact-phase selection effect.
+
+## Temporal localisation (supporting)
+
+`scripts/eval_temporal_localisation.py` records where the global selectors fall
+under two protocols: `gt_win`, a deterministic window centred on the traced
+ED/ES midpoint, and `ent_win`, the single highest-concentration window from the
+deployed candidate grid (`--position_stride 16`). It writes:
+
+- `temporal_localisation.csv`: per study the traced frames, and per protocol
+  the selector peaks (`*_ed_pred_frame`, `*_es_pred_frame`, `*_ed_tubelet`,
+  `*_ed_gt_tubelet` and ES equivalents), frame and tubelet distances, and the
+  window span (`*_start`, `*_stride`);
+- `temporal_curves.npz`: per study and protocol the decoded curve, the selector
+  weights and the sampled frame indices;
+- `window_shift.csv`: localisation under displaced windows on a subsample
+  (`--shift_deltas`, `--shift_max_studies`); `metrics.json`; `run_provenance.json`.
+
+Distances under `ent_win` are computed even when an annotation falls outside
+the chosen window. To score such annotations as failures, treat a traced frame
+`f` as inside the window only if
+`ent_win_start <= f <= ent_win_start + 31 * ent_win_stride`, that is, within the
+first and last sampled frames inclusive (the first and last entries of the
+`indices` array in `temporal_curves.npz`). The script reports distances and does
+not apply this rule itself.
+
+`scripts/eval_cycle_pairs.py --curves_npz ... --curves_protocol ent_win` reuses
+these curves to apply the cycle decomposition to the deployed window without a
+second inference pass.
+
+## Tests
+
+```bash
+python -m pytest tests/test_cycle_pairs.py tests/test_cycle_shift_equivariance.py -q
+```

@@ -1,0 +1,70 @@
+# Phase 1 (frozen encoder, shared-volume quantile MIL head): reported configuration.
+#
+# Effective configuration of the reported Phase-1 run, transcribed from its
+# run_provenance.json. Only run.name, run.out_dir and the wandb block differ
+# from what the run recorded; every model, data, optimisation and schedule value
+# is as trained.
+#
+#   run id      : v5t1w2vk
+#   encoder     : uniform 90% masking MAE, final_encoder_only.pt
+#                 sha256 aab5191fdcb85c52a1ac830170fed12f2d20d05e13f0a5359389f8118ebdabde
+#   selection   : validation approximate CRPS (normalised), best of 20 epochs
+#   selected    : epoch 10, val/crps_norm = 0.18989
+#   checkpoint  : best_finetune.pt
+#                 sha256 505ef4ade1874138db8c545af54e375b72de7b8fce4bfb1c52b0f40c62182926
+#
+# The trainer reads learning rate and weight decay from `optim`; the `train.lr`
+# and `train.weight_decay` keys are recorded as the run carried them and are not
+# used. See docs/checkpoint_lineage.md.
+#
+#   python scripts/train_finetune_curve_mil.py --config configs/release/phase1_selected.yaml
+
+run: {name: phase1_selected, seed: 42, device: cuda, out_dir: outputs/release/phase1,
+  pretrained_encoder_ckpt: outputs/pretrain/tmi/uniform_90/checkpoints/final_encoder_only.pt}
+data: {npz_dir: data/echonet_dynamic_npz, manifest: manifests/echonet_labelled.csv,
+  fold: null, max_train_files: null, max_val_files: null, num_workers: 6, pin_memory: true}
+model:
+  tubelet: [2, 8, 8]
+  input_shape: [1, 32, 112, 112]
+  enc_dim: 768
+  enc_depth: 12
+  enc_heads: 12
+  enc_mlp: 3072
+  enc_dropout: 0.1
+  enc_attn_dropout: 0.1
+  enc_mlp_dropout: 0.1
+  enc_resid_dropout: 0.1
+  enc_droplayer: 0.0
+  head_hidden: 512
+  head_dropout: 0.2
+  num_quantiles: 5
+  alpha_init: 2.0
+  return_pool_weights: true
+mil:
+  alpha: {start: 1.0, end: 12.0, warmup_frac: 0.3, mode: cosine}
+  smooth: {enable: true, lambda_smooth: 0.0001, kind: l2_d1}
+  log_selector: true
+train:
+  phase: 1
+  taus: [0.05, 0.25, 0.5, 0.75, 0.95]
+  batch_size: 16
+  gradient_accumulation_steps: 1
+  epochs: 20
+  lr: 0.0002
+  weight_decay: 0.01
+  amp: true
+  grad_clip: 1.0
+  log_every_steps: 50
+  freeze_encoder: true
+  augmentation: light
+optim:
+  lr: 0.00026726060475654845
+  betas: [0.9, 0.95]
+  eps: 1e-8
+  weight_decay: 0.05
+schedule: {warmup_ratio: 0.05, min_lr: 1.0e-06}
+labels:
+  noise: {level: 'off', enable: false, train_only: true, rho: 0.8, clamp_min_ml: 0.0,
+    enforce_edv_ge_esv: true}
+regularizers: {quantile_crossing_weight: 0.01}
+wandb: {enable: false, project: echoverse-finetuning, log_every_steps: 50}

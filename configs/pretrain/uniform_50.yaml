@@ -1,0 +1,112 @@
+# ── Pretraining: uniform random masking, 50% masking ────────────────────────
+#
+# One cell of the 3x2 masking comparison: mask ratio {50, 75, 90} x
+# strategy {flow_guided, uniform_random}.
+#
+# Split discipline
+#   Pretraining consumes the EchoNet-Dynamic TRAIN split only
+#   (data.pretrain_split: TRAIN, 7,464 studies). VAL provides a held-out
+#   reconstruction monitor; TEST is not read at any point in this stage.
+#
+# Budget
+#   800 epochs over 7,464 clips at batch 16 = 467 steps/epoch = 373,600 steps.
+#
+# Run
+#   python scripts/train_pretrain.py --config configs/pretrain/uniform_50.yaml
+
+run:
+  name: "pretrain"
+  seed: 42
+  device: "cuda"
+  out_dir: "outputs/pretrain/tmi/uniform_50"
+  resume: null  # Set to a checkpoint path to resume, e.g. "outputs/pretrain/tmi/uniform_50/checkpoints/last_pretrain.pt"
+
+wandb:
+  enable: true
+  project: "echoverse-pretraining-grid"
+  group: "tmi-masking-grid"
+  job_type: "pretrain"
+  name: "tmi_uniform_50"
+  tags: ["tmi", "pretrain", "mae", "train_only", "uniform_random", "50_masking"]
+  resume_id: null  # Set to W&B run ID to resume logging into existing run
+  recon_every_epochs: 10
+  log_every_steps: 50
+  log_recon_each_epoch: true
+  log_random_recon: true
+
+data:
+  npz_dir: "data/echonet_dynamic_npz"
+  flow_dir: "data/echonet_dynamic_flow_raw"
+
+  # Explicit pretraining manifest (required). Build it with scripts/build_manifest.py.
+  manifest: "manifests/echonet_labelled.csv"
+
+  # pretrain_split selects one split from the manifest.
+  #   TRAIN -> split-restricted pretraining. VAL and TEST images are never read
+  #            during representation learning, so the downstream held-out
+  #            evaluation is uncontaminated and encoder selection on the probe
+  #            VAL partition scores genuinely unseen studies.
+  #   null  -> every manifest row enters pretraining: TRANSDUCTIVE label-free
+  #            pretraining. No labels are used, but downstream test images are
+  #            seen during representation learning.
+  pretrain_split: TRAIN
+
+  # Reconstruction monitoring split. With pretraining restricted to TRAIN, VAL
+  # gives a held-out reconstruction curve rather than a training
+  # diagnostic, so the masking strategies can be compared on unseen data.
+  monitor_split: VAL
+
+  max_files: null
+  num_workers: 6
+  pin_memory: true
+  shuffle: true
+
+checkpoints:
+  save_full_every_epochs: 200
+  save_encoder_every_epochs: 100
+
+train:
+  epochs: 800
+  batch_size: 16
+  gradient_accumulation_steps: 1
+  grad_clip: 1.0
+  use_amp: true
+  augmentation: true  # Spatial translation only (see get_augmentation_pretrain)
+
+optim:
+  lr: 0.0006  # sqrt-scaled: 0.00015 * sqrt(16) = 0.0006
+  weight_decay: 0.05
+  betas: [0.9, 0.95]
+  eps: 1.0e-8
+
+schedule:
+  warmup_steps: 10000  # In batch steps (= optimizer steps when accum=1)
+  min_lr: 1.0e-6
+
+model:
+  tubelet: [2, 8, 8]
+
+  mask_ratio: 0.50
+  masking_strategy: "uniform_random"
+  score_noise_std: 0.02  # flow_guided only; ignored here
+
+  enc_dim: 768
+  enc_depth: 12
+  enc_heads: 12
+  enc_mlp: 3072
+  enc_dropout: 0.1
+  enc_attn_dropout: 0.1
+  enc_droplayer: 0.0
+
+  dec_dim: 384
+  dec_depth: 4
+  dec_heads: 6
+  dec_mlp: 1536
+  dec_dropout: 0.1
+  dec_attn_dropout: 0.1
+  dec_droplayer: 0.0
+
+  recon_latent: 128
+
+viz:
+  every: 4

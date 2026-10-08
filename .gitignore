@@ -1,0 +1,110 @@
+# =============================================================================
+# EchoVerse — .gitignore
+#
+# The first sections are a release guard, not housekeeping. This repository
+# must never contain imaging data, patient or study identifiers, clinical text,
+# record-level model outputs, trained weights or manuscript material. See
+# DATA_AND_MODEL_AVAILABILITY.md.
+#
+# scripts/check_release_hygiene.py enforces the same boundary in CI, because a
+# .gitignore only helps against accidents, not against `git add -f`.
+# =============================================================================
+
+# ---- Restricted data and derivatives ----
+/data
+/manifests
+*.npz
+*.npy
+*.dcm
+*.avi
+*.mp4
+*.nii
+*.nii.gz
+FileList*.csv
+filelist*.csv
+probe_candidates*.csv
+
+# ---- Model weights (held locally; distributed on request only) ----
+/weights
+/models
+/checkpoints
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+
+# ---- Local private archive (backups, history bundle) ----
+/private
+
+# ---- Run outputs and record-level results ----
+/outputs
+/reports
+/results
+predictions.csv
+metrics.json
+run_provenance.json
+curves.npz
+
+# ---- Experiment tracking ----
+/wandb
+/mlruns
+
+# ---- Notebooks and manuscript material ----
+*.ipynb
+.ipynb_checkpoints
+/notebooks
+/paper
+*.tex
+*.aux
+*.bbl
+*.blg
+*.synctex.gz
+*.pdf
+
+# ---- Secrets ----
+.env
+*.env
+!.env.example
+*.key
+*.pem
+*credentials*
+secrets/
+
+# ---- Editor / assistant / OS ----
+.vscode/
+.idea/
+.claude/
+.DS_Store
+._*
+__MACOSX/
+Thumbs.db
+
+# ---- Python ----
+__pycache__/
+*.py[codz]
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ---- Environments ----
+.venv/
+venv/
+env/
+
+# ---- Test / type / lint caches ----
+.pytest_cache/
+.pytest_smoke_*/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Logs ----
+*.log
+logs/

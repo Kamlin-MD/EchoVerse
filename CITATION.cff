@@ -1,0 +1,137 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it using the metadata in this file, and
+  cite the associated manuscript once published. Please also cite
+  EchoNet-Dynamic, MIMIC-IV-ECHO and MIMIC-IV-ECHO-Ext-LVVOLUMES-A4C-ROI
+  directly, and EchoROI if you use the preprocessing pipeline; none of these is
+  distributed with this software.
+title: "EchoVerse: Segmentation-Free Quantile-Temporal Readout of EDV/ESV for Inspectable Ejection Fraction and Uncertainty in Echocardiography"
+abstract: >-
+  Source code, configurations and documentation for EchoVerse, which estimates
+  left-ventricular end-diastolic volume (EDV) and end-systolic volume (ESV)
+  from apical four-chamber echocardiography clips. A ViT-B video encoder is
+  pretrained as a masked autoencoder with uniform random 90% tube masking, then
+  fine-tuned with a shared-volume quantile multiple-instance-learning head that
+  reads EDV and ESV as opposing soft extrema of one latent volume-time
+  coordinate and predicts five quantiles of each. Ejection fraction is derived
+  from the predicted volumes, with uncertainty propagated from the volume
+  quantiles. The release includes preprocessing, training, evaluation, external
+  adaptation, analysis and provenance tooling and a synthetic-data test suite.
+  It contains code only: no imaging data, data derivatives or trained model
+  weights.
+type: software
+version: 1.0.0
+date-released: "2026-10-08"
+license: MIT
+repository-code: "https://github.com/Kamlin-MD/EchoVerse"
+authors:
+  - family-names: Ekambaram
+    given-names: Kamlin
+    orcid: "https://orcid.org/0000-0002-1366-8451"
+  - family-names: Arnab
+    given-names: Anurag
+  - family-names: Herbst
+    given-names: Philip
+  - family-names: Theart
+    given-names: Rensu
+keywords:
+  - echocardiography
+  - self-supervised learning
+  - masked autoencoders
+  - video transformers
+  - multiple instance learning
+  - quantile regression
+  - uncertainty quantification
+  - ejection fraction
+  - left ventricular volume
+  - reproducible research
+references:
+  - type: data
+    title: "EchoNet-Dynamic"
+    authors:
+      - name: "Stanford University Center for Artificial Intelligence in Medicine and Imaging"
+    url: "https://echonet.github.io/dynamic/"
+    notes: >-
+      Apical four-chamber echocardiography videos with EDV, ESV and ED/ES
+      tracings, described by Ouyang et al. (2020),
+      doi:10.1038/s41586-020-2145-8. Used for pretraining, fine-tuning and
+      in-distribution evaluation. Obtained under the Stanford AIMI research use
+      agreement; not distributed with this software.
+  - type: data
+    title: "MIMIC-IV-ECHO: Echocardiogram Matched Subset"
+    version: "0.1"
+    doi: "10.13026/ef48-v217"
+    authors:
+      - family-names: Gow
+        given-names: Brian
+      - family-names: Pollard
+        given-names: Tom
+      - family-names: Greenbaum
+        given-names: Nathaniel
+      - family-names: Moody
+        given-names: Benjamin
+      - family-names: Johnson
+        given-names: Alistair
+      - family-names: Herbst
+        given-names: Elizabeth
+      - family-names: Waks
+        given-names: Jonathan W.
+      - family-names: Eslami
+        given-names: Parastou
+      - family-names: Chaudhari
+        given-names: Ashish
+      - family-names: Carbonati
+        given-names: Tanner
+      - family-names: Berkowitz
+        given-names: Seth
+      - family-names: Mark
+        given-names: Roger
+      - family-names: Horng
+        given-names: Steven
+    year: 2023
+    url: "https://doi.org/10.13026/ef48-v217"
+    notes: >-
+      Credentialed PhysioNet dataset from which the external cohort is derived;
+      its record list supplies the patient key for patient-disjoint folds. Not
+      distributed with this software.
+  - type: data
+    title: "MIMIC-IV-ECHO-Ext-LVVOLUMES-A4C-ROI: Annotated Subset of Apical Four-Chamber Echocardiography for PoCUS-Style LV Volume and Function Analysis"
+    version: "1.0.0"
+    doi: "10.13026/713s-z339"
+    authors:
+      - family-names: Ekambaram
+        given-names: Kamlin
+        orcid: "https://orcid.org/0000-0002-1366-8451"
+      - family-names: Arnab
+        given-names: Anurag
+      - family-names: Herbst
+        given-names: Philip
+      - family-names: Theart
+        given-names: Rensu
+    year: 2026
+    url: "https://physionet.org/content/mimic-iv-echo-ext-lvvol-a4c/1.0.0/"
+    notes: >-
+      Credentialed PhysioNet dataset with A4C and biplane volume references,
+      used for zero-shot external evaluation and Phase 3 adaptation. Not
+      distributed with this software.
+  - type: software
+    title: "EchoROI: Scan-sector Segmentation and De-identification for Echocardiography"
+    version: "0.1.0"
+    date-released: "2026-02-21"
+    license: MIT
+    repository-code: "https://github.com/Kamlin-MD/UNET-Echocardiography-ROI-segmentation"
+    url: "https://github.com/Kamlin-MD/UNET-Echocardiography-ROI-segmentation"
+    authors:
+      - family-names: Ekambaram
+        given-names: Kamlin
+        orcid: "https://orcid.org/0000-0002-1366-8451"
+      - family-names: Arnab
+        given-names: Anurag
+      - family-names: Herbst
+        given-names: Philip
+      - family-names: Theart
+        given-names: Rensu
+    notes: >-
+      U-Net scan-sector segmenter used during preprocessing to mask content
+      outside the ultrasound sector. Installed separately; not distributed with
+      this software.

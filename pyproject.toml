@@ -1,0 +1,121 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "echoverse-mae"
+version = "1.0.0"
+description = "Self-supervised masked autoencoding for uncertainty-aware echocardiographic volume estimation"
+authors = [
+    { name = "Kamlin Ekambaram" },
+    { name = "Anurag Arnab" },
+    { name = "Philip Herbst" },
+    { name = "Rensu Theart" },
+]
+# 3.10 floor: the codebase uses PEP 604 unions (`X | Y`) in runtime-evaluated
+# annotations, which 3.9 cannot evaluate.
+requires-python = ">=3.10"
+license = { text = "MIT" }
+readme = "README.md"
+keywords = [
+    "echocardiography",
+    "self-supervised learning",
+    "masked autoencoders",
+    "uncertainty quantification",
+    "medical imaging",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+# Loose floors are intentional: pyproject states the API floor, and
+# requirements-lock.txt pins the tested reference environment (torch 2.10.0 with
+# CUDA 12.8, from the PyTorch index). Install from the lock file to reproduce.
+dependencies = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    # contrib-headless, not plain headless: scripts/compute_flow_raw.py needs
+    # cv2.optflow (TV-L1), which only the contrib build ships. It is a superset of
+    # the headless wheel, and naming one OpenCV distribution avoids two wheels
+    # racing to install the same cv2/ package, where the loser's modules vanish.
+    "opencv-contrib-python-headless>=4.7",
+    "pyyaml>=6.0",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "pillow>=9.5",
+    "tqdm>=4.65",
+]
+
+[project.optional-dependencies]
+# Install this extra with PIP, never conda.
+#
+# conda-forge's captum declares a dependency on `pytorch`, and conda cannot see
+# a pip-installed torch wheel as satisfying it. `conda install captum` therefore
+# installs a conda PyTorch stack over the pip-installed one, which can leave
+# torchvision's compiled extension unable to load. See REPRODUCIBILITY.md.
+#
+#     pip install -e ".[interpretability]"
+interpretability = [
+    "captum>=0.7",
+    "matplotlib>=3.8",
+    "imageio-ffmpeg>=0.5",
+]
+# The documented quickstart is `pip install -e ".[dev]"` followed by `pytest -q`,
+# so this extra covers everything the suite imports, including
+# scripts/build_ssim_reference.py (scikit-image), which a test imports directly.
+dev = [
+    "pytest>=7.4",
+    "echoverse-mae[interpretability,probes]",
+]
+# Experiment tracking. Optional and user-controlled: every entry point runs with
+# wandb.enable=false and no account, and the reproduction configs in
+# configs/release/ are tracking-off. Needed for the full-scale training configs,
+# which have wandb.enable=true, and for sweeps (scripts/sweep_finetune.py), which
+# cannot run without it.
+tracking = [
+    "wandb>=0.16",
+]
+# Preprocessing only: onnxruntime runs the EchoROI scan-sector model. Imported
+# lazily, and only when --roi_onnx is given, so training, evaluation and the test
+# suite never need it. (TV-L1 optical flow is covered by the core OpenCV pin.)
+preprocess = [
+    "onnxruntime>=1.16",
+]
+# Encoder selection. scripts/build_ssim_reference.py measures each study's
+# cardiac period from the pixels, with no encoder and no annotation, which is
+# the control every cyclicality probe is scored against. It is the only
+# scikit-image user in the tree.
+probes = [
+    "scikit-image>=0.22",
+]
+# Converting the external comparison encoders (VideoMAE, ViViT, ViT) from their
+# Hugging Face releases: scripts/fetch_external_encoders.py. Version used: 4.57.3.
+external = [
+    "transformers>=4.40,<5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Tests import the package from src/ so the suite runs without an install.
+pythonpath = ["src", "."]
+markers = [
+    "slow: end-to-end synthetic pipeline runs (minutes, not seconds)",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[project.urls]
+Homepage = "https://github.com/Kamlin-MD/EchoVerse"
+Repository = "https://github.com/Kamlin-MD/EchoVerse"
+Changelog = "https://github.com/Kamlin-MD/EchoVerse/blob/main/CHANGELOG.md"

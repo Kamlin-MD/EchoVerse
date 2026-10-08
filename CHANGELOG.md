@@ -1,0 +1,64 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format
+follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the
+project uses [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] — unreleased
+
+Code release accompanying the EchoVerse manuscript (IEEE Transactions on Medical
+Imaging).
+
+### Added
+
+- `echoverse_mae` package: ViT-B video encoder, masked autoencoder with uniform
+  random and flow-guided tube masking, and the shared-volume quantile MIL head
+  with soft-extremum pooling to EDV and ESV.
+- Pinball loss, approximate CRPS, WIS, interval coverage and sharpness, and
+  signed bias (`prediction − reference`) with bootstrap intervals.
+- Preprocessing to the input contract (`scripts/preprocess_to_npz.py`), with
+  EchoROI scan-sector masking and native frame counts preserved.
+- Manifest, label and fold builders: `scripts/build_manifest.py`,
+  `scripts/build_mimic_labels.py`, `scripts/generate_cv_folds.py` and
+  `scripts/generate_nested_cv_manifests.py` (patient-disjoint, with sidecars
+  recording fold level and patient overlap); annotation-derived inputs from the
+  EchoNet-Dynamic CSVs (`scripts/build_ed_es_labels.py`,
+  `scripts/build_tracing_masks.py`).
+- Pretraining (`scripts/train_pretrain.py`) and phased fine-tuning
+  (`scripts/train_finetune_curve_mil.py`): Phase 1 (frozen encoder), Phase 2
+  (LLRD) and Phase 3 (nested, patient-disjoint external adaptation).
+- Configurations for the reported model (`configs/pretrain/uniform_90.yaml`,
+  `configs/release/phase{1,2}_selected.yaml`), the masking-comparison arms, the
+  Phase 3 targets and the W&B Bayesian sweeps.
+- Evaluation CLI (`scripts/eval_curve_mil.py`) with entropy top-three and grid
+  middle windows, label-free inference, derived EF with a Gaussian-copula
+  interval, and a split-isolation check before any labelled result is written.
+- Runners for the published evaluation: `scripts/run_eval_pair.sh`,
+  `scripts/run_mimic_adapt_nested.sh` and `scripts/run_paper_analysis.sh`, with
+  shared cohort and window definitions in `scripts/lib/eval_cohorts.sh`.
+- Window-policy study (entropy top-three, minimum delta-method EF sigma, grid
+  middle, all windows, label-using oracle) and EF-uncertainty derivation.
+- Temporal analyses of the latent volume-time coordinate: curves, temporal
+  localisation, cycle pairs and window-shift equivariance.
+- Interpretability: attention read-out, encoder-only spatial pointing game and
+  integrated gradients for decoded EDV and ESV.
+- Ablation pipelines for the initialisation, read-out and masking comparisons,
+  including conversion of third-party encoders.
+- Frozen-encoder probe suite (`probes/`), Suites A, B1 and B2 plus additional
+  suites.
+- Run provenance (`run_provenance.json`) for every training and evaluation
+  entry point, and `prov_*` columns in every prediction table.
+- Synthetic data generator and a CPU test suite covering the full pipeline.
+- Release tooling: `scripts/check_release_hygiene.py`,
+  `scripts/generate_release_manifest.py` and `RELEASE_MANIFEST.md`.
+- Documentation: README, reproducibility levels, data and model availability,
+  checkpoint lineage with SHA-256 hashes, and per-analysis documents under
+  `docs/`.
+- Citation metadata (`CITATION.cff`, `.zenodo.json`).
+
+### Not included
+
+- Imaging data, data derivatives, record-level outputs and manuscript
+  figures and tables.
+- Trained weights, available on request for non-commercial research; no
+  MIMIC-derived weights.

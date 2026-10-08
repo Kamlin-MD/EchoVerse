@@ -1,0 +1,63 @@
+# ── Sweep A′: the relaxed-window sensitivity replicate ─────────────────
+#
+# Sweep A exactly, on a larger and less selectively drawn probe table. It
+# `extends` registry.yaml rather than copying it, so the model block, the seeds,
+# the suite hyperparameters and the gate-relevant suite_a.target_selection
+# cannot drift away from the primary sweep. A sensitivity check run under
+# settings that no longer match its primary checks nothing.
+#
+# Why it exists
+#   The primary table requires the deterministic 32-frame window's sampled
+#   indices to land *exactly* on both traced frames. That keeps every ED/ES
+#   chunk label exact, but only about one study in six qualifies, and whether a
+#   study qualifies depends on whether the stride divides the ED-to-ES interval
+#   — which correlates with video length, and so with heart rate and
+#   acquisition. The effect is measurable: the primary table is 60% stride-2
+#   while this one is 61% stride-4.
+#
+#   This table instead accepts the nearest sampled frame within 2 frames,
+#   admitting 8,636 studies against 1,425 (probe-val 1,272 against 205) at a
+#   mean label error of 0.8 frames. At tubelet_t = 2 that can move a chunk label
+#   by one, which is why this is the sensitivity check and not the headline:
+#   the gate decisions should survive here, and if they do not, the primary
+#   result rests on the selection rather than on the encoders.
+#
+# Build the table, then run:
+#   python scripts/build_probe_dataset.py \
+#     --volume_tracings data/echonet_dynamic/VolumeTracings.csv \
+#     --filelist        data/echonet_dynamic/FileList.csv \
+#     --out_dir         data/echonet_dynamic \
+#     --prefix          probe_candidates_relaxed \
+#     --splits TRAIN VAL \
+#     --window_match nearest
+#
+#   PYTHONPATH=probes python -m echoverse_probe_suite.run_probes \
+#       --config probes/configs/registry_sweep_a_relaxed.yaml \
+#       --outdir outputs/probe_results/sweep_a_relaxed
+#
+#   python scripts/evaluate_probe_cascade.py \
+#       --sweep   outputs/probe_results/sweep_a_relaxed \
+#       --val_csv data/echonet_dynamic/probe_candidates_relaxed_val.csv
+
+extends: registry.yaml
+
+data:
+  train_csv: "data/echonet_dynamic/probe_candidates_relaxed_train.csv"
+  val_csv: "data/echonet_dynamic/probe_candidates_relaxed_val.csv"
+
+# Precision traded for sample size, deliberately. Neither change alters what is
+# measured: the window radii, the target selection, the inner holdout fraction
+# and the arm list are all inherited unchanged, and those are what define the
+# gate criteria. They change only how precisely each study's Suite A value is
+# estimated — and with six times the studies, the study-level bootstrap the
+# gates actually use is tighter here regardless. At the primary sweep's settings
+# this replicate is a ~17-hour job by itself.
+runner:
+  seeds: [0, 1, 2]
+
+suite_a:
+  n_corruptions: 3
+
+wandb:
+  name: "tmi_sweep_a_relaxed"
+  tags: ["tmi", "probe", "sweep_a_relaxed", "sensitivity", "split_honest"]

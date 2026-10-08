@@ -1,0 +1,91 @@
+run:
+  name: "pretrain"
+  seed: 42
+  device: "cuda"
+  out_dir: "outputs/pretrain/75_masking"
+  resume: null  # Set to checkpoint path to resume, e.g. "outputs/pretrain/75_masking/checkpoints/last_pretrain.pt"
+
+wandb:
+  enable: true
+  project: "echoverse-pretraining"
+  name: "pretrain_75_masking"
+  tags: ["full", "pretrain", "mae", "75_masking"]
+  resume_id: null  # Set to W&B run ID to resume logging into existing run
+  recon_every_epochs: 10
+  log_every_steps: 50
+  log_recon_each_epoch: true
+  log_random_recon: true
+
+data:
+  npz_dir: "data/echonet_dynamic_npz"
+  flow_dir: "data/echonet_dynamic_flow_raw"
+
+  # Explicit pretraining manifest (required). Build it with scripts/build_manifest.py.
+  manifest: "manifests/echonet_pretrain.csv"
+
+  # pretrain_split selects one split from the manifest.
+  #   null  -> every manifest row enters pretraining. If the manifest covers the
+  #            whole corpus this is TRANSDUCTIVE label-free pretraining: no labels
+  #            are used, but the downstream test images are seen during
+  #            representation learning. The reported model does not use this
+  #            setting; see configs/pretrain/uniform_90.yaml.
+  #   TRAIN -> split-restricted pretraining, leaving VAL/TEST images untouched.
+  pretrain_split: null
+
+  # Optional split for reconstruction monitoring. When null, reconstruction is
+  # tracked on the training records and is a training diagnostic only.
+  monitor_split: null
+
+  max_files: null
+  num_workers: 6
+  pin_memory: true
+  shuffle: true
+
+checkpoints:
+  save_full_every_epochs: 50
+  save_encoder_every_epochs: 10
+
+train:
+  epochs: 800
+  batch_size: 16
+  gradient_accumulation_steps: 1
+  grad_clip: 1.0
+  use_amp: true
+  augmentation: true  # Spatial translation only (see get_augmentation_pretrain)
+
+optim:
+  lr: 0.0006  # sqrt-scaled: 0.00015 * sqrt(16) = 0.0006
+  weight_decay: 0.05
+  betas: [0.9, 0.95]
+  eps: 1.0e-8
+
+schedule:
+  warmup_steps: 10000  # In batch steps (= optimizer steps when accum=1)
+  min_lr: 1.0e-6
+
+model:
+  tubelet: [2, 8, 8]
+
+  mask_ratio: 0.75
+  score_noise_std: 0.02
+
+  enc_dim: 768
+  enc_depth: 12
+  enc_heads: 12
+  enc_mlp: 3072
+  enc_dropout: 0.1
+  enc_attn_dropout: 0.1
+  enc_droplayer: 0.0
+
+  dec_dim: 384
+  dec_depth: 4
+  dec_heads: 6
+  dec_mlp: 1536
+  dec_dropout: 0.1
+  dec_attn_dropout: 0.1
+  dec_droplayer: 0.0
+
+  recon_latent: 128
+
+viz:
+  every: 4

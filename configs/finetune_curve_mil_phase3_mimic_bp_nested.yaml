@@ -1,0 +1,148 @@
+# Phase 3, nested: adapt to the external cohort without letting the scored
+# patients choose the checkpoint.
+#
+# The sibling config, finetune_curve_mil_phase3_mimic_bp.yaml, is driven with
+# data.fold=k. That derives VAL = fold k and TRAIN = the rest, so the epoch is
+# selected on fold k and the out-of-fold evaluation then scores fold k. The
+# scored patients never contribute gradients, but their labels do choose the
+# checkpoint, and the estimate is not cleanly held out.
+#
+# Here data.fold stays null and the manifest carries its own three-way split:
+# TRAIN receives gradients, VAL selects the epoch, TEST is scored once. All
+# three are patient-disjoint. Build them with
+#
+#   python scripts/generate_nested_cv_manifests.py \
+#       --manifest manifests/mimic_bp_folds.csv \
+#       --out_dir manifests/mimic_bp_nested --val_frac 0.2 --seed 42
+#
+# and drive one outer fold per run by overriding data.manifest. The TEST
+# partitions are byte-identical to the original folds, so the nested and
+# fold-selected results are paired on the same scored records.
+#
+# Everything below other than the name, output root and manifest matches the
+# sibling config: same 15-epoch budget, same optimiser, same starting
+# checkpoint policy. Only the selection set changes. TRAIN is smaller as a
+# consequence -- 651 studies against 814 -- which is the cost of the fix and is
+# reported as such, not absorbed silently.
+run:
+  name: finetune_curve_mil_phase3_mimic_bp_nested
+  seed: 42
+  device: cuda
+  out_dir: outputs/finetune_curve_mil_phase3_mimic_bp_nested
+
+  # Start from the Phase-2 EchoNet checkpoint.
+  # Path to the checkpoint this phase starts from. Set this to your own
+  # run's output; the value that produced the manuscript results is
+  # recorded in docs/checkpoint_lineage.md, not hard-coded here.
+  pretrained_encoder_ckpt: null
+  # NOTE: norms are NOT reused from Phase 2 — they are refit from the MIMIC BP
+  # train split below, which is essential for correct domain adaptation.
+
+data:
+  npz_dir: data/MIMIC-IV-ECHO-Ext-LVVolumes-A4C-ROI/npz
+  # Explicit manifest. Build it with scripts/build_manifest.py;
+  # the evaluator records its SHA-256 in every output.
+  # One nested manifest per outer fold; the runner overrides this per run.
+  # Its split column is authoritative, which is why fold stays null.
+  manifest: manifests/mimic_bp_nested/outer0.csv
+  # Must remain null. Setting a fold here would make load_manifest derive
+  # TRAIN/VAL from a fold column instead, reinstating the coupling this
+  # config exists to remove -- and these manifests carry no fold column, so
+  # it would fail loudly rather than quietly.
+  fold: null
+  num_workers: 4
+  pin_memory: true
+
+model:
+  tubelet: [2, 8, 8]
+  input_shape: [1, 32, 112, 112]
+  enc_dim: 768
+  enc_depth: 12
+  enc_heads: 12
+  enc_mlp: 3072
+
+  enc_dropout: 0.1
+  enc_attn_dropout: 0.1
+  enc_mlp_dropout: 0.1
+  enc_resid_dropout: 0.1
+  enc_droplayer: 0.0
+
+  head_hidden: 512
+  head_dropout: 0.10
+  num_quantiles: 5
+
+  alpha_init: 12.0   # Carry Phase 2 fixed alpha — MIL selector already well-trained
+  return_pool_weights: true
+
+# ========== Phase 3: MIL stays fixed (alpha unchanged) ==========
+mil:
+  alpha:
+    start: 12.0
+    end: 12.0
+    warmup_frac: 0.0
+    mode: "cosine"
+
+  smooth:
+    enable: true
+    lambda_smooth: 0.0003
+    kind: "l2_d1"
+
+  log_selector: true
+
+train:
+  phase: 2          # Reuse Phase 2 training path (LLRD full-model fine-tune)
+  epochs: 15        # Proof-of-concept; ~1500 optimizer steps on MIMIC BP
+  batch_size: 16
+  gradient_accumulation_steps: 1   # effective batch = 16
+  val_batch_size: 16
+  freeze_encoder: false             # LLRD trains everything with decayed LRs
+
+  taus: [0.05, 0.25, 0.50, 0.75, 0.95]
+  median_q_idx: 2
+
+  use_amp: true
+  grad_clip: 1.0
+  log_curve_every_epochs: 5
+
+  # Light augmentation: helps regularise the small MIMIC BP training set
+  augmentation: "light"
+
+optim:
+  # Conservative LR for domain-shifted small dataset (~817 train samples).
+  # Phase 2 used 7e-5 on ~7k EchoNet samples; scaling ~3.5x lower to 2e-5
+  # prevents catastrophic forgetting while still allowing domain adaptation.
+  lr: 0.00002
+  llrd_decay: 0.85   # Same as Phase 2: deepest layers see ~1e-6 LR
+  betas: [0.9, 0.95]
+  eps: 1e-8
+  weight_decay: 0.01
+
+schedule:
+  name: warmup_cosine
+  warmup_ratio: 0.10   # Slightly longer warmup for small-dataset stability
+  min_lr: 0.0000001    # 1e-7: allow very gentle tail annealing
+
+labels:
+  # Label noise off: the reported models were trained on unperturbed targets.
+  # The implementation is retained and tested; setting level to "mild",
+  # "medium" or "high" trains a different model and should be reported as a
+  # separate experiment.
+  noise:
+    level: "off"
+    enable: false
+    train_only: true
+    rho: 0.8            # EDV/ESV errors are correlated (same acquisition)
+    clamp_min_ml: 0.0
+    enforce_edv_ge_esv: true
+
+regularizers:
+  quantile_crossing_weight: 0.01
+
+wandb:
+  enable: true
+  project: echoverse-finetuning
+  group: curve_mil
+  job_type: phase3_mimic_bp_llrd_nested
+  name: curve_mil_phase3_mimic_bp_nested
+  tags: ["curve", "mil", "phase3", "mimic", "bp", "llrd", "domain_adaptation", "nested"]
+  log_every_steps: 20

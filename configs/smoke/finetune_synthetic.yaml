@@ -1,0 +1,89 @@
+# Synthetic test config for the fine-tuning path, in the Phase-1 shape (frozen
+# encoder + MIL heads). Not a scientific configuration; see
+# configs/release/phase1_selected.yaml and configs/release/phase2_selected.yaml.
+#
+# Label noise is enabled so the test also covers the perturbed-target path.
+
+run:
+  name: "smoke_finetune"
+  seed: 0
+  device: "cpu"
+  out_dir: "outputs/smoke/finetune"
+  pretrained_encoder_ckpt: "outputs/smoke/pretrain/checkpoints/final_encoder_only.pt"
+
+data:
+  npz_dir: "data/synthetic/npz"
+  manifest: "data/synthetic/manifests/synthetic_labelled.csv"
+  fold: null
+  max_train_files: null
+  max_val_files: null
+  num_workers: 0
+  pin_memory: false
+
+model:
+  tubelet: [4, 16, 16]
+  input_shape: [1, 32, 112, 112]
+  enc_dim: 96
+  enc_depth: 2
+  enc_heads: 3
+  enc_mlp: 192
+  enc_dropout: 0.0
+  enc_attn_dropout: 0.0
+  enc_mlp_dropout: 0.0
+  enc_resid_dropout: 0.0
+  enc_droplayer: 0.0
+  head_hidden: 32
+  head_dropout: 0.0
+  num_quantiles: 5
+  alpha_init: 2.0
+  return_pool_weights: true
+
+mil:
+  alpha:
+    start: 1.0
+    end: 8.0
+    warmup_frac: 0.3
+    mode: "cosine"
+  smooth:
+    enable: true
+    lambda_smooth: 0.0001
+    kind: "l2_d1"
+  log_selector: false
+
+train:
+  phase: 1
+  taus: [0.05, 0.25, 0.5, 0.75, 0.95]
+  batch_size: 2
+  gradient_accumulation_steps: 1
+  epochs: 1
+  amp: false
+  grad_clip: 1.0
+  freeze_encoder: true
+  augmentation: null
+
+optim:
+  lr: 0.001
+  betas: [0.9, 0.95]
+  eps: 1e-8
+  weight_decay: 0.01
+
+schedule:
+  warmup_ratio: 0.1
+  min_lr: 0.000001
+
+labels:
+  # Noise on, deliberately: this config exists to exercise the pipeline on
+  # synthetic data, and the perturbation path is part of what the end-to-end test
+  # covers. The reproduction configs in configs/release/ have it off.
+  noise:
+    level: "medium"
+    rho: 0.8
+    clamp_min_ml: 0.0
+    enforce_edv_ge_esv: true
+
+regularizers:
+  quantile_crossing_weight: 0.01
+
+wandb:
+  enable: false
+  log_every_steps: 1

@@ -1,0 +1,52 @@
+# Phase 1 sweep: frozen encoder, MIL head and regularisation.
+#
+# Requires Weights & Biases: pip install -e ".[tracking]" && wandb login.
+# The base config it launches has W&B enabled.
+#
+# The search space used to select the Phase-1 hyperparameters. It includes
+# labels.noise.level; in the sweep that selected the reported settings the noise
+# perturbation did not reach the loss, so the noise arms were equivalent. With
+# the current code they differ, so rerunning this sweep is a new search rather
+# than a reproduction of the reported selection. See docs/checkpoint_lineage.md.
+
+method: bayes
+metric:
+  name: val/crps_norm_best
+  goal: minimize
+
+parameters:
+  # Alpha sharpening schedule (soft-extremum temperature)
+  mil.alpha.end:
+    values: [8.0, 12.0, 16.0]
+  mil.alpha.warmup_frac:
+    values: [0.2, 0.3, 0.5]
+
+  # MIL head architecture (0.33–0.67× encoder dim)
+  model.head_hidden:
+    values: [256, 512]
+  model.head_dropout:
+    values: [0.0, 0.1, 0.2, 0.3]
+
+  # Label noise regularisation
+  labels.noise.level:
+    values: ["off", "mild", "medium", "high"]
+
+  # Data augmentation preset (key: train.augmentation). Implemented presets are
+  # "none", "light", "medium" and "strong"; this sweep searched the first two.
+  train.augmentation:
+    values: ["none", "light"]
+
+  # Optimiser
+  optim.lr:
+    min: 0.0001
+    max: 0.0005
+    distribution: log_uniform_values
+  optim.weight_decay:
+    values: [0.01, 0.05]
+
+command:
+  - bash
+  - -c
+  - >-
+    PYTHONPATH=src python scripts/train_finetune_curve_mil.py
+    --config configs/finetune_curve_mil_phase1.yaml

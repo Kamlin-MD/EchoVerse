@@ -1,0 +1,70 @@
+# Phase 2 (full fine-tuning with layer-wise learning-rate decay): reported configuration.
+#
+# Effective configuration of the reported Phase-2 run, transcribed from its
+# run_provenance.json. Only run.name, run.out_dir, run.pretrained_encoder_ckpt
+# and the wandb block differ from what the run recorded.
+#
+#   run id      : olm10c4l
+#   initialised : the Phase-1 checkpoint above (encoder and MIL head, all
+#                 parameters unfrozen)
+#   selection   : validation approximate CRPS (normalised), best of 5 epochs
+#   selected    : epoch 5, val/crps_norm = 0.17061
+#   checkpoint  : best_finetune.pt
+#                 sha256 1f5c82942bbca8821e75bd7200921fe60ed80990b211899bccafb56c284067dc
+#
+# run.pretrained_encoder_ckpt must point at the Phase-1 best_finetune.pt, whose
+# run directory name is assigned at training time:
+#
+#   python scripts/train_finetune_curve_mil.py --config configs/release/phase2_selected.yaml \
+#       --set run.pretrained_encoder_ckpt=outputs/release/phase1/checkpoints/<run>/best_finetune.pt
+
+run: {name: phase2_selected, seed: 42, device: cuda, out_dir: outputs/release/phase2,
+  pretrained_encoder_ckpt: null, norms_path: null}
+data: {npz_dir: data/echonet_dynamic_npz, manifest: manifests/echonet_labelled.csv,
+  fold: null, num_workers: 6, pin_memory: true}
+model:
+  tubelet: [2, 8, 8]
+  input_shape: [1, 32, 112, 112]
+  enc_dim: 768
+  enc_depth: 12
+  enc_heads: 12
+  enc_mlp: 3072
+  enc_dropout: 0.1
+  enc_attn_dropout: 0.1
+  enc_mlp_dropout: 0.1
+  enc_resid_dropout: 0.1
+  enc_droplayer: 0.0
+  head_hidden: 512
+  head_dropout: 0.2
+  num_quantiles: 5
+  alpha_init: 12.0
+  return_pool_weights: true
+mil:
+  alpha: {start: 12.0, end: 12.0, warmup_frac: 0.0, mode: cosine}
+  smooth: {enable: true, lambda_smooth: 0.001, kind: l2_d1}
+  log_selector: true
+train:
+  phase: 2
+  epochs: 5
+  batch_size: 16
+  gradient_accumulation_steps: 1
+  val_batch_size: 16
+  freeze_encoder: false
+  taus: [0.05, 0.25, 0.5, 0.75, 0.95]
+  median_q_idx: 2
+  use_amp: true
+  grad_clip: 1.0
+  log_curve_every_epochs: 5
+  augmentation: light
+optim:
+  lr: 0.00018955855754513505
+  llrd_decay: 0.85
+  betas: [0.9, 0.95]
+  eps: 1e-8
+  weight_decay: 0.1
+schedule: {name: warmup_cosine, warmup_ratio: 0.1, min_lr: 1.0e-06}
+labels:
+  noise: {level: 'off', enable: false, train_only: true, rho: 0.8, clamp_min_ml: 0.0,
+    enforce_edv_ge_esv: true}
+regularizers: {quantile_crossing_weight: 0.01}
+wandb: {enable: false, project: echoverse-finetuning, log_every_steps: 50}

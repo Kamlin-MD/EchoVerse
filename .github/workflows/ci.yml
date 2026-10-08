@@ -1,0 +1,99 @@
+name: CI
+
+# The whole pipeline is exercised on synthetic data, on CPU, with no licensed
+# data and no secrets. That is deliberate: a contributor without EchoNet or
+# PhysioNet access must still be able to see the tests pass.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release-hygiene:
+    name: Release hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Runs before the tests: if restricted material is tracked, that is the
+      # finding, and spending CI minutes on tests first would only delay it.
+      - name: Check for restricted material
+        run: python scripts/check_release_hygiene.py --candidates
+
+      - name: Check RELEASE_MANIFEST.md is current
+        run: python scripts/generate_release_manifest.py --check
+
+  tests:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install CPU PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install package
+        run: pip install -e ".[dev]"
+
+      - name: Unit tests
+        run: pytest -q -m "not slow"
+
+      - name: End-to-end synthetic pipeline
+        run: pytest -q -m slow
+
+  packaging:
+    name: Package build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          python -m twine check dist/*
+
+  metadata:
+    name: Release metadata
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate CITATION.cff
+        run: |
+          pip install cffconvert
+          cffconvert --validate
+      - name: Validate .zenodo.json
+        run: python -c "import json; json.load(open('.zenodo.json')); print('.zenodo.json OK')"
+      - name: Check required release documents exist
+        run: |
+          set -e
+          for f in README.md LICENSE CHANGELOG.md CITATION.cff .zenodo.json \
+                   DATA_AND_MODEL_AVAILABILITY.md REPRODUCIBILITY.md RELEASE_MANIFEST.md \
+                   docs/checkpoint_lineage.md docs/preprocessing.md \
+                   configs/release/phase1_selected.yaml configs/release/phase2_selected.yaml; do
+            test -f "$f" || { echo "MISSING: $f"; exit 1; }
+            echo "present: $f"
+          done

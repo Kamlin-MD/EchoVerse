@@ -1,0 +1,69 @@
+{
+  "title": "EchoVerse: Segmentation-Free Quantile-Temporal Readout of EDV/ESV for Inspectable Ejection Fraction and Uncertainty in Echocardiography",
+  "description": "<p>Source code, configurations and documentation for EchoVerse, which estimates left-ventricular end-diastolic volume (EDV) and end-systolic volume (ESV) from apical four-chamber echocardiography clips. A ViT-B video encoder is pretrained as a masked autoencoder with uniform random 90% tube masking, then fine-tuned with a shared-volume quantile multiple-instance-learning head that reads EDV and ESV as opposing soft extrema of one latent volume-time coordinate and predicts five quantiles of each. Ejection fraction is derived from the predicted volumes, with uncertainty propagated from the volume quantiles. The release includes preprocessing, training, evaluation, external adaptation, analysis and provenance tooling and a synthetic-data test suite. It contains code only: no imaging data, data derivatives or trained model weights.</p>",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "mit",
+  "version": "1.0.0",
+  "publication_date": "2026-10-08",
+  "creators": [
+    {
+      "name": "Ekambaram, Kamlin",
+      "orcid": "0000-0002-1366-8451"
+    },
+    {
+      "name": "Arnab, Anurag"
+    },
+    {
+      "name": "Herbst, Philip"
+    },
+    {
+      "name": "Theart, Rensu"
+    }
+  ],
+  "keywords": [
+    "echocardiography",
+    "self-supervised learning",
+    "masked autoencoders",
+    "video transformers",
+    "multiple instance learning",
+    "quantile regression",
+    "uncertainty quantification",
+    "ejection fraction",
+    "left ventricular volume",
+    "reproducible research"
+  ],
+  "related_identifiers": [
+    {
+      "scheme": "url",
+      "identifier": "https://github.com/Kamlin-MD/EchoVerse",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    },
+    {
+      "scheme": "url",
+      "identifier": "https://echonet.github.io/dynamic/",
+      "relation": "references",
+      "resource_type": "dataset"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.13026/ef48-v217",
+      "relation": "references",
+      "resource_type": "dataset"
+    },
+    {
+      "scheme": "doi",
+      "identifier": "10.13026/713s-z339",
+      "relation": "references",
+      "resource_type": "dataset"
+    },
+    {
+      "scheme": "url",
+      "identifier": "https://github.com/Kamlin-MD/UNET-Echocardiography-ROI-segmentation",
+      "relation": "references",
+      "resource_type": "software"
+    }
+  ],
+  "notes": "This deposit contains code and documentation only. EchoNet-Dynamic, MIMIC-IV-ECHO and MIMIC-IV-ECHO-Ext-LVVOLUMES-A4C-ROI are not included and must be obtained from their publishers. Trained model weights are not included; they are available on request for non-commercial research (see DATA_AND_MODEL_AVAILABILITY.md)."
+}

@@ -1,0 +1,84 @@
+# Smoke configuration: exercises the real loader, encoder builder and suite code
+# on a handful of studies. Not a measurement — the sample is far too small for
+# the intervals to mean anything.
+#
+#   PYTHONPATH=probes python -m echoverse_probe_suite.run_probes \
+#       --config probes/configs/smoke_test.yaml \
+#       --outdir /tmp/probe_smoke
+
+model:
+  embed_dim: 768
+  enc_depth: 12
+  enc_heads: 12
+  enc_mlp: 3072
+  tubelet: [2, 8, 8]
+  input_shape: [1, 32, 112, 112]
+  t_chunks: 16
+  tokens_per_chunk: 196
+  frames_per_chunk: 2
+
+data:
+  train_csv: "data/echonet_dynamic/probe_candidates_smoke_train.csv"
+  val_csv: "data/echonet_dynamic/probe_candidates_smoke_val.csv"
+  npz_dir: "data/echonet_dynamic_npz"
+  batch_size: 4
+  num_workers: 2
+  eval_split: "val"
+
+wandb:
+  enable: false
+
+runner:
+  seeds: [0, 1]
+  suites: ["A", "B1", "B2", "C", "D", "E"]
+  n_boot: 500          # small, to keep the smoke run quick
+  ci_alpha: 0.05
+  bootstrap_seed: 0
+
+encoders:
+  - id: "test_random"
+    checkpoint: null
+  - id: "test_random_b"
+    checkpoint: null
+
+suite_a:
+  window_sizes: [0, 2]   # both radii shuffle >= 11 of the 16 chunks
+  n_corruptions: 2
+  target_selection: "phase_vs_control"
+
+suite_b1:
+  heads: ["linear"]
+  hidden_dim: 64
+  dropout: 0.1
+  lr: 0.001
+  weight_decay: 0.0001
+  epochs: 2
+  patience: 2
+
+suite_b2:
+  alpha: 5.0
+  hidden_dim: 64
+  dropout: 0.1
+  lr: 0.001
+  weight_decay: 0.0001
+  epochs: 2
+  patience: 2
+
+# Suite C reads the pixel-space cardiac period; 10 of the 12 smoke val studies
+# have one resolved, which is enough to exercise the path.
+suite_c:
+  period_reference: "outputs/probe_results/ssim_reference/period_reference.csv"
+
+suite_d:
+  heads: ["linear"]
+  exclusion_radius: 1
+  hidden_dim: 64
+  epochs: 3
+  patience: 2
+
+suite_e:
+  heads: ["linear"]
+  report_gaps: [1, 4, 8]
+  hidden_dim: 64
+  epochs: 3
+  patience: 2

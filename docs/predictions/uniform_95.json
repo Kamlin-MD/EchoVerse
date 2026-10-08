@@ -1,0 +1,64 @@
+{
+  "registered_at": "2026-09-10T16:14:43.524289+00:00",
+  "arm": "echoverse_uniform_95",
+  "measured": {
+    "cycle_return": 0.2895965665035571,
+    "n_studies": 192
+  },
+  "inputs": {
+    "embedding_cache": "outputs/probe_results/embedding_cache/echoverse_uniform_95__val__faf2ec724da71330.pt",
+    "embedding_cache_sha256": "039c809901b4bcad4d64dec1731ec7fac8c61f36c22b306dfcd53690e65092c8",
+    "period_reference": "outputs/probe_results/ssim_reference/period_reference.csv",
+    "period_reference_sha256": "0aed188d7b5b160cb027e6aaae4908cabf5f1dfe056514b41271f66387dec1a8"
+  },
+  "prediction": {
+    "primary": "ordering",
+    "predicted_order_by_phase1_crps_best_first": [
+      "echoverse_uniform_95",
+      "echoverse_uniform_90",
+      "echoverse_flow_75"
+    ],
+    "beats": [
+      "echoverse_uniform_90",
+      "echoverse_flow_75"
+    ],
+    "loses_to": [],
+    "indicative_phase1_crps": 0.1782,
+    "indicative_basis": "linear through two known arms; two points, so the number is illustrative and the ordering is the claim"
+  },
+  "b1_linear_top1": {
+    "arm": 0.5121951219512195,
+    "reference_arms": {
+      "echoverse_uniform_90": 0.5121951219512195,
+      "echoverse_flow_75": 0.5073170731707317
+    },
+    "pairwise": {
+      "echoverse_uniform_90": {
+        "diff": 0.0,
+        "ci": [
+          -0.024390243902439025,
+          0.024390243902439025
+        ],
+        "separates": false,
+        "b1_favours": null,
+        "cycle_return_favours": "echoverse_uniform_95"
+      },
+      "echoverse_flow_75": {
+        "diff": 0.004878048780487805,
+        "ci": [
+          -0.02926829268292683,
+          0.03902439024390244
+        ],
+        "separates": false,
+        "b1_favours": null,
+        "cycle_return_favours": "echoverse_uniform_95"
+      }
+    },
+    "agrees_with_cycle_return": {
+      "echoverse_uniform_90": null,
+      "echoverse_flow_75": null
+    }
+  },
+  "falsified_if": "the arm's Phase-1 CRPS does not fall in the predicted order relative to echoverse_uniform_90, echoverse_flow_75",
+  "notes": "cycle_return uses no ED/ES annotations \u2014 only chunk embeddings and a cardiac period measured from raw pixels. Registered before any fine-tuning of this arm."
+}
