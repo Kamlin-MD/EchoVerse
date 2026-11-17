@@ -21,6 +21,7 @@ abstract: >-
   weights.
 type: software
 version: 1.0.0
+doi: "10.5281/zenodo.24310922"
 date-released: "2026-10-08"
 license: MIT
 repository-code: "https://github.com/Kamlin-MD/EchoVerse"
@@ -30,10 +31,13 @@ authors:
     orcid: "https://orcid.org/0000-0002-1366-8451"
   - family-names: Arnab
     given-names: Anurag
+    orcid: "https://orcid.org/0000-0002-5216-4838"
   - family-names: Herbst
     given-names: Philip
+    orcid: "https://orcid.org/0000-0002-7111-1993"
   - family-names: Theart
     given-names: Rensu
+    orcid: "https://orcid.org/0000-0003-0508-1690"
 keywords:
   - echocardiography
   - self-supervised learning

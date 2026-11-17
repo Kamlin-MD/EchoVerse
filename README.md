@@ -8,6 +8,8 @@ frame-level labels: training uses study-level EDV and ESV only.
 
 This repository is the code release (version 1.0.0) accompanying the manuscript
 
+- **Zenodo archive:** `https://doi.org/10.5281/zenodo.24310922`
+
 > K. Ekambaram, A. Arnab, P. Herbst, R. Theart. *EchoVerse: Segmentation-Free
 > Quantile-Temporal Readout of EDV/ESV for Inspectable Ejection Fraction and
 > Uncertainty in Echocardiography.* Manuscript for IEEE Transactions on

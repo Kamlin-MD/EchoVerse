@@ -13,7 +13,7 @@ other hash and compares.
 
 ## Contents at a glance
 
-- **204 files** (excluding this manifest), 1844 KiB total
+- **204 files** (excluding this manifest), 1845 KiB total
 - Every file is source code, configuration, documentation or release metadata
 - **No** data, imaging, clinical text, record-level outputs or model weights
 - Largest file is 68 KiB
@@ -56,12 +56,12 @@ No third-party source code is vendored into this repository.
 |---|---:|---|
 | `.github/workflows/ci.yml` | 2954 | `09d69fbf1611c8ca4addf934a0b56025cbc01c5d7b8f4a65b78f65b7a8471b38` |
 | `.gitignore` | 1776 | `94a9e90867ae4a1b750d7cd9b13c21419d9bcca40286aa9b7e09fa49be93431a` |
-| `.zenodo.json` | 2864 | `7215fd400b14227ffd9ab06a04d7056491412efa7bf7645ea575ef58c5b73546` |
-| `CHANGELOG.md` | 4476 | `c41ef9e1b2c63f2ef90f814560db5e5cd19d16f1c00ca96574ff55e1862240f2` |
-| `CITATION.cff` | 5406 | `6c3b90c3b8607adf9d44535f9495fc6b911f9f1a289bb61766c3108202565b94` |
+| `.zenodo.json` | 3050 | `f0b0cd0043a7027e1184f25ba40fbe352fab5468d49e1b857499c5dc29b2c524` |
+| `CHANGELOG.md` | 4476 | `6b397fdd3bdf8261e31230553bf4ca84df29b8328c496728e0d1faefd7902e81` |
+| `CITATION.cff` | 5590 | `84992fb6801c214651b9118ffe74bc30ece8b4459abbf15abd6e11ec005c9af1` |
 | `DATA_AND_MODEL_AVAILABILITY.md` | 5911 | `19049d76e9712b1912d91e6cd965ba519c831813f3f19ba6b8dbeb4fd590fdd3` |
 | `LICENSE` | 1073 | `a3b1a0950ff9dfd736631f16f1a1332ff708ccf38bfbd893eff1ea106f754cc9` |
-| `README.md` | 11348 | `f22937dfd5030e529ccfc016143063b4df9a0af90bf27e8bf454d672e1089b23` |
+| `README.md` | 11413 | `ac98fd2afc96f5dc355d45a97f3177f15574f5c86be50b544af8e2f5506d2e7c` |
 | `REPRODUCIBILITY.md` | 18653 | `020b8eeb9a09f26582a19d02ef2c830af121cf46168223008caff0616098040d` |
 | `docs/ablations.md` | 15420 | `f3681381b7b99d95e93c56c13e81f96c86db02e8a0cd67e6884ef722d60e2a94` |
 | `docs/checkpoint_lineage.md` | 12228 | `64f289f162f17c7365e819f35b3e79941ada844698b236779600d9bded58c644` |

@@ -27,7 +27,7 @@ project uses [Semantic Versioning](https://semver.org/).
 - `scripts/analyse_clinical_utility.py` reports only the VAL-fitted additive EF
   offset diagnostic.
 
-## [1.0.0] — unreleased
+## [1.0.0] — 2026-12-01
 
 Code release accompanying the EchoVerse manuscript (IEEE Transactions on Medical
 Imaging).
