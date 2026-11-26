@@ -146,7 +146,7 @@ data-order uncertainty; they are reported separately.
 ## 5. Encoders and transfer
 
 `probes/configs/registry.yaml` probes a randomly initialised encoder, the six
-EchoVerse MAE encoders (uniform and flow-guided masking at 50%, 75% and 90%) and
+EchoVerse MAE encoders (uniform and motion-guided masking at 50%, 75% and 90%; the latter are the `flow_*` arms) and
 four external encoders (VideoMAE-Base SSv2 and Kinetics-400, ViViT-Base Kinetics,
 ViT-Base ImageNet); the manuscript's temporal-probe profile comes from this
 sweep. All share the target architecture

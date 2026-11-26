@@ -265,7 +265,7 @@ random tube masking at 50%, 75%, 90% and 95%, and masking weighted towards
 high-motion tubelets by TV-L1 optical-flow magnitude at 50%, 75% and 90%
 (`configs/pretrain/{uniform,flow}_{50,75,90}.yaml`,
 `configs/pretrain/uniform_95.yaml`; `masking_strategy` is `uniform_random` or
-`flow_guided`). The flow-weighted arms read per-study flow sidecars produced by
+`flow_guided`). The motion-guided arms read per-study optical-flow sidecars produced by
 `scripts/compute_flow_raw.py`. All arms reconstruct [0,1]-scaled intensities
 without per-patch normalisation (masked MSE).
 

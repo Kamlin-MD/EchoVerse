@@ -163,7 +163,8 @@ The masking comparison pretrains the same architecture under the same
 configuration, TRAIN split, seed and budget, changing only the masking strategy
 and ratio ([`configs/pretrain/`](../configs/pretrain/)). The initialisation
 comparison adds a randomly initialised encoder and two converted VideoMAE-Base
-checkpoints. The probe suite and the encoder pointing game identify encoders by
+checkpoints. The manuscript's *motion-r* encoders are the `flow_r` arms below, and its
+*uniform-r* encoders the `uniform_r` arms. The probe suite and the encoder pointing game identify encoders by
 arm name; this table maps each arm to its encoder file.
 
 | Arm | Encoder | SHA-256 of `final_encoder_only.pt` |
@@ -172,9 +173,9 @@ arm name; this table maps each arm to its encoder file.
 | `uniform_75` | Uniform random masking, 75% | `68e0e4b976511c079540af14403a02e5292110ceb845d09db60559a84ca8c8bd` |
 | `uniform_90` | Uniform random masking, 90% (reported) | `aab5191fdcb85c52a1ac830170fed12f2d20d05e13f0a5359389f8118ebdabde` |
 | `uniform_95` | Uniform random masking, 95% | `0968e0f70f0d2747f8af6a26ae4b99944336e6fb5f75d4607218f04a4f5859f1` |
-| `flow_50` | Flow-guided masking, 50% | `674be3c239a5b6ca1d9f7f9061baccc44aca907007530e186eed81e39cbbe77c` |
-| `flow_75` | Flow-guided masking, 75% | `62a92f44966c5ff88b6876b9efa1cd9406e6225779dab2dadc4026d351c81fd3` |
-| `flow_90` | Flow-guided masking, 90% | `3af0f558ed18c20a1e0ee3a8bc85d572b69f8005d29ee1e71f898bd042e198dc` |
+| `flow_50` | Motion-guided (optical-flow) masking, 50% | `674be3c239a5b6ca1d9f7f9061baccc44aca907007530e186eed81e39cbbe77c` |
+| `flow_75` | Motion-guided (optical-flow) masking, 75% | `62a92f44966c5ff88b6876b9efa1cd9406e6225779dab2dadc4026d351c81fd3` |
+| `flow_90` | Motion-guided (optical-flow) masking, 90% | `3af0f558ed18c20a1e0ee3a8bc85d572b69f8005d29ee1e71f898bd042e198dc` |
 | `random_init` | Untrained EchoVerse encoder | `1c949ff9a9792726ff62b139dc2fa71592a3b956d1bc75760b51fa94d6262bdd` |
 | `videomae_base_k400_full` | VideoMAE-Base, Kinetics-400, converted | `7a5e119de29ff8b4530b1f54c224b606cb114bef06ae45c1c1bbd1d0e9556390` |
 | `videomae_base_ssv2_full` | VideoMAE-Base, Something-Something V2, converted | `ae97a59abe7049c47e2b99c67dbca9a8a014ae4f6d8390f92312549b0d7bdef6` |

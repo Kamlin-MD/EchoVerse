@@ -44,6 +44,14 @@ to EF. The evaluation CLI uses the copula for cohort-level EF scores; it does
 not write per-study EF intervals. Details:
 [docs/inference_and_uncertainty.md](docs/inference_and_uncertainty.md).
 
+**Naming.** The manuscript calls the pretrained encoders *uniform-r* and
+*motion-r*, for uniform and motion-guided tube masking at ratio *r*. Motion is
+measured as TV-L1 optical-flow magnitude per tubelet, so in this repository the
+motion-guided arms are named `flow_r` (`masking_strategy: flow_guided`, configs
+`configs/pretrain/flow_{50,75,90}.yaml`); the uniform arms are `uniform_r`
+(`masking_strategy: uniform_random`). The identifiers are kept so that configs,
+checkpoint hashes and the archived release stay traceable.
+
 ## Installation
 
 Python 3.12 and pip. Install with pip only: a conda install of a package that
@@ -167,7 +175,7 @@ src/echoverse_mae/
   inference/         window policies, latent curves, cycle analysis, beat read-out
   losses/            pinball loss
   metrics/           approximate CRPS, WIS, signed bias, bootstrap statistics
-  masking/           flow-guided masking (masking comparison)
+  masking/           motion-guided (optical-flow) masking (masking comparison)
   interpretability/  attention read-out, integrated gradients
   utils/             seeding, provenance, checkpointing, schedules, tracking, normalisation
   viz/               reconstruction panels

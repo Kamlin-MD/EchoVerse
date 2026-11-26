@@ -13,7 +13,7 @@ other hash and compares.
 
 ## Contents at a glance
 
-- **204 files** (excluding this manifest), 1845 KiB total
+- **204 files** (excluding this manifest), 1846 KiB total
 - Every file is source code, configuration, documentation or release metadata
 - **No** data, imaging, clinical text, record-level outputs or model weights
 - Largest file is 68 KiB
@@ -57,20 +57,20 @@ No third-party source code is vendored into this repository.
 | `.github/workflows/ci.yml` | 2954 | `09d69fbf1611c8ca4addf934a0b56025cbc01c5d7b8f4a65b78f65b7a8471b38` |
 | `.gitignore` | 1776 | `94a9e90867ae4a1b750d7cd9b13c21419d9bcca40286aa9b7e09fa49be93431a` |
 | `.zenodo.json` | 3050 | `f0b0cd0043a7027e1184f25ba40fbe352fab5468d49e1b857499c5dc29b2c524` |
-| `CHANGELOG.md` | 4476 | `6b397fdd3bdf8261e31230553bf4ca84df29b8328c496728e0d1faefd7902e81` |
-| `CITATION.cff` | 5590 | `84992fb6801c214651b9118ffe74bc30ece8b4459abbf15abd6e11ec005c9af1` |
+| `CHANGELOG.md` | 4693 | `61075718e09e80707ed055de8cdffc8403057e86a621cde6fd5b1aa0dbf7c9fb` |
+| `CITATION.cff` | 5590 | `c02dd2fb5fdcce24d798f69981be1d15c278b6c541977885d635a32c95a7eaeb` |
 | `DATA_AND_MODEL_AVAILABILITY.md` | 5911 | `19049d76e9712b1912d91e6cd965ba519c831813f3f19ba6b8dbeb4fd590fdd3` |
 | `LICENSE` | 1073 | `a3b1a0950ff9dfd736631f16f1a1332ff708ccf38bfbd893eff1ea106f754cc9` |
-| `README.md` | 11413 | `ac98fd2afc96f5dc355d45a97f3177f15574f5c86be50b544af8e2f5506d2e7c` |
+| `README.md` | 11957 | `6c6f0b46370861e4569dc53078022e2e7d9648a53b8268881abaa465cb987b2f` |
 | `REPRODUCIBILITY.md` | 18653 | `020b8eeb9a09f26582a19d02ef2c830af121cf46168223008caff0616098040d` |
-| `docs/ablations.md` | 15420 | `f3681381b7b99d95e93c56c13e81f96c86db02e8a0cd67e6884ef722d60e2a94` |
-| `docs/checkpoint_lineage.md` | 12228 | `64f289f162f17c7365e819f35b3e79941ada844698b236779600d9bded58c644` |
+| `docs/ablations.md` | 15428 | `f229ab468df5ff3c7edf754979dfbaf0b9c75f5df070c3d485c018bf07a7760a` |
+| `docs/checkpoint_lineage.md` | 12396 | `c1f76f00079308a6f9f8b0e6ea0efafd13008619e66e81e0fa83cbfcc92c671c` |
 | `docs/distribution_shift_bias.md` | 7239 | `3ff4f39114402fc2898fdf403d509724a4d1b8eedda312740293406f7c87b772` |
 | `docs/inference_and_uncertainty.md` | 14467 | `329e1ddea7d0a7991fcc2bedcdd3e90c11dec54d4e4cbf4d0478c5b7a0fa7964` |
 | `docs/interpretability.md` | 15032 | `9d1ccda763fe3b109044c868d5aebb3dd6d1c8641c9ea441099a44b6d1b682c8` |
 | `docs/phase3_adaptation.md` | 15308 | `1b7ab6c6cec2c0eb0544002117b5e853633e34703c98d1f1235c64172a0ef44d` |
-| `docs/preprocessing.md` | 20364 | `6966abf5bb5560e06f4bcc4bb3bb7758f71b9a4e23d8af3adc9c1d91c61228f8` |
-| `docs/probe_suite_design.md` | 12266 | `ec77d63ea49bd73f04518fbaa1dd6547c4c49c125546ab79dfe271c396809f4c` |
+| `docs/preprocessing.md` | 20399 | `0432dc2c418a31afc178314e3599e1798a7cd8740b7c58348edfb173405262ab` |
+| `docs/probe_suite_design.md` | 12302 | `2b58b41fe0d88c7318feeb7f01836b76cbb68653f594643a1e69d657d76a6bc1` |
 | `docs/temporal_analyses.md` | 10347 | `d58a985549a49d3957675e90376267baf1165b675c4b39bcea49e719bbcbad6c` |
 | `pyproject.toml` | 4007 | `0352a128c7e2effcf7e5e2b20a09c6e54be31d2a59530f6b8cc8912ecacfe1c6` |
 | `requirements-lock-published.txt` | 3410 | `db30de5985ba27cd95c1cc17cf8b6dc8cb176fbbfe7f5259b59a74b157a0a2b3` |
@@ -220,7 +220,7 @@ No third-party source code is vendored into this repository.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `probes/README.md` | 6381 | `603d73c1737b4ffcb8c5122a9f5b5be6a6e568c938621aa2f4a67f1b7dc0c8bd` |
+| `probes/README.md` | 6409 | `a7f755ffa4c616154c24056689f7cad35ef5e1113d94e7bb18fc66300d04a342` |
 | `probes/configs/registry.yaml` | 7451 | `654cb377badf8eeff6a978f5763a2b8de4432c8612fab6cefac9ed2b0fe5b10e` |
 | `probes/configs/smoke_test.yaml` | 1419 | `57941c475dd2643a6abe6b65e073563d071ead89d6a2301eb3aa68fab18b1002` |
 | `probes/echoverse_probe_suite/__init__.py` | 460 | `b00b73e7dbccc0ce12f85e7867cfd4b49d5b62040d6a89cc10fe5939455c25f0` |

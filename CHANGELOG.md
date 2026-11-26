@@ -21,6 +21,9 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Documentation names the masking arms as the manuscript does: *motion-guided*
+  (optical-flow) masking for the `flow_*` arms. The README gives the mapping;
+  identifiers, configs and checkpoint hashes are unchanged.
 - uniform-95 pretraining is part of `scripts/run_pretrain_grid.sh`.
 - `scripts/run_probe_grid.sh` runs the manuscript probe sweep and its summary
   only.
