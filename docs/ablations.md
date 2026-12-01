@@ -219,7 +219,8 @@ include `ECHOVERSE_RA_FT`, `ECHOVERSE_RA_EVAL`, `ECHOVERSE_RA_SWEEPS`,
 ESV, non-positive volumes, EF outside [0, 1)), CRPS, WIS, MAE, signed bias,
 interval coverage and width, and EF coverage and width over `--rho_sweep`. For
 volume arms the EF distribution is derived through the Gaussian copula
-(rho = 0.8, 2,000 samples); for EF arms it is fitted directly, so it needs no
+(rho = 0.8, the earlier working value, 2,000 samples; the reported model uses
+the VAL-selected 0.82, see `docs/inference_and_uncertainty.md`); for EF arms it is fitted directly, so it needs no
 dependence assumption.
 
 ### Summaries

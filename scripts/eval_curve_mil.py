@@ -166,7 +166,7 @@ def sample_correlated_edv_esv(
     esv_q: np.ndarray,
     taus: np.ndarray,
     n: int = 1000,
-    rho: float = 0.8,
+    rho: float = 0.82,
     clamp_min: float = 0.0,
     rng: Optional[np.random.Generator] = None,
 ) -> Tuple[np.ndarray, np.ndarray]:
@@ -889,7 +889,8 @@ def main():
                     help="Disable edge penalty in entropy scoring (default: disabled, pure entropy).")
 
     ap.add_argument("--taus", type=str, default="0.05,0.25,0.5,0.75,0.95")
-    ap.add_argument("--rho", type=float, default=0.8)
+    # Gaussian-copula correlation, selected on VAL by EF CRPS (scripts/analyse_copula_rho.py).
+    ap.add_argument("--rho", type=float, default=0.82)
     ap.add_argument("--ef_samples", type=int, default=2000)
 
     # Signed bias (prediction - reference) with a percentile bootstrap CI.

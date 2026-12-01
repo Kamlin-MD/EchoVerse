@@ -39,7 +39,7 @@ predicted directly. Its point estimate is the ratio of the median volumes,
     EF = 100 × (1 − ESV_0.5 / EDV_0.5)
 
 and its interval is obtained by coupling the EDV and ESV quantiles with a
-Gaussian copula (ρ = 0.8, 2,000 samples) and transforming each paired sample
+Gaussian copula (ρ = 0.82, selected on VAL by EF CRPS; 2,000 samples) and transforming each paired sample
 to EF. The evaluation CLI uses the copula for cohort-level EF scores; it does
 not write per-study EF intervals. Details:
 [docs/inference_and_uncertainty.md](docs/inference_and_uncertainty.md).
