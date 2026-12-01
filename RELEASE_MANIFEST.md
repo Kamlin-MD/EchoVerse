@@ -13,7 +13,7 @@ other hash and compares.
 
 ## Contents at a glance
 
-- **204 files** (excluding this manifest), 1845 KiB total
+- **206 files** (excluding this manifest), 1861 KiB total
 - Every file is source code, configuration, documentation or release metadata
 - **No** data, imaging, clinical text, record-level outputs or model weights
 - Largest file is 68 KiB
@@ -57,20 +57,20 @@ No third-party source code is vendored into this repository.
 | `.github/workflows/ci.yml` | 2954 | `09d69fbf1611c8ca4addf934a0b56025cbc01c5d7b8f4a65b78f65b7a8471b38` |
 | `.gitignore` | 1776 | `94a9e90867ae4a1b750d7cd9b13c21419d9bcca40286aa9b7e09fa49be93431a` |
 | `.zenodo.json` | 3050 | `f0b0cd0043a7027e1184f25ba40fbe352fab5468d49e1b857499c5dc29b2c524` |
-| `CHANGELOG.md` | 4476 | `6b397fdd3bdf8261e31230553bf4ca84df29b8328c496728e0d1faefd7902e81` |
-| `CITATION.cff` | 5590 | `84992fb6801c214651b9118ffe74bc30ece8b4459abbf15abd6e11ec005c9af1` |
+| `CHANGELOG.md` | 5324 | `0fe97c565206ff9b8e8c2a62a046771dd5380dc6d1ce5897400eecc1f84cffa9` |
+| `CITATION.cff` | 5590 | `c02dd2fb5fdcce24d798f69981be1d15c278b6c541977885d635a32c95a7eaeb` |
 | `DATA_AND_MODEL_AVAILABILITY.md` | 5911 | `19049d76e9712b1912d91e6cd965ba519c831813f3f19ba6b8dbeb4fd590fdd3` |
 | `LICENSE` | 1073 | `a3b1a0950ff9dfd736631f16f1a1332ff708ccf38bfbd893eff1ea106f754cc9` |
-| `README.md` | 11413 | `ac98fd2afc96f5dc355d45a97f3177f15574f5c86be50b544af8e2f5506d2e7c` |
+| `README.md` | 11986 | `358358e3089221e2f1c15eefc04c729db78b07bde11b7e866ec66427410577b5` |
 | `REPRODUCIBILITY.md` | 18653 | `020b8eeb9a09f26582a19d02ef2c830af121cf46168223008caff0616098040d` |
-| `docs/ablations.md` | 15420 | `f3681381b7b99d95e93c56c13e81f96c86db02e8a0cd67e6884ef722d60e2a94` |
-| `docs/checkpoint_lineage.md` | 12228 | `64f289f162f17c7365e819f35b3e79941ada844698b236779600d9bded58c644` |
+| `docs/ablations.md` | 15543 | `0ed63057a63e6964c81721fdc8639974dd9c774940c887e5907238cdf6746d6a` |
+| `docs/checkpoint_lineage.md` | 12396 | `c1f76f00079308a6f9f8b0e6ea0efafd13008619e66e81e0fa83cbfcc92c671c` |
 | `docs/distribution_shift_bias.md` | 7239 | `3ff4f39114402fc2898fdf403d509724a4d1b8eedda312740293406f7c87b772` |
-| `docs/inference_and_uncertainty.md` | 14467 | `329e1ddea7d0a7991fcc2bedcdd3e90c11dec54d4e4cbf4d0478c5b7a0fa7964` |
+| `docs/inference_and_uncertainty.md` | 16502 | `84b3dad993e4d80bca471aa7007a6a83f50c083699d6db28307ffd9743fd8170` |
 | `docs/interpretability.md` | 15032 | `9d1ccda763fe3b109044c868d5aebb3dd6d1c8641c9ea441099a44b6d1b682c8` |
 | `docs/phase3_adaptation.md` | 15308 | `1b7ab6c6cec2c0eb0544002117b5e853633e34703c98d1f1235c64172a0ef44d` |
-| `docs/preprocessing.md` | 20364 | `6966abf5bb5560e06f4bcc4bb3bb7758f71b9a4e23d8af3adc9c1d91c61228f8` |
-| `docs/probe_suite_design.md` | 12266 | `ec77d63ea49bd73f04518fbaa1dd6547c4c49c125546ab79dfe271c396809f4c` |
+| `docs/preprocessing.md` | 20399 | `0432dc2c418a31afc178314e3599e1798a7cd8740b7c58348edfb173405262ab` |
+| `docs/probe_suite_design.md` | 12302 | `2b58b41fe0d88c7318feeb7f01836b76cbb68653f594643a1e69d657d76a6bc1` |
 | `docs/temporal_analyses.md` | 10347 | `d58a985549a49d3957675e90376267baf1165b675c4b39bcea49e719bbcbad6c` |
 | `pyproject.toml` | 4007 | `0352a128c7e2effcf7e5e2b20a09c6e54be31d2a59530f6b8cc8912ecacfe1c6` |
 | `requirements-lock-published.txt` | 3410 | `db30de5985ba27cd95c1cc17cf8b6dc8cb176fbbfe7f5259b59a74b157a0a2b3` |
@@ -134,6 +134,7 @@ No third-party source code is vendored into this repository.
 | `scripts/analyse_alpha_training_sweep.py` | 7789 | `6d169b9f0e0c75e624f4ebeb9484677639eebfbbf69317456fd438d94573abdc` |
 | `scripts/analyse_clinical_utility.py` | 4808 | `87f2e89048f93058b57fcf6e4df9672f9188434354ed530e7c35e4634a9cbadc` |
 | `scripts/analyse_convention_adaptation.py` | 28886 | `6cadba2e8dc6c38d2c3501b1630c7fa9b2d962ccf657eb4730ca69bb8dee8308` |
+| `scripts/analyse_copula_rho.py` | 10674 | `e23bc30dcfe46f4df376bf928ea357b5664923e9fd4ef2e21d336ec1d5d8faa8` |
 | `scripts/analyse_ef_coupling.py` | 15433 | `3d53f07ae2218b39130b60d0307c2659ea2482a91a7299f3d5cc1134a46f02bd` |
 | `scripts/analyse_probe_downstream_association.py` | 12068 | `4b195d496fdbd97d6d8000cf6217b95d6a9138a1ffe332e1e2541c0030a6b8eb` |
 | `scripts/audit_attention_heads.py` | 10882 | `bb87f95c5dc33b86bb035efd75644f497b347bf95c945bb6129ede5f1f7e1b50` |
@@ -149,7 +150,7 @@ No third-party source code is vendored into this repository.
 | `scripts/encode_frozen_embeddings.py` | 8629 | `b8fb6a1a76a33de5bcdeb1b360b217a71d0c6c0cd1b8a7345ff6307c05074735` |
 | `scripts/eval_beat_readout.py` | 6843 | `81f633ae24fff9685f869d273939f0a6b6d36a1ef7af58707ffe3c5e27ec46f4` |
 | `scripts/eval_beat_readout_cross_policy.py` | 3623 | `ebabd4974f295aefe93017a61821411ff4727f80c8d71145cfc0f4ec6ecf6448` |
-| `scripts/eval_curve_mil.py` | 69407 | `841bfa8c1f441ed0faf693c0728dbd2004c5be10b3de4eb33c6ae6b5e7b28d81` |
+| `scripts/eval_curve_mil.py` | 69504 | `297ad46bdbaeab5a6a1a256373bea882dd0f85357aa0f86c2c79d1a1788dc2f5` |
 | `scripts/eval_cycle_pairs.py` | 50497 | `7a4f70b5d3e3bf7973fdd7822b7ab1fd89d449bde09a73c407cdd9ab714c86e8` |
 | `scripts/eval_cycle_shift_equivariance.py` | 24449 | `fbb84031922109f2beff755adb39edf6c72a80cc9129816c30f9f3b3aca9df4e` |
 | `scripts/eval_gsa_spatial.py` | 33935 | `3456c0398e89ba4cafac42b5a16d27f8d65e7be8e198240905392ca9ad1b0a10` |
@@ -220,7 +221,7 @@ No third-party source code is vendored into this repository.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `probes/README.md` | 6381 | `603d73c1737b4ffcb8c5122a9f5b5be6a6e568c938621aa2f4a67f1b7dc0c8bd` |
+| `probes/README.md` | 6409 | `a7f755ffa4c616154c24056689f7cad35ef5e1113d94e7bb18fc66300d04a342` |
 | `probes/configs/registry.yaml` | 7451 | `654cb377badf8eeff6a978f5763a2b8de4432c8612fab6cefac9ed2b0fe5b10e` |
 | `probes/configs/smoke_test.yaml` | 1419 | `57941c475dd2643a6abe6b65e073563d071ead89d6a2301eb3aa68fab18b1002` |
 | `probes/echoverse_probe_suite/__init__.py` | 460 | `b00b73e7dbccc0ce12f85e7867cfd4b49d5b62040d6a89cc10fe5939455c25f0` |
@@ -251,6 +252,7 @@ No third-party source code is vendored into this repository.
 | `tests/test_build_ed_es_labels.py` | 3712 | `f86af3b70d5ddf0dc97f30d514d551ecaa84ade1796872e8c18438ea1682ba08` |
 | `tests/test_build_tracing_masks.py` | 2954 | `268dbc8a97bbe04f152ca8314fed07c91df846ca3497b15646b5adc194906a5e` |
 | `tests/test_checkpoint_transfer.py` | 9251 | `684cdbbb7a465a1dd3c509c5fc6666ab3017fc573e2e4eab9e34284f257df449` |
+| `tests/test_copula_rho.py` | 2683 | `99a60bf897f9948a0527c33be74dd3bef9d9896f63c7a189d85ecc499497b2e2` |
 | `tests/test_cycle_pairs.py` | 12356 | `d26430e128fa8760f62843d39a808f2a75facf80fc68b0c502d5d16f47658c96` |
 | `tests/test_cycle_shift_equivariance.py` | 10044 | `99eb0ab7b771d44cbde90969cc03ecd03b3d4a4b424f45129961612cc10a76df` |
 | `tests/test_ef_coupling.py` | 4513 | `a63c6866b488f198ae5fe4fdd13dc3d1609b09c16910ecd8e6d04125ec9c3eb5` |

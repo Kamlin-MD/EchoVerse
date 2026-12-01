@@ -219,7 +219,8 @@ include `ECHOVERSE_RA_FT`, `ECHOVERSE_RA_EVAL`, `ECHOVERSE_RA_SWEEPS`,
 ESV, non-positive volumes, EF outside [0, 1)), CRPS, WIS, MAE, signed bias,
 interval coverage and width, and EF coverage and width over `--rho_sweep`. For
 volume arms the EF distribution is derived through the Gaussian copula
-(rho = 0.8, 2,000 samples); for EF arms it is fitted directly, so it needs no
+(rho = 0.8, the earlier working value, 2,000 samples; the reported model uses
+the VAL-selected 0.82, see `docs/inference_and_uncertainty.md`); for EF arms it is fitted directly, so it needs no
 dependence assumption.
 
 ### Summaries
@@ -265,7 +266,7 @@ random tube masking at 50%, 75%, 90% and 95%, and masking weighted towards
 high-motion tubelets by TV-L1 optical-flow magnitude at 50%, 75% and 90%
 (`configs/pretrain/{uniform,flow}_{50,75,90}.yaml`,
 `configs/pretrain/uniform_95.yaml`; `masking_strategy` is `uniform_random` or
-`flow_guided`). The flow-weighted arms read per-study flow sidecars produced by
+`flow_guided`). The motion-guided arms read per-study optical-flow sidecars produced by
 `scripts/compute_flow_raw.py`. All arms reconstruct [0,1]-scaled intensities
 without per-patch normalisation (masked MSE).
 

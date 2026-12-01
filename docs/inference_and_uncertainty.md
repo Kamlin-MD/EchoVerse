@@ -47,14 +47,53 @@ The EF point estimate is the ratio of the median volumes,
 
 The EF interval is propagated from the two volume marginals by
 `sample_correlated_edv_esv` in `scripts/eval_curve_mil.py`. It draws 2,000
-pairs per study from a Gaussian copula with rho = 0.8 (`--ef_samples`,
+pairs per study from a Gaussian copula with rho = 0.82 (`--ef_samples`,
 `--rho`), inverts each marginal by linear interpolation between the five
 predicted quantiles (0.05-0.95) with constant tails beyond the outermost ones,
 constrains samples to `0 <= ESV <= EDV`, and reads EF quantiles from the
 per-sample ratio. Interpolation, tail handling, the physical constraint and
-the assumed dependence all shape the interval. The volume marginals do not identify rho;
-sensitivity to it is evaluated by `scripts/eval_readout_arms.py` (`--rho`,
-plus a sweep reported under `ef_rho_sweep`).
+the dependence all shape the interval.
+
+### Selecting rho
+
+The volume marginals alone do not identify rho. Paired references do: rho is the
+dependence between where a study's reference EDV and ESV fall within the
+model's own predicted marginals. It is neither the between-patient EDV-ESV
+correlation (the marginals already condition on the video) nor the
+repeat-reader correlation (one reference pair per study cannot identify that).
+Assuming one copula for all studies, it is estimated from one pair per study
+across many studies, as an effective dependence of the model-reference pairing.
+
+`scripts/analyse_copula_rho.py` selects it on VAL. It reads the per-study
+volume quantiles in `predictions.csv`, holds them fixed, and scores the EF
+draws at each rho on a 0.01 grid. The scores are the exact sample CRPS (energy
+form, which includes the tails, where rho acts) and the 50% and 90% interval
+scores. The draws use common random numbers across rho. rho is the CRPS argmin,
+with a study bootstrap of the argmin. Other cohorts are scored at that value and
+their own argmins are printed as diagnostics; they select nothing. As a
+cross-check it also reports a rank-based copula estimate: Kendall's tau of the
+reference PITs, restricted to interior PITs because the flat tails censor the
+rest.
+
+```bash
+python scripts/analyse_copula_rho.py \
+    --cohort val=outputs/eval/echonet_val_entropy/predictions.csv \
+    --cohort test=outputs/eval/echonet_test_entropy/predictions.csv \
+    --select val --out outputs/paper/copula_rho
+```
+
+For the reported model (uniform-90, `entropy_top3`), VAL selects rho = 0.82
+(bootstrap 0.81-0.84). The interval scores give 0.80 (50%) and 0.83 (90%), and
+the PIT cross-check gives 0.80. CRPS is flat near the optimum: the earlier
+working value of 0.8 costs 0.003 pp, with an interval that includes zero.
+Under external shift the CRPS-optimal value falls (0.67 against the MIMIC
+biplane reference and 0.61 against A4C, zero-shot), which is why rho is
+reported as a property of the model-reference pairing and not carried across
+sites unexamined.
+
+The read-out ablation (`scripts/eval_readout_arms.py`) still defaults to rho =
+0.8 and sweeps `--rho_sweep`. Its manuscript table reports no rho-dependent
+quantity.
 
 The copula draws use a fixed seed (42) and are drawn as one block across all
 evaluated studies. A study's draws therefore depend on its position in the

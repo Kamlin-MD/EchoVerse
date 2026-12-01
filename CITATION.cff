@@ -22,7 +22,7 @@ abstract: >-
 type: software
 version: 1.0.0
 doi: "10.5281/zenodo.24310922"
-date-released: "2026-10-08"
+date-released: "2026-12-01"
 license: MIT
 repository-code: "https://github.com/Kamlin-MD/EchoVerse"
 authors:

@@ -55,7 +55,7 @@ whole sequence:
 
 * **Interpolation artefacts.** Squeezing a 250-frame study into 32 frames by
   index resampling or interpolation changes the apparent heart rate and blurs wall
-  motion, which is the signal flow-guided masking is designed to learn.
+  motion, which is the signal motion-guided (optical-flow) masking is designed to learn.
 
 `scripts/preprocess_to_npz.py` asserts that the output frame count equals the
 input frame count and fails the record otherwise. `tests/test_preprocessing_contract.py`
@@ -188,7 +188,7 @@ set states which segmenter produced it.
 
 ## 4. Stage 3 — Optical flow sidecars
 
-Flow-guided masking needs per-frame motion magnitude, precomputed over the
+Motion-guided masking (`flow_guided`) needs per-frame motion magnitude, precomputed over the
 **full-length** masked sequence (TV-L1, which lives in OpenCV's contrib modules —
 verify with `python -c "import cv2; cv2.optflow.DualTVL1OpticalFlow_create()"`, and
 see [REPRODUCIBILITY.md](../REPRODUCIBILITY.md#environment) if that raises):

@@ -6,6 +6,21 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/analyse_copula_rho.py` selects the Gaussian-copula correlation that
+  joins the EDV and ESV marginals into EF. It holds the marginals fixed and
+  takes the VAL argmin of the sample EF CRPS, with a study bootstrap,
+  interval-score and PIT cross-checks, and diagnostic scoring of other cohorts.
+
+### Changed
+
+- The EF copula correlation is now selected on VAL (rho = 0.82, bootstrap
+  0.81-0.84), not assumed at 0.8. `scripts/eval_curve_mil.py` defaults to
+  `--rho 0.82`. Volume predictions, the EF point estimate and every
+  volume metric are unchanged. Only EF interval coverage, width and EF CRPS
+  move.
+
 ### Removed
 
 - Analyses that do not contribute to the manuscript: the prediction-registration
@@ -21,6 +36,9 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Documentation names the masking arms as the manuscript does: *motion-guided*
+  (optical-flow) masking for the `flow_*` arms. The README gives the mapping;
+  identifiers, configs and checkpoint hashes are unchanged.
 - uniform-95 pretraining is part of `scripts/run_pretrain_grid.sh`.
 - `scripts/run_probe_grid.sh` runs the manuscript probe sweep and its summary
   only.

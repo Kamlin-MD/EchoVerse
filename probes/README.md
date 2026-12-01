@@ -77,7 +77,7 @@ and override only what differs, so shared settings are defined in one place.
 
 | Config | Encoders | Suites | Used in the manuscript |
 |---|---|---|---|
-| `registry.yaml` | random init, six EchoVerse MAEs (uniform and flow-guided, 50/75/90%), four external encoders (full transfer) | A, B1, B2; seeds 0-4 | yes |
+| `registry.yaml` | random init, six EchoVerse MAEs (uniform and motion-guided, 50/75/90%; motion-guided = `flow_*`), four external encoders (full transfer) | A, B1, B2; seeds 0-4 | yes |
 | `smoke_test.yaml` | a handful of studies, all suites | A, B1, B2 | no (code-path check only) |
 
 ## Running
