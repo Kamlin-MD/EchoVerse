@@ -149,7 +149,14 @@ data-order uncertainty; they are reported separately.
 EchoVerse MAE encoders (uniform and motion-guided masking at 50%, 75% and 90%; the latter are the `flow_*` arms) and
 four external encoders (VideoMAE-Base SSv2 and Kinetics-400, ViViT-Base Kinetics,
 ViT-Base ImageNet); the manuscript's temporal-probe profile comes from this
-sweep. All share the target architecture
+sweep. uniform-95, pretrained after this sweep ran, is probed under identical
+settings by `probes/configs/registry_sweep_a_uniform95.yaml`, which re-measures
+uniform-90 as a reference: Suites A and B1 reproduce to < 0.001, and Suite B2
+agrees within one seed SD (its head training is not bit-deterministic on GPU).
+For the c4 pointing column, the ViViT and ViT checkpoints are exported by
+`scripts/export_baseline_encoders.py` and read out by the `gsa_pretrain` stage of
+`scripts/run_paper_analysis.sh`. They are not fine-tuned: their temporal probes
+are at the random-initialisation level. All share the target architecture
 (ViT-B, 12 blocks, 12 heads, tubelet 2 x 8 x 8, input 1 x 32 x 112 x 112).
 
 External checkpoints are converted by `scripts/convert_external_encoders.py`
@@ -181,9 +188,11 @@ validation approximate CRPS across encoders, and reports Spearman's rho with an
 exact two-sided permutation p-value over all orderings. The arms file lists
 each arm's probe encoder id, its group and its Phase-1 run directory (or, for
 the initialisation controls, the arm name in the `finetune_val.csv` written by
-`scripts/summarise_pretraining_ablation.py`). Over the seven encoders with both
-quantities this gives rho = -0.929 (p = 0.0067), and over the four
-echo-pretrained arms rho = -0.80 (p = 0.333).
+`scripts/summarise_pretraining_ablation.py`). Over the ten encoders with both
+quantities this gives rho = -0.806 (p = 0.0072), and over the seven
+echo-pretrained arms rho = -0.46 (p = 0.30). The probe separates echo from
+general-domain pretraining more clearly than it ranks echo arms against one
+another.
 
 ## 7. Code and tests
 

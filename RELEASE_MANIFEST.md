@@ -13,7 +13,7 @@ other hash and compares.
 
 ## Contents at a glance
 
-- **206 files** (excluding this manifest), 1861 KiB total
+- **207 files** (excluding this manifest), 1868 KiB total
 - Every file is source code, configuration, documentation or release metadata
 - **No** data, imaging, clinical text, record-level outputs or model weights
 - Largest file is 68 KiB
@@ -57,20 +57,20 @@ No third-party source code is vendored into this repository.
 | `.github/workflows/ci.yml` | 2954 | `09d69fbf1611c8ca4addf934a0b56025cbc01c5d7b8f4a65b78f65b7a8471b38` |
 | `.gitignore` | 1776 | `94a9e90867ae4a1b750d7cd9b13c21419d9bcca40286aa9b7e09fa49be93431a` |
 | `.zenodo.json` | 3050 | `f0b0cd0043a7027e1184f25ba40fbe352fab5468d49e1b857499c5dc29b2c524` |
-| `CHANGELOG.md` | 5324 | `0fe97c565206ff9b8e8c2a62a046771dd5380dc6d1ce5897400eecc1f84cffa9` |
+| `CHANGELOG.md` | 6015 | `b0c3b0425f9360fa42606fa605b9379638db21d182ec38f73ec716c28698a1b0` |
 | `CITATION.cff` | 5590 | `c02dd2fb5fdcce24d798f69981be1d15c278b6c541977885d635a32c95a7eaeb` |
 | `DATA_AND_MODEL_AVAILABILITY.md` | 5911 | `19049d76e9712b1912d91e6cd965ba519c831813f3f19ba6b8dbeb4fd590fdd3` |
 | `LICENSE` | 1073 | `a3b1a0950ff9dfd736631f16f1a1332ff708ccf38bfbd893eff1ea106f754cc9` |
 | `README.md` | 11986 | `358358e3089221e2f1c15eefc04c729db78b07bde11b7e866ec66427410577b5` |
 | `REPRODUCIBILITY.md` | 18653 | `020b8eeb9a09f26582a19d02ef2c830af121cf46168223008caff0616098040d` |
-| `docs/ablations.md` | 15543 | `0ed63057a63e6964c81721fdc8639974dd9c774940c887e5907238cdf6746d6a` |
+| `docs/ablations.md` | 16027 | `9f1c4ae95e948ed4ea2886f5743921bd86ca6a6a5fd75b3f5dfdaac4e4f72f5a` |
 | `docs/checkpoint_lineage.md` | 12396 | `c1f76f00079308a6f9f8b0e6ea0efafd13008619e66e81e0fa83cbfcc92c671c` |
 | `docs/distribution_shift_bias.md` | 7239 | `3ff4f39114402fc2898fdf403d509724a4d1b8eedda312740293406f7c87b772` |
 | `docs/inference_and_uncertainty.md` | 16502 | `84b3dad993e4d80bca471aa7007a6a83f50c083699d6db28307ffd9743fd8170` |
 | `docs/interpretability.md` | 15032 | `9d1ccda763fe3b109044c868d5aebb3dd6d1c8641c9ea441099a44b6d1b682c8` |
 | `docs/phase3_adaptation.md` | 15308 | `1b7ab6c6cec2c0eb0544002117b5e853633e34703c98d1f1235c64172a0ef44d` |
 | `docs/preprocessing.md` | 20399 | `0432dc2c418a31afc178314e3599e1798a7cd8740b7c58348edfb173405262ab` |
-| `docs/probe_suite_design.md` | 12302 | `2b58b41fe0d88c7318feeb7f01836b76cbb68653f594643a1e69d657d76a6bc1` |
+| `docs/probe_suite_design.md` | 12999 | `06fe286e6442fd054164a01317b833f6e429cc782f2c8db4839e3924d4d4bd5f` |
 | `docs/temporal_analyses.md` | 10347 | `d58a985549a49d3957675e90376267baf1165b675c4b39bcea49e719bbcbad6c` |
 | `pyproject.toml` | 4007 | `0352a128c7e2effcf7e5e2b20a09c6e54be31d2a59530f6b8cc8912ecacfe1c6` |
 | `requirements-lock-published.txt` | 3410 | `db30de5985ba27cd95c1cc17cf8b6dc8cb176fbbfe7f5259b59a74b157a0a2b3` |
@@ -158,7 +158,7 @@ No third-party source code is vendored into this repository.
 | `scripts/eval_temporal_localisation.py` | 24952 | `4f901aaac27e2c6317ca6e27fe1f7f3089c08d435d8ae1fbfbaaaf2af22dcd2d` |
 | `scripts/eval_window_policies.py` | 14247 | `c6112926d990fa7df371d0b35b80e6fbc00efff43edfc797adeb7b31fecbc2a6` |
 | `scripts/evaluate_probe_cascade.py` | 38264 | `a9c096e7b973f39151285cda4b8199cc5ec4459a7a18fba75b815e43f53628c8` |
-| `scripts/export_baseline_encoders.py` | 16313 | `969d467733d7f218e0e4f3cb361a31529d6f22ed5944c270ab3a78e961725fda` |
+| `scripts/export_baseline_encoders.py` | 17760 | `a8e0484492f6f4209f2c3f952b53699cb6527fecfe2e57fb88ce994ad2d74503` |
 | `scripts/export_encoder_checkpoint.py` | 8404 | `f8de51736e426168c236bab8321c263d0f99c58cb05c897c20129fcddc38f59d` |
 | `scripts/export_volume_ig.py` | 8850 | `b4202389904470d34b3fb150506acf8ab6c601cf5e4efe31a7185344a586b9b2` |
 | `scripts/fetch_external_encoders.py` | 7636 | `6a072c0e4f137bed9305ca5b602653f4d1cd83a0dfcffdf9ff18bdf54086c1f7` |
@@ -178,7 +178,7 @@ No third-party source code is vendored into this repository.
 | `scripts/run_finetune_pair.sh` | 6867 | `bc2a465d96ddc153bec111e4d968c199ddcf0f1adb32911ff57708f243294761` |
 | `scripts/run_matched_pair_chain.sh` | 5323 | `4c4b2aba55df3c7dfcbc0734a1e9bcae29ac0a2e9029510274f055926555fb9b` |
 | `scripts/run_mimic_adapt_nested.sh` | 10584 | `9f62a22ab0145f5233c927089bbb2652f1090644487ca67f0a60c17571cfcd27` |
-| `scripts/run_paper_analysis.sh` | 13379 | `b8bb9794b60f5462af9f4a1456b41db4fae422b8a217bf135015e5467d7f6a77` |
+| `scripts/run_paper_analysis.sh` | 13622 | `7bfa1733fca1df58fb3e4537a4327514d79e45f6c4055b19f16b91c2996652d3` |
 | `scripts/run_pretrain_grid.sh` | 2077 | `3618cf3f654570c4af076eb37f4d6c47a4187d85c21f5c40fd6a25229f496a12` |
 | `scripts/run_pretraining_ablation.sh` | 18761 | `467cae3fa7f4008cceec2c4f9eb2184b9f8bee25cc3298ea755e6ce7aa16b7de` |
 | `scripts/run_probe_grid.sh` | 5995 | `3e7ce2c21f7c2b1dd151fbab34287f41a4218a5225a172899b47eec826dd1ceb` |
@@ -223,6 +223,7 @@ No third-party source code is vendored into this repository.
 |---|---:|---|
 | `probes/README.md` | 6409 | `a7f755ffa4c616154c24056689f7cad35ef5e1113d94e7bb18fc66300d04a342` |
 | `probes/configs/registry.yaml` | 7451 | `654cb377badf8eeff6a978f5763a2b8de4432c8612fab6cefac9ed2b0fe5b10e` |
+| `probes/configs/registry_sweep_a_uniform95.yaml` | 3486 | `27f68b3938936f1cccc07871a8d7c8f381e67e660bbfb50835f2452b6591e546` |
 | `probes/configs/smoke_test.yaml` | 1419 | `57941c475dd2643a6abe6b65e073563d071ead89d6a2301eb3aa68fab18b1002` |
 | `probes/echoverse_probe_suite/__init__.py` | 460 | `b00b73e7dbccc0ce12f85e7867cfd4b49d5b62040d6a89cc10fe5939455c25f0` |
 | `probes/echoverse_probe_suite/config.py` | 3463 | `44150e15f7d9b7619b0c2ec554b04b24013a390e698c6dc560cd286e0b769cf4` |
