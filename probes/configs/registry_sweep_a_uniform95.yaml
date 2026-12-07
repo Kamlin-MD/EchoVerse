@@ -1,0 +1,99 @@
+# ── Sweep A, extended to uniform-95 ─────────────────────────────────────
+#
+# The settings of probes/configs/registry.yaml (Suites A, B1, B2; seeds 0-4;
+# the same TRAIN/VAL probe partition, 205 VAL studies). Only the encoder list
+# and the W&B run name differ. uniform-95 was pretrained after Sweep A ran;
+# this run supplies its temporal-probe row in Fig. 2.
+#
+# uniform-90 is re-measured as a reference arm and should reproduce the Sweep A
+# values: Suites A and B1 do so to < 0.001; Suite B2 agrees within one seed SD
+# (its head training is not bit-deterministic on GPU).
+#
+#   PYTHONPATH=probes:src python -m echoverse_probe_suite.run_probes \
+#       --config probes/configs/registry_sweep_a_uniform95.yaml \
+#       --outdir outputs/probe_results/sweep_a_uniform95
+
+model:
+  embed_dim: 768
+  enc_depth: 12
+  enc_heads: 12
+  enc_mlp: 3072
+  tubelet: [2, 8, 8]
+  input_shape: [1, 32, 112, 112]
+  t_chunks: 16
+  tokens_per_chunk: 196
+  frames_per_chunk: 2
+
+data:
+  train_csv: "data/echonet_dynamic/probe_candidates_split_honest_train.csv"
+  val_csv: "data/echonet_dynamic/probe_candidates_split_honest_val.csv"
+  npz_dir: "data/echonet_dynamic_npz"
+  batch_size: 16
+  encode_batch_size: 32
+  num_workers: 6
+  # Fraction of probe-train held out for probe-head early stopping. Assigned by
+  # a deterministic hash of the study id, stratified by ED chunk, so every arm
+  # and every seed sees the same boundary.
+  inner_val_frac: 0.15
+  eval_split: "val"
+
+wandb:
+  # A separate project from echoverse-pretraining-grid, so probe runs are kept
+  # apart from the pretraining runs they compare. One group holds the whole
+  # cascade: the sweeps and the gate decisions derived from them.
+  # ECHOVERSE_DISABLE_WANDB=1 disables tracking.
+  enable: true
+  project: "echoverse-probe-grid"
+  group: "probe-cascade"
+  job_type: "probe"
+  name: "sweep_a_uniform95"
+  tags: ["probe", "sweep_a", "selection", "split_honest"]
+
+runner:
+  seeds: [0, 1, 2, 3, 4]
+  suites: ["A", "B1", "B2"]
+  n_boot: 10000
+  ci_alpha: 0.05
+  bootstrap_seed: 0
+
+encoders:
+  - id: "echoverse_uniform_95"
+    checkpoint: "outputs/pretrain/uniform_95/checkpoints/final_encoder_only.pt"
+    transfer_mode: "native"
+  # Reference arm; reproduces Sweep A.
+  - id: "echoverse_uniform_90"
+    checkpoint: "outputs/pretrain/uniform_90/checkpoints/final_encoder_only.pt"
+    transfer_mode: "native"
+
+suite_a:
+  # Each radius must leave enough chunks outside the window to shuffle. w=8 over
+  # 16 chunks keeps the whole clip for a mid-clip target and so measures
+  # nothing; see suite_a_context.validate_window_sizes.
+  window_sizes: [0, 1, 2, 3, 4]
+  n_corruptions: 5
+  # Probes ED and ES against position-matched control chunks, which is required
+  # for the specificity contrast (csp_spec_frac). The "mixed" setting averages
+  # ED, ES and mid-clip chunks and so gives no phase-versus-control comparison.
+  target_selection: "phase_vs_control"
+  micro_batch: 24
+
+suite_b1:
+  # linear is the Gate 3 head: MIL attention pooling is a linear scorer over
+  # chunk embeddings, so linear decodability is the property that transfers.
+  # mlp is the capacity control; it is reported but not used by any gate.
+  heads: ["linear", "mlp"]
+  hidden_dim: 256
+  dropout: 0.1
+  lr: 0.001
+  weight_decay: 0.0001
+  epochs: 50
+  patience: 10
+
+suite_b2:
+  alpha: 5.0
+  hidden_dim: 256
+  dropout: 0.1
+  lr: 0.001
+  weight_decay: 0.0001
+  epochs: 30
+  patience: 10

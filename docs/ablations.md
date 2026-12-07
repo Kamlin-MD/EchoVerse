@@ -274,7 +274,15 @@ without per-patch normalisation (masked MSE).
 bash scripts/run_pretrain_grid.sh                     # all seven encoders
 bash scripts/run_finetune_pair.sh                     # uniform_90 and flow_75, Phases 1 and 2
 bash scripts/run_matched_pair_chain.sh                # uniform_75 and flow_90, Phases 1 and 2
+
+# Phase 1 only, for the Fig. 2 downstream column (uniform_50, then flow_50)
+python scripts/train_finetune_curve_mil.py --config configs/finetune_curve_mil_phase1.yaml \
+    --set run.out_dir=outputs/finetune_matched/uniform_50/phase1 \
+    --set run.pretrained_encoder_ckpt=outputs/pretrain/uniform_50/checkpoints/final_encoder_only.pt
 ```
+
+The 50% arms are taken through Phase 1 only (validation nCRPS 0.2269 for
+uniform-50, 0.2203 for motion-50), which is the quantity Fig. 2 reports.
 
 `run_pretrain_grid.sh` calls `scripts/train_pretrain.py --config` for each
 encoder. The fine-tuning chains apply the reported Phase 1 and Phase 2 settings

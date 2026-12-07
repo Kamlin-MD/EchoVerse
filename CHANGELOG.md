@@ -12,6 +12,11 @@ project uses [Semantic Versioning](https://semver.org/).
   joins the EDV and ESV marginals into EF. It holds the marginals fixed and
   takes the VAL argmin of the sample EF CRPS, with a study bootstrap,
   interval-score and PIT cross-checks, and diagnostic scoring of other cohorts.
+- Fig. 2 profile completed. `probes/configs/registry_sweep_a_uniform95.yaml`
+  probes uniform-95 under the Sweep A settings. `scripts/export_baseline_encoders.py`
+  exports ViViT-Kinetics and ViT-ImageNet, and the `gsa_pretrain` stage of
+  `scripts/run_paper_analysis.sh` reads out their attention. uniform-50 and
+  motion-50 are taken through Phase 1.
 
 ### Changed
 
@@ -20,6 +25,11 @@ project uses [Semantic Versioning](https://semver.org/).
   `--rho 0.82`. Volume predictions, the EF point estimate and every
   volume metric are unchanged. Only EF interval coverage, width and EF CRPS
   move.
+- The probe-to-downstream association now spans ten encoders: rho = -0.806,
+  exact p = 0.0072 (it was seven encoders, -0.929). Within the seven
+  echo-pretrained arms it is -0.46, p = 0.30.
+- `scripts/export_baseline_encoders.py` merges `export.provenance.json` by arm,
+  so a partial export no longer drops the records of earlier arms.
 
 ### Removed
 

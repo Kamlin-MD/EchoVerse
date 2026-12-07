@@ -267,12 +267,15 @@ if wanted gsa_pretrain; then
     [random_init]="$REPO/outputs/baseline_encoders/random_init/final_encoder_only.pt"
     [videomae_k400]="$REPO/outputs/baseline_encoders/videomae_base_k400_full/final_encoder_only.pt"
     [videomae_ssv2]="$REPO/outputs/baseline_encoders/videomae_base_ssv2_full/final_encoder_only.pt"
+    [vivit_kinetics]="$REPO/outputs/baseline_encoders/vivit_base_kinetics_full/final_encoder_only.pt"
+    [vit_imagenet]="$REPO/outputs/baseline_encoders/vit_base_imagenet_full/final_encoder_only.pt"
   )
   for arm in uniform_50 uniform_75 uniform_90 uniform_95 flow_50 flow_75 flow_90; do
     ENC[$arm]="$REPO/outputs/pretrain/$arm/checkpoints/final_encoder_only.pt"
   done
   for arm in uniform_90 random_init videomae_k400 videomae_ssv2 \
-             uniform_50 uniform_75 uniform_95 flow_50 flow_75 flow_90; do
+             uniform_50 uniform_75 uniform_95 flow_50 flow_75 flow_90 \
+             vivit_kinetics vit_imagenet; do
     enc="${ENC[$arm]}"
     if [ ! -f "$enc" ]; then
       echo "[$(date -Is)] SKIP  gsa_pretrain_$arm — no encoder at ${enc#$REPO/}"; continue

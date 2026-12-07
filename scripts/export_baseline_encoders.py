@@ -135,6 +135,33 @@ ARMS: Dict[str, Dict[str, Any]] = {
     ),
 }
 
+# Read-out-only arms: exported for the encoder-only attention read-out (Fig. 2,
+# c4 pointing). They are not part of the pretraining ablation and are never
+# fine-tuned, because their frozen temporal probes are at the random-
+# initialisation level. Both sources own a CLS token, which is copied, so all
+# 147 tensors transfer. Kept apart so ARMS stays exactly the ablation arm list.
+READOUT_ONLY_ARMS: Dict[str, Dict[str, Any]] = {
+    "vivit_base_kinetics_full": dict(
+        source="checkpoints/converted/vivit_base_kinetics_full.pt",
+        state_key="encoder_full",
+        transfer_mode="full",
+        description=(
+            "ViViT-Base (google/vivit-b-16x2-kinetics400); general video, "
+            "supervised action recognition"
+        ),
+    ),
+    "vit_base_imagenet_full": dict(
+        source="checkpoints/converted/vit_base_imagenet_full.pt",
+        state_key="encoder_full",
+        transfer_mode="full",
+        description=(
+            "ViT-Base (google/vit-base-patch16-224-in21k); still images, "
+            "2D patch kernel inflated to t=2"
+        ),
+    ),
+}
+ALL_ARMS: Dict[str, Dict[str, Any]] = {**ARMS, **READOUT_ONLY_ARMS}
+
 
 def _rel(path: Path) -> str:
     """Repo-relative when it can be, absolute otherwise.
@@ -249,7 +276,7 @@ def export_arm(
     out_root: Path,
     seed: int,
 ) -> Dict[str, Any]:
-    spec = ARMS[arm]
+    spec = ALL_ARMS[arm]
     out_path = out_root / arm / "final_encoder_only.pt"
 
     print(f"\n── {arm} — {spec['description']}")
@@ -358,7 +385,7 @@ def main() -> None:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    ap.add_argument("--arm", action="append", default=[], choices=sorted(ARMS),
+    ap.add_argument("--arm", action="append", default=[], choices=sorted(ALL_ARMS),
                     help="Arm to export. Repeatable. Default: --all.")
     ap.add_argument("--all", action="store_true", help="Export every arm.")
     ap.add_argument("--config", type=Path,
@@ -388,8 +415,13 @@ def main() -> None:
     ]
 
     if not args.verify_only:
+        # Merge by arm, so exporting a subset keeps earlier arms' records.
         prov = args.out_root / "export.provenance.json"
-        prov.write_text(json.dumps(records, indent=2, default=str))
+        merged: Dict[str, Any] = {}
+        if prov.exists():
+            merged = {r["arm"]: r for r in json.loads(prov.read_text())}
+        merged.update({r["arm"]: r for r in records})
+        prov.write_text(json.dumps(list(merged.values()), indent=2, default=str))
         print(f"\nprovenance: {_rel(prov)}")
 
     print(f"\n{len(records)} arm(s) ok")
