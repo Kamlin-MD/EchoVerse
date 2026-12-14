@@ -20,6 +20,7 @@ licence or data-use agreement.
 | Phase 3 (MIMIC-adapted) checkpoints | No | Not shared | Derived from credentialed data |
 | Third-party encoders (VideoMAE, ViViT, ViT) | No | Hugging Face, via `scripts/fetch_external_encoders.py` and `scripts/convert_external_encoders.py` ([docs/ablations.md](docs/ablations.md)) | Each under its upstream licence |
 | Comparison models (EchoNet-Dynamic, EchoGNN, MCSDR, PanEcho, EchoCLIP, UVT, CoReEcho) | No | Each project's own repository | Each under its upstream licence |
+| EchoNet-Dynamic segmentation weights (`deeplabv3_resnet50_random.pt`), the frame-level reference of the full-clip trajectory analysis | No | EchoNet-Dynamic release: <https://github.com/douyang/EchoNetDynamic/releases/download/v1.0.0/deeplabv3_resnet50_random.pt>; place under `weights/third_party/echonet_dynamic/` (SHA-256 checked by `scripts/segment_lv_area.py`) | EchoNet-Dynamic code is MIT; the weights were trained on EchoNet-Dynamic, whose data use agreement applies |
 | Record-level predictions, latent curves, attention maps, case figures | No | Regenerated locally | Derivatives of the datasets |
 | Manuscript sources, figures and tables | No | Not part of the software release | — |
 
@@ -89,6 +90,7 @@ The model can be regenerated from the released code and EchoNet-Dynamic
 | Code and documentation in this repository | MIT ([LICENSE](LICENSE)); commercial use permitted |
 | Trained EchoVerse weights | Not covered by MIT; separate terms of use, non-commercial research only |
 | EchoNet-Dynamic, MIMIC-IV-ECHO, MIMIC-IV-ECHO-Ext-LVVOLUMES-A4C-ROI and their derivatives | The respective dataset licences and data use agreements |
+| Third-party weights used as references (EchoNet-Dynamic segmentation model) | Their upstream terms; not redistributed here |
 
 The MIT licence confers no rights over the datasets, their derivatives or
 weights trained on them. The authors cannot grant access to either dataset;

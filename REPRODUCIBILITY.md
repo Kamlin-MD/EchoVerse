@@ -196,6 +196,7 @@ on a re-run.
 | `bash scripts/run_eval_pair.sh uniform_90` | EchoNet TEST, MIMIC A4C and biplane zero-shot, each under entropy top-three and grid middle | [docs/inference_and_uncertainty.md](docs/inference_and_uncertainty.md), [docs/distribution_shift_bias.md](docs/distribution_shift_bias.md) |
 | `bash scripts/run_mimic_adapt_nested.sh uniform_90` | Phase 3 (nested, patient-disjoint external adaptation), biplane target; `ECHOVERSE_ADAPT_TARGET=a4c` for the A4C target | [docs/phase3_adaptation.md](docs/phase3_adaptation.md) |
 | `bash scripts/run_paper_analysis.sh` | Latent volume-time curves, temporal localisation, cycle pairs, window-shift equivariance, encoder pointing game | [docs/temporal_analyses.md](docs/temporal_analyses.md), [docs/interpretability.md](docs/interpretability.md) |
+| `bash scripts/run_volume_time_consilience.sh` | Full-clip trajectory against EchoNet-Dynamic segmented LV area, ED/ES event timing, inference-stride replay (needs the third-party EchoNet-Dynamic segmentation weights) | [docs/temporal_analyses.md](docs/temporal_analyses.md#full-clip-trajectory-against-segmented-lv-area) |
 
 Summaries:
 
@@ -221,6 +222,8 @@ analysis document.
 **Expected runtimes** on one RTX 5090: nested Phase 3 about 13 minutes per
 outer fold; the stages of `run_paper_analysis.sh` about 12, 6, 6, 11 and 80
 minutes (`--list` prints them).
+`run_volume_time_consilience.sh` takes about two hours, almost all of it in
+the two dense-window cache stages.
 
 ## Level C: training replication
 
