@@ -13,7 +13,7 @@ other hash and compares.
 
 ## Contents at a glance
 
-- **207 files** (excluding this manifest), 1868 KiB total
+- **217 files** (excluding this manifest), 1956 KiB total
 - Every file is source code, configuration, documentation or release metadata
 - **No** data, imaging, clinical text, record-level outputs or model weights
 - Largest file is 68 KiB
@@ -57,12 +57,12 @@ No third-party source code is vendored into this repository.
 | `.github/workflows/ci.yml` | 2954 | `09d69fbf1611c8ca4addf934a0b56025cbc01c5d7b8f4a65b78f65b7a8471b38` |
 | `.gitignore` | 1776 | `94a9e90867ae4a1b750d7cd9b13c21419d9bcca40286aa9b7e09fa49be93431a` |
 | `.zenodo.json` | 3050 | `f0b0cd0043a7027e1184f25ba40fbe352fab5468d49e1b857499c5dc29b2c524` |
-| `CHANGELOG.md` | 6015 | `b0c3b0425f9360fa42606fa605b9379638db21d182ec38f73ec716c28698a1b0` |
+| `CHANGELOG.md` | 7053 | `60c7bb6b69039c4bcf92f6df5ca69b7c26069679d89937810fa6fdc58983f643` |
 | `CITATION.cff` | 5590 | `c02dd2fb5fdcce24d798f69981be1d15c278b6c541977885d635a32c95a7eaeb` |
-| `DATA_AND_MODEL_AVAILABILITY.md` | 5911 | `19049d76e9712b1912d91e6cd965ba519c831813f3f19ba6b8dbeb4fd590fdd3` |
+| `DATA_AND_MODEL_AVAILABILITY.md` | 6517 | `830b98e2baa1c46d7adc0ac7cddab871c5739d861eaa088a078c19738631e515` |
 | `LICENSE` | 1073 | `a3b1a0950ff9dfd736631f16f1a1332ff708ccf38bfbd893eff1ea106f754cc9` |
-| `README.md` | 11986 | `358358e3089221e2f1c15eefc04c729db78b07bde11b7e866ec66427410577b5` |
-| `REPRODUCIBILITY.md` | 18653 | `020b8eeb9a09f26582a19d02ef2c830af121cf46168223008caff0616098040d` |
+| `README.md` | 12560 | `0262583bdbcf2052cbd9b1985280f30dc6cff70db843b041c1388461ac4e78f6` |
+| `REPRODUCIBILITY.md` | 19089 | `798fbc543b3a0c4b3e26df7c3f932baf30e2a69a2e6b39fb86fc9cabbcc886b3` |
 | `docs/ablations.md` | 16027 | `9f1c4ae95e948ed4ea2886f5743921bd86ca6a6a5fd75b3f5dfdaac4e4f72f5a` |
 | `docs/checkpoint_lineage.md` | 12396 | `c1f76f00079308a6f9f8b0e6ea0efafd13008619e66e81e0fa83cbfcc92c671c` |
 | `docs/distribution_shift_bias.md` | 7239 | `3ff4f39114402fc2898fdf403d509724a4d1b8eedda312740293406f7c87b772` |
@@ -71,7 +71,7 @@ No third-party source code is vendored into this repository.
 | `docs/phase3_adaptation.md` | 15308 | `1b7ab6c6cec2c0eb0544002117b5e853633e34703c98d1f1235c64172a0ef44d` |
 | `docs/preprocessing.md` | 20399 | `0432dc2c418a31afc178314e3599e1798a7cd8740b7c58348edfb173405262ab` |
 | `docs/probe_suite_design.md` | 12999 | `06fe286e6442fd054164a01317b833f6e429cc782f2c8db4839e3924d4d4bd5f` |
-| `docs/temporal_analyses.md` | 10347 | `d58a985549a49d3957675e90376267baf1165b675c4b39bcea49e719bbcbad6c` |
+| `docs/temporal_analyses.md` | 17210 | `5be2d0ee03f75603335de6b9c8beb19dd41b1e2f2d7e49e52e3690b4235c2384` |
 | `pyproject.toml` | 4007 | `0352a128c7e2effcf7e5e2b20a09c6e54be31d2a59530f6b8cc8912ecacfe1c6` |
 | `requirements-lock-published.txt` | 3410 | `db30de5985ba27cd95c1cc17cf8b6dc8cb176fbbfe7f5259b59a74b157a0a2b3` |
 | `requirements-lock.txt` | 2698 | `a9828492e50fbb1a34dbc571437aafdc8b17f4b3ac52eb134a3bf40f00e00845` |
@@ -92,6 +92,7 @@ No third-party source code is vendored into this repository.
 | `src/echoverse_mae/inference/curves.py` | 1621 | `8727e7cd1dd38f701e51224331eea49660a5fb7ce29637cd3e6fcf6acb5c3dea` |
 | `src/echoverse_mae/inference/cycles.py` | 23058 | `5715eba521d5f946026e835dd5b0abd33b0891f915dbfa1be8a4e21d2368606e` |
 | `src/echoverse_mae/inference/forward.py` | 2463 | `572413db01161a89c0611173d279836fbfe3bf67a875015362ab6e501a09caaf` |
+| `src/echoverse_mae/inference/stitch.py` | 9658 | `7c921453296bea19c3df694c4aa34fc22d3ffba2046a23ad2fafaa0dda03e4eb` |
 | `src/echoverse_mae/inference/window_policy.py` | 10001 | `aba129b8512292a9decf5777ba7a51ec9a5bc600220a9de6e427da469d4afe0b` |
 | `src/echoverse_mae/inference/windows.py` | 4302 | `419537b10510cc0a26e637286a9b6f21e4d595413a85740b7e9986428678ad35` |
 | `src/echoverse_mae/interpretability/__init__.py` | 538 | `bbc66925309fedc1964bd6104b90744bbef4ba87bf828c55fedf2146e710306c` |
@@ -144,6 +145,7 @@ No third-party source code is vendored into this repository.
 | `scripts/build_mimic_labels.py` | 6246 | `af318cd9ebfdbdce16632b8f96dfc23d2584bf1b85a5bf295c2f4f94f5040f63` |
 | `scripts/build_probe_dataset.py` | 22744 | `527022e7f62a1d2a553354ab1fa929318108ee53d0721349f067fb375fc5d9b5` |
 | `scripts/build_tracing_masks.py` | 7352 | `e25b5b305bf7a29977c52fcd81b44f981fbc2de8bd9773cb7fb6f06b6634acbe` |
+| `scripts/cache_dense_windows.py` | 9219 | `f93aa72aeafff611f7e53caaa25ab856be8fca64ea979334a2fa0e78f1275771` |
 | `scripts/check_release_hygiene.py` | 10682 | `a7bed58483388fbbfb182e97b70af22aafb0ef4751912671b6b12b65398d24e1` |
 | `scripts/compute_flow_raw.py` | 6841 | `274bc5989a15caf12160b3eaa9e843d501f0733e0f2774e88291be1ad683908a` |
 | `scripts/convert_external_encoders.py` | 21926 | `1f678f4772a9af243fcc86f048a4eedd2633e452d95b399531760f3084434bed` |
@@ -153,9 +155,12 @@ No third-party source code is vendored into this repository.
 | `scripts/eval_curve_mil.py` | 69504 | `297ad46bdbaeab5a6a1a256373bea882dd0f85357aa0f86c2c79d1a1788dc2f5` |
 | `scripts/eval_cycle_pairs.py` | 50497 | `7a4f70b5d3e3bf7973fdd7822b7ab1fd89d449bde09a73c407cdd9ab714c86e8` |
 | `scripts/eval_cycle_shift_equivariance.py` | 24449 | `fbb84031922109f2beff755adb39edf6c72a80cc9129816c30f9f3b3aca9df4e` |
+| `scripts/eval_event_timing.py` | 10872 | `5fb4fc473075a2dfb586409f33efd039ae1136491dc31f41e2ba2f7abcca9e7a` |
 | `scripts/eval_gsa_spatial.py` | 33935 | `3456c0398e89ba4cafac42b5a16d27f8d65e7be8e198240905392ca9ad1b0a10` |
+| `scripts/eval_inference_stride.py` | 6528 | `a3aa37df05aa596998e5053229f7fe7af28dc7522facab2e5a5beda04aa7b478` |
 | `scripts/eval_readout_arms.py` | 23708 | `b9b3fad46f19f05c06c7bf119af1fb9fa885ffb741b5c9f9212c10eda08c708a` |
 | `scripts/eval_temporal_localisation.py` | 24952 | `4f901aaac27e2c6317ca6e27fe1f7f3089c08d435d8ae1fbfbaaaf2af22dcd2d` |
+| `scripts/eval_volume_time_consilience.py` | 16575 | `964cb5bef13fa5ab9d024ec94e8eff93f6c89da17353a5c27ba0367f0181bc4c` |
 | `scripts/eval_window_policies.py` | 14247 | `c6112926d990fa7df371d0b35b80e6fbc00efff43edfc797adeb7b31fecbc2a6` |
 | `scripts/evaluate_probe_cascade.py` | 38264 | `a9c096e7b973f39151285cda4b8199cc5ec4459a7a18fba75b815e43f53628c8` |
 | `scripts/export_baseline_encoders.py` | 17760 | `a8e0484492f6f4209f2c3f952b53699cb6527fecfe2e57fb88ce994ad2d74503` |
@@ -183,7 +188,9 @@ No third-party source code is vendored into this repository.
 | `scripts/run_pretraining_ablation.sh` | 18761 | `467cae3fa7f4008cceec2c4f9eb2184b9f8bee25cc3298ea755e6ce7aa16b7de` |
 | `scripts/run_probe_grid.sh` | 5995 | `3e7ce2c21f7c2b1dd151fbab34287f41a4218a5225a172899b47eec826dd1ceb` |
 | `scripts/run_readout_ablation.sh` | 23114 | `5135128700ee0699622d2099570b72fc2a812db38fcc9193e365fadb6c82cd0c` |
+| `scripts/run_volume_time_consilience.sh` | 8168 | `38ee4eb6d38d4862d126aaa55391be037e7ddf81c547507e2211cba3bb69c3ee` |
 | `scripts/run_window_policy_external.sh` | 5725 | `29a3fac355ef9597959be0a116b06655a8ed095edccbd1ef73d1d9e7a5fa57e4` |
+| `scripts/segment_lv_area.py` | 10184 | `327ff6f7f9267f499fe475ce11500fc0b07e3230bacfa253ec1cd527b92f72a0` |
 | `scripts/select_best_trial.py` | 8132 | `767088dcaf2ad95363470b075f507555f2d32ce43e68c0916c5ad1cc68ec6653` |
 | `scripts/slim_finetune_checkpoints.py` | 6503 | `6b4b82b9912c88380b64be1c839cd6549b36d79b8de089972f840d7b49505acf` |
 | `scripts/summarise_eval_pair.py` | 3659 | `38d4140ea4e9867fef482259fc89488750a6ffb7ea42822dd40714d0759c899c` |
@@ -199,6 +206,7 @@ No third-party source code is vendored into this repository.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
+| `configs/analysis/volume_time_consilience.frozen.json` | 3578 | `2998bee733fab01446e80936639fe833765aadb4c75db4bed60eb06dc64df34d` |
 | `configs/finetune_curve_mil_phase1.yaml` | 3017 | `6df190e9d0c047c7557cca0ffc9d0890217ac6decd2337413c1cd72b32567e3b` |
 | `configs/finetune_curve_mil_phase2.yaml` | 3093 | `8b4cdada3469e0601ac7bc4c81d24f847b40c4f29ccdad95d51048d082df4a54` |
 | `configs/finetune_curve_mil_phase3_mimic_a4c_nested.yaml` | 4988 | `57d75802beae89d615ac09386500cb7d43abdfe178dc10b039fa91783217decf` |
@@ -283,7 +291,9 @@ No third-party source code is vendored into this repository.
 | `tests/test_release_manifest.py` | 4543 | `3fc26a750e7e22c952f7b4cc7adf0f78254ddd84d7a0ea97659f776b73ee6a86` |
 | `tests/test_signed_bias.py` | 8365 | `a16abbbf6c7ffc2b129489fc771eb2f3544e3f046da83adb0134feb3876ff6ac` |
 | `tests/test_smoke_pipeline.py` | 15664 | `d0975ea42979b0e3d1188161a04a861dde391010ad382f6f89de1df651f4dce8` |
+| `tests/test_stitch.py` | 3459 | `604c9c7e139e6f23c52a21a131650d22c641addc172e063d3f19f15f89cb45cf` |
 | `tests/test_temporal_containment.py` | 1827 | `2702245eac72e9819ec3da283bb612cfd4e29a1d973d4d18a945d4c7c503db7e` |
+| `tests/test_volume_time_frozen.py` | 1796 | `7b194339d89725a342cf7feb2da4a4450efe9a2a6d7f60363f93a12e73f582f7` |
 | `tests/test_window_curves.py` | 1718 | `aca13c8f09b243392e2a0be52dee4d072db4aeb23152a695b27df315a21ab125` |
 | `tests/test_window_policy.py` | 5969 | `67939895bdd81281c32c3a9a39f082c90ff129b4bfe5c86c12ce0167d89b47f7` |
 

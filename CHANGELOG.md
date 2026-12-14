@@ -8,6 +8,21 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Full-clip trajectory analysis (`docs/temporal_analyses.md`, "Full-clip
+  trajectory against segmented LV area"). `src/echoverse_mae/inference/stitch.py`
+  lays window trajectories onto each clip's frame axis.
+  `scripts/cache_dense_windows.py` caches the model on every window start at
+  frame strides 1–4. `scripts/segment_lv_area.py` computes per-frame LV area
+  with EchoNet-Dynamic's released segmentation model; the weights are third
+  party, not redistributed, and SHA-256 checked.
+  `scripts/eval_volume_time_consilience.py` selects the stitching on VAL and
+  scores it on TEST. `scripts/eval_event_timing.py` measures ED/ES timing with
+  one event per cycle, against the segmentation as yardstick.
+  `scripts/eval_inference_stride.py` replays the reported prediction at fixed
+  inference strides. The runner is `scripts/run_volume_time_consilience.sh`.
+  The selections are frozen in
+  `configs/analysis/volume_time_consilience.frozen.json` and guarded by
+  `tests/test_volume_time_frozen.py`. No reported prediction changes.
 - `scripts/analyse_copula_rho.py` selects the Gaussian-copula correlation that
   joins the EDV and ESV marginals into EF. It holds the marginals fixed and
   takes the VAL argmin of the sample EF CRPS, with a study bootstrap,

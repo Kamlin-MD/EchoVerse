@@ -1,0 +1,75 @@
+{
+  "frozen_on": "2026-12-14",
+  "selection_split": "VAL (1,142 studies evaluable at every stride); TEST scored once",
+  "trajectory_stitching": {
+    "config": "s=1|step=4|mean",
+    "criterion": "max median per-study Pearson r with segmented area, zero lag"
+  },
+  "point_stitching": {
+    "config": "s=3|step=1|taper",
+    "criterion": "min MAE_EDV + MAE_ESV at traced frames"
+  },
+  "inference_geometry_reference": "s=native|step=16|mean",
+  "stitching_rules": {
+    "tubelet_position": "midpoint of its two source frames",
+    "within_window": "linear interpolation between the window's own midpoints, no extrapolation",
+    "uncovered_frames": "NaN; point read at nearest covered frame and flagged",
+    "quantile": "median (index 2)"
+  },
+  "correlation_conventions": {
+    "trajectory": "signed Pearson r at zero lag over jointly finite frames",
+    "frame_intensity": "|Pearson r| (conservative; signed median +0.594)",
+    "mismatched_null": "signed Pearson r with a seeded derangement partner's area, truncated to the shorter clip (seed 42)",
+    "lag": "reported only: argmax r over integer lags within \u00b112 frames, + = area trails curve; never used to align"
+  },
+  "event_detector": {
+    "rule": "scipy find_peaks on curve (ED) and -curve (ES), finite span only, end points excluded",
+    "spacing": "0.7 x cycle length; cycle length = first autocorrelation peak in 30-180 bpm, per signal",
+    "prominence_floor_selected_on_val": {
+      "inference_geometry": 0.0,
+      "seg": 0.0,
+      "selected": 0.0
+    },
+    "matching": "nearest same-type event to each traced frame, whole clip, no tolerance",
+    "ms_conversion": "each video's FileList FPS (LMP constant 19.42 ms/frame also reported)",
+    "rejected_on_val_before_test": [
+      "no spacing (~14 events/s)",
+      "fixed 0.3 s refractory (~4.7 events/s)"
+    ]
+  },
+  "model": {
+    "checkpoint": "Phase-2 best_finetune.pt of the reported uniform_90 run (weights package echoverse-uniform90-v1.0.0/phase2)",
+    "note": "the slim release checkpoint reproduces the research checkpoint's dense-window outputs bitwise"
+  },
+  "segmentation_reference": {
+    "file": "deeplabv3_resnet50_random.pt",
+    "url": "https://github.com/douyang/EchoNetDynamic/releases/download/v1.0.0/deeplabv3_resnet50_random.pt",
+    "sha256": "b32ea45b8200e11298ff4021166ff8d187204fb0c27a937bcdb4c518ffcbe1ed",
+    "area": "pixels with logit > 0, per frame, on the original RGB AVI"
+  },
+  "code_sha256": {
+    "src/echoverse_mae/inference/stitch.py": "7c921453296bea19c3df694c4aa34fc22d3ffba2046a23ad2fafaa0dda03e4eb",
+    "scripts/cache_dense_windows.py": "f93aa72aeafff611f7e53caaa25ab856be8fca64ea979334a2fa0e78f1275771",
+    "scripts/segment_lv_area.py": "327ff6f7f9267f499fe475ce11500fc0b07e3230bacfa253ec1cd527b92f72a0",
+    "scripts/eval_volume_time_consilience.py": "964cb5bef13fa5ab9d024ec94e8eff93f6c89da17353a5c27ba0367f0181bc4c",
+    "scripts/eval_event_timing.py": "5fb4fc473075a2dfb586409f33efd039ae1136491dc31f41e2ba2f7abcca9e7a",
+    "scripts/eval_inference_stride.py": "a3aa37df05aa596998e5053229f7fe7af28dc7522facab2e5a5beda04aa7b478"
+  },
+  "reported_test_values": {
+    "median_r_selected": 0.923,
+    "median_r_inference_geometry": 0.904,
+    "brightness_abs_r_median": 0.639,
+    "mismatched_r_median": 0.099,
+    "es_timing_mae_ms": {
+      "trajectory": 63,
+      "segmentation": 61
+    },
+    "ed_timing_mae_ms": {
+      "trajectory": 91,
+      "segmentation": 70
+    },
+    "ef_mae_point_minus_reported_pp": 2.19,
+    "ef_mae_stride1_minus_reported_pp": 4.96,
+    "n_annotated_test": 1264
+  }
+}

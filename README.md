@@ -135,6 +135,14 @@ No weights derived from MIMIC data are shared. See
 The model can also be regenerated with the released code
 ([REPRODUCIBILITY.md](REPRODUCIBILITY.md#level-c-training-replication)).
 
+One analysis also uses a third-party model as its frame-level reference: the
+EchoNet-Dynamic segmentation network (DeepLabV3-ResNet50,
+`deeplabv3_resnet50_random.pt`; Ouyang et al., *Nature* 2020). Its weights are
+not redistributed here. Download them from the EchoNet-Dynamic release into
+`weights/third_party/echonet_dynamic/`; the script checks the SHA-256 before
+use. See
+[docs/temporal_analyses.md](docs/temporal_analyses.md#full-clip-trajectory-against-segmented-lv-area).
+
 ## Inference
 
 With the weights folder and preprocessed clips:
@@ -172,7 +180,7 @@ SHA-256.
 src/echoverse_mae/
   models/            encoder, MAE, shared-volume quantile MIL model, read-out ablation heads, loading
   data/              manifests, pretraining / fine-tuning / evaluation datasets, augmentation
-  inference/         window policies, latent curves, cycle analysis, beat read-out
+  inference/         window policies, latent curves, full-clip stitching, cycle analysis, beat read-out
   losses/            pinball loss
   metrics/           approximate CRPS, WIS, signed bias, bootstrap statistics
   masking/           motion-guided (optical-flow) masking (masking comparison)
@@ -205,7 +213,7 @@ release.
 | [docs/phase3_adaptation.md](docs/phase3_adaptation.md) | External cohort, zero-shot evaluation, nested Phase 3 adaptation |
 | [docs/distribution_shift_bias.md](docs/distribution_shift_bias.md) | Signed bias against a named reference |
 | [docs/ablations.md](docs/ablations.md) | Initialisation, read-out and masking comparisons |
-| [docs/temporal_analyses.md](docs/temporal_analyses.md) | Latent volume-time curves, cycle pairs, window-shift equivariance |
+| [docs/temporal_analyses.md](docs/temporal_analyses.md) | Latent volume-time curves, cycle pairs, window-shift equivariance, full-clip trajectory against EchoNet-Dynamic segmentation, ED/ES timing |
 | [docs/interpretability.md](docs/interpretability.md) | Attention read-out, spatial pointing game, integrated gradients |
 | [docs/probe_suite_design.md](docs/probe_suite_design.md) | Frozen-encoder probe suite (Suites A, B1, B2) |
 | [probes/README.md](probes/README.md) | Running the probe suite |

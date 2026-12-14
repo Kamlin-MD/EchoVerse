@@ -197,9 +197,144 @@ phases inside the selected window 58.1%; exact ED and ES matches 10.9% and
 these curves to apply the cycle decomposition to the deployed window without a
 second inference pass.
 
+## Full-clip trajectory against segmented LV area
+
+The analyses above read the trajectory inside one window. This one asks whether
+the trajectory, laid back onto each clip's own frame axis, rises and falls with
+the left-ventricular cavity frame by frame, and whether its extrema fall on the
+traced ED and ES frames. The model was supervised on two volumes per study and
+never on a frame, so agreement on the frames in between is unsupervised.
+
+### Reference: a second model, not ground truth
+
+The frame-level reference is the LV area from EchoNet-Dynamic's released
+segmentation model (Ouyang et al., *Nature* 2020): torchvision
+DeepLabV3-ResNet50 with a single logit,
+`deeplabv3_resnet50_random.pt`. It is third-party and not redistributed here.
+Obtain it from the EchoNet-Dynamic release:
+
+```bash
+mkdir -p weights/third_party/echonet_dynamic
+curl -L -o weights/third_party/echonet_dynamic/deeplabv3_resnet50_random.pt \
+  https://github.com/douyang/EchoNetDynamic/releases/download/v1.0.0/deeplabv3_resnet50_random.pt
+# SHA-256 b32ea45b8200e11298ff4021166ff8d187204fb0c27a937bcdb4c518ffcbe1ed (checked by the script)
+```
+
+`scripts/segment_lv_area.py` reproduces EchoNet-Dynamic's own inference:
+- the original RGB AVIs are the input;
+- per-channel normalisation uses a mean and SD estimated from 128 random
+  TRAIN videos (seed 42; the values are recorded in the run provenance);
+- area is the number of pixels with logit > 0 on every frame.
+
+The segmenter was trained on EchoNet TRAIN tracings drawn at ED and ES only, so
+its intermediate frames are an extrapolation too. Our splits are identical to
+EchoNet-Dynamic's `FileList.csv`, so it never saw VAL or TEST. Its area at the
+traced frames correlates r = 0.91 with the traced-area proxy at both ED and ES
+(TEST and VAL together).
+
+### Stitching (`src/echoverse_mae/inference/stitch.py`)
+
+- **Placement:** each window's 16 chunk values are placed at the midpoint of
+  their two source frames (the convention of `inference/windows.py`).
+- **Interpolation:** linear between that window's own midpoints, never beyond
+  them.
+- **Overlap:** windows are combined per frame, by mean, taper or median.
+- **Uncovered frames:** frames outside every window are left undefined. A value
+  needed there is taken from the nearest covered frame and flagged.
+- **Spread:** the across-window SD per frame is also returned, as a coherence
+  measure.
+
+`scripts/cache_dense_windows.py` runs the model once on every admissible window
+start at frame strides 1–4, so every coarser window step is a subsample and the
+sweep needs no further forward pass.
+
+### Selection on VAL, evaluation on TEST
+
+`scripts/eval_volume_time_consilience.py` sweeps frame stride
+{1, 2, 3, 4, length-set} × window step {1, 2, 4, 8, 16, 32 frames} ×
+aggregation {mean, taper, median}, which gives 90 configurations.
+
+- **Trajectory configuration:** the one with the highest median per-study
+  Pearson r with segmented area, measured on the 1,142 VAL studies evaluable at
+  every stride (clips of at least 125 frames). This is stride 1, step 4, mean.
+- **Point-value configuration:** the one with the lowest MAE_EDV + MAE_ESV at
+  the traced frames. This is stride 3, step 1, taper.
+
+Both are applied once to TEST. The full TEST grid is written as a sensitivity
+table only.
+
+Correlation conventions:
+
+| Quantity | Definition |
+|---|---|
+| trajectory r | signed Pearson r at zero lag over jointly defined frames |
+| brightness control | \|r\| between frame mean intensity and area; conservative, because the signed relation is positive in most studies |
+| mismatched-study control | signed r of each trajectory with a different study's area (seeded derangement), truncated to the shorter clip |
+| lag | integer shift within ±12 frames maximising r (positive: area trails); reported, never used to align |
+
+### Event timing (`scripts/eval_event_timing.py`)
+
+ED and ES events are detected on the stitched trajectory, and with the
+identical detector on the segmented area, which serves as the yardstick.
+
+- **Events:** one peak (ED) and one trough (ES) per cycle. Same-type events
+  must be at least 0.7 cycle apart, with the cycle length estimated from each
+  signal's own autocorrelation (30–180 bpm).
+- **Matching:** each traced frame is matched to the nearest event of its type
+  over the whole clip.
+- **Units:** errors are in frames and in ms at the video's own frame rate.
+
+Nearest-event matching rewards over-detection, which is why the
+one-per-cycle rule exists. Two looser rules were rejected on VAL before TEST was
+examined: no spacing gave about 14 events/s, and a fixed 0.3 s refractory gave
+about two events per beat. The VAL-selected prominence floor is 0, so the
+spacing rule is the only constraint.
+
+### Inference stride (`scripts/eval_inference_stride.py`)
+
+The reported prediction (top three windows by concentration, averaged volume
+quantiles) is replayed from the same cache at fixed inference strides. The
+length-set stride with a 16-frame step reproduces the reported TEST EF MAE
+(4.600; 4.596 reported). This separates two read-outs. The trajectory is
+stitched at a VAL-selected stride, while prediction keeps the length-set stride
+the model was trained with.
+
+### Running and expected values
+
+```bash
+bash scripts/run_volume_time_consilience.sh --list
+bash scripts/run_volume_time_consilience.sh   # seg, cache_val, cache_test, eval, event_timing, inference_stride
+```
+
+The run takes about two hours on one RTX 5090, almost all of it in the two
+cache stages. Outputs go under `outputs/paper/volume_time_consilience/`. The
+reported TEST values (n = 1,264 studies with traced frames; 1,232 for the point
+read-out, 1,277 for the stride replay) are:
+
+| Quantity | Value |
+|---|---|
+| median trajectory r, VAL-selected stitching (IQR) | 0.923 (0.875–0.947) |
+| median trajectory r, length-set stride with 16-frame step | 0.904 |
+| brightness \|r\| / mismatched-study r, medians | 0.639 / 0.099 |
+| ES timing MAE, trajectory / segmentation | 63 / 61 ms |
+| ED timing MAE, trajectory / segmentation | 91 / 70 ms (trajectory tends early) |
+| EF MAE at traced frames minus reported read-out | +2.19 pp |
+| EF MAE at inference stride 1 minus reported | +4.96 pp |
+
+The selections and detector settings are frozen in
+`configs/analysis/volume_time_consilience.frozen.json`, together with SHA-256
+of the six scripts. `tests/test_volume_time_frozen.py` checks the code against
+the record and, when outputs are present, checks the selections.
+
+Interpretation limits: the trajectory is faithful in shape and timing, but its
+value at a single frame is compressed toward the clip mean, so it is not a
+frame-level volume estimate. Segmented area is not volume (volume scales
+roughly as area^1.5 under the area-length model), which is why a rank
+correlation is reported alongside Pearson.
+
 ## Tests
 
 ```bash
 python -m pytest tests/test_cycle_pairs.py tests/test_cycle_shift_equivariance.py \
-    tests/test_temporal_containment.py -q
+    tests/test_temporal_containment.py tests/test_stitch.py tests/test_volume_time_frozen.py -q
 ```
