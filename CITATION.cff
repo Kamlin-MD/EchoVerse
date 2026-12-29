@@ -5,7 +5,7 @@ message: >-
   EchoNet-Dynamic, MIMIC-IV-ECHO and MIMIC-IV-ECHO-Ext-LVVOLUMES-A4C-ROI
   directly, and EchoROI if you use the preprocessing pipeline; none of these is
   distributed with this software.
-title: "EchoVerse: Segmentation-Free Quantile-Temporal Readout of EDV/ESV for Inspectable Ejection Fraction and Uncertainty in Echocardiography"
+title: "EchoVerse: Learning a Probabilistic Volume–Time Analog for Echocardiographic Ejection Fraction"
 abstract: >-
   Source code, configurations and documentation for EchoVerse, which estimates
   left-ventricular end-diastolic volume (EDV) and end-systolic volume (ESV)
@@ -15,14 +15,18 @@ abstract: >-
   reads EDV and ESV as opposing soft extrema of one latent volume-time
   coordinate and predicts five quantiles of each. Ejection fraction is derived
   from the predicted volumes, with uncertainty propagated from the volume
-  quantiles. The release includes preprocessing, training, evaluation, external
-  adaptation, analysis and provenance tooling and a synthetic-data test suite.
+  quantiles through a Gaussian copula whose correlation is selected on the
+  validation split. A full-clip analysis stitches the window trajectories onto
+  each clip's frame axis with validation-selected settings, compares them with
+  segmented left-ventricular area and measures ED/ES event timing. The release
+  includes preprocessing, training, evaluation, external adaptation, analysis
+  and provenance tooling and a synthetic-data test suite.
   It contains code only: no imaging data, data derivatives or trained model
   weights.
 type: software
 version: 1.0.0
 doi: "10.5281/zenodo.24310922"
-date-released: "2026-12-01"
+date-released: "2026-12-29"
 license: MIT
 repository-code: "https://github.com/Kamlin-MD/EchoVerse"
 authors:

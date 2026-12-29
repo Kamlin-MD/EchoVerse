@@ -225,6 +225,61 @@ minutes (`--list` prints them).
 `run_volume_time_consilience.sh` takes about two hours, almost all of it in
 the two dense-window cache stages.
 
+### Validation-selected settings
+
+Two analyses select settings on EchoNet-Dynamic VAL and apply them unchanged to
+TEST. The stitching is selected on the 1,142 VAL studies evaluable at every
+frame stride, and the copula correlation on all 1,288.
+
+**Full-clip trajectory and event timing.** `run_volume_time_consilience.sh`
+runs six stages: `seg`, `cache_val`, `cache_test`, `eval`, `event_timing` and
+`inference_stride`. The `eval` stage stitches the window trajectories onto each
+clip's frame axis and selects the stitching on VAL; the `event_timing` stage
+selects the prominence floor of the ED/ES detector on VAL. The third-party
+segmentation weights must be in place first
+([docs/temporal_analyses.md](docs/temporal_analyses.md#reference-a-second-model-not-ground-truth)).
+
+```bash
+bash scripts/run_volume_time_consilience.sh
+python -m pytest tests/test_stitch.py tests/test_volume_time_frozen.py -q
+```
+
+The second command checks the analysis code, and the selections in the new
+outputs, against `configs/analysis/volume_time_consilience.frozen.json`.
+
+**EF copula correlation.** The correlation that joins the EDV and ESV quantiles
+into the EF interval is the VAL argmin of the EF CRPS. The selection reads
+stored predictions and needs no GPU. `run_eval_pair.sh` scores held-out cohorts
+only, so the VAL predictions are produced separately:
+
+```bash
+W=<weights folder>/phase2
+python scripts/eval_curve_mil.py \
+    --ckpt "$W/best_finetune.pt" --norms "$W/norms.pt" \
+    --npz_dir data/echonet_dynamic_npz \
+    --manifest manifests/echonet_labelled.csv \
+    --split VAL --out_dir outputs/eval/uniform_90/echonet_val_entropy \
+    --batch_size 16 --num_workers 6 \
+    --window entropy --entropy_position_stride 16 --entropy_top_k 3
+
+python scripts/analyse_copula_rho.py \
+    --cohort val=outputs/eval/uniform_90/echonet_val_entropy/predictions.csv \
+    --cohort test=outputs/eval/uniform_90/echonet_test_entropy/predictions.csv \
+    --select val --out outputs/paper/copula_rho
+```
+
+Pass the cohorts explicitly: the script's default paths are those of the
+development runs. Only the cohort named by `--select` chooses the correlation;
+the others are scored as diagnostics. The volume quantiles do not depend on it,
+so the VAL predictions can be produced with any `--rho`.
+
+| Setting | Value selected on VAL | TEST reference value |
+|---|---|---|
+| Trajectory stitching | frame stride 1, window step 4, mean | median per-study r with segmented LV area 0.923 (1,264 studies) |
+| Point-value stitching | frame stride 3, window step 1, taper | EF MAE at the traced frames 2.19 pp above the reported read-out (1,232 studies) |
+| Event-detector prominence floor | 0 | timing MAE 63 ms (ES) and 91 ms (ED); segmentation 61 and 70 ms |
+| EF copula correlation | 0.82 (bootstrap 0.81–0.84) | applied by default in `scripts/eval_curve_mil.py` |
+
 ## Level C: training replication
 
 ```bash

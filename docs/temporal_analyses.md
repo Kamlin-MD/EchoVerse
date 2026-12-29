@@ -12,8 +12,10 @@ shape can be examined; its instantaneous value should not be read in mL.
 
 The analyses below ask whether that coordinate carries phase-related structure.
 All are post-hoc measurements of the reported Phase-2 checkpoint on EchoNet
-TEST. They change no prediction and select nothing. MIMIC has no frame
-annotations, so none of them can be run there.
+TEST, and none changes a reported prediction. The full-clip trajectory analysis
+selects its stitching and event-detector settings on VAL and applies them once
+to TEST; the other analyses select nothing. MIMIC has no frame annotations, so
+the annotation-based analyses cannot be run there.
 
 ## Resolution
 

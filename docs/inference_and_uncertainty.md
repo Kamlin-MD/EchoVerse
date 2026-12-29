@@ -77,10 +77,14 @@ rest.
 
 ```bash
 python scripts/analyse_copula_rho.py \
-    --cohort val=outputs/eval/echonet_val_entropy/predictions.csv \
-    --cohort test=outputs/eval/echonet_test_entropy/predictions.csv \
+    --cohort val=outputs/eval/uniform_90/echonet_val_entropy/predictions.csv \
+    --cohort test=outputs/eval/uniform_90/echonet_test_entropy/predictions.csv \
     --select val --out outputs/paper/copula_rho
 ```
+
+The VAL predictions are not written by `scripts/run_eval_pair.sh`, which scores
+held-out cohorts only; the command that produces them is in
+[REPRODUCIBILITY.md](../REPRODUCIBILITY.md#validation-selected-settings).
 
 For the reported model (uniform-90, `entropy_top3`), VAL selects rho = 0.82
 (bootstrap 0.81-0.84). The interval scores give 0.80 (50%) and 0.83 (90%), and

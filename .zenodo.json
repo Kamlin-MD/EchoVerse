@@ -1,27 +1,27 @@
 {
-  "title": "EchoVerse: Segmentation-Free Quantile-Temporal Readout of EDV/ESV for Inspectable Ejection Fraction and Uncertainty in Echocardiography",
-  "description": "<p>Source code, configurations and documentation for EchoVerse, which estimates left-ventricular end-diastolic volume (EDV) and end-systolic volume (ESV) from apical four-chamber echocardiography clips. A ViT-B video encoder is pretrained as a masked autoencoder with uniform random 90% tube masking, then fine-tuned with a shared-volume quantile multiple-instance-learning head that reads EDV and ESV as opposing soft extrema of one latent volume-time coordinate and predicts five quantiles of each. Ejection fraction is derived from the predicted volumes, with uncertainty propagated from the volume quantiles. The release includes preprocessing, training, evaluation, external adaptation, analysis and provenance tooling and a synthetic-data test suite. It contains code only: no imaging data, data derivatives or trained model weights.</p>",
+  "title": "EchoVerse: Learning a Probabilistic Volume–Time Analog for Echocardiographic Ejection Fraction",
+  "description": "<p>Source code, configurations and documentation for EchoVerse, which estimates left-ventricular end-diastolic volume (EDV) and end-systolic volume (ESV) from apical four-chamber echocardiography clips. A ViT-B video encoder is pretrained as a masked autoencoder with uniform random 90% tube masking, then fine-tuned with a shared-volume quantile multiple-instance-learning head that reads EDV and ESV as opposing soft extrema of one latent volume-time coordinate and predicts five quantiles of each. Ejection fraction is derived from the predicted volumes, with uncertainty propagated from the volume quantiles through a Gaussian copula whose correlation is selected on the validation split. A full-clip analysis stitches the window trajectories onto each clip's frame axis with validation-selected settings, compares them with segmented left-ventricular area and measures ED/ES event timing. The release includes preprocessing, training, evaluation, external adaptation, analysis and provenance tooling and a synthetic-data test suite. It contains code only: no imaging data, data derivatives or trained model weights.</p>",
   "upload_type": "software",
   "access_right": "open",
   "license": "mit",
   "version": "1.0.0",
-  "publication_date": "2026-10-08",
+  "publication_date": "2026-12-29",
   "creators": [
     {
       "name": "Ekambaram, Kamlin",
-      "orcid": "https://orcid.org/0000-0002-1366-8451"
+      "orcid": "0000-0002-1366-8451"
     },
     {
       "name": "Arnab, Anurag",
-      "orcid": "https://orcid.org/0000-0002-5216-4838"
+      "orcid": "0000-0002-5216-4838"
     },
     {
       "name": "Herbst, Philip",
-      "orcid": "https://orcid.org/0000-0002-7111-1993"
+      "orcid": "0000-0002-7111-1993"
     },
     {
       "name": "Theart, Rensu",
-      "orcid": "https://orcid.org/0000-0003-0508-1690"
+      "orcid": "0000-0003-0508-1690"
     }
   ],
   "keywords": [

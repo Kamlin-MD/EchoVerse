@@ -8,12 +8,11 @@ frame-level labels: training uses study-level EDV and ESV only.
 
 This repository is the code release (version 1.0.0) accompanying the manuscript
 
-- **Zenodo archive:** `https://doi.org/10.5281/zenodo.24310922`
+> K. Ekambaram, A. Arnab, P. Herbst, R. Theart. *EchoVerse: Learning a
+> Probabilistic Volume–Time Analog for Echocardiographic Ejection Fraction.*
+> Manuscript for IEEE Transactions on Medical Imaging.
 
-> K. Ekambaram, A. Arnab, P. Herbst, R. Theart. *EchoVerse: Segmentation-Free
-> Quantile-Temporal Readout of EDV/ESV for Inspectable Ejection Fraction and
-> Uncertainty in Echocardiography.* Manuscript for IEEE Transactions on
-> Medical Imaging.
+- **Zenodo archive:** <https://doi.org/10.5281/zenodo.24310922>
 
 It contains code, configurations and documentation only. No imaging data,
 record-level outputs or model weights are distributed; see
@@ -174,6 +173,14 @@ in [docs/checkpoint_lineage.md](docs/checkpoint_lineage.md);
 [RELEASE_MANIFEST.md](RELEASE_MANIFEST.md) lists every distributed file with its
 SHA-256.
 
+Two parts of the evaluation depend on choices made on the EchoNet-Dynamic
+validation split (VAL). The choices are fixed before TEST is scored:
+
+| Analysis | Selected on VAL | Entry point |
+|---|---|---|
+| Full-clip trajectory: window trajectories stitched onto each clip's frame axis, compared with segmented LV area, with ED/ES event timing | Stitching configuration (frame stride, window step, aggregation) and event-detector prominence floor, frozen in `configs/analysis/volume_time_consilience.frozen.json` | `scripts/run_volume_time_consilience.sh`; [docs/temporal_analyses.md](docs/temporal_analyses.md#full-clip-trajectory-against-segmented-lv-area) |
+| EF interval: Gaussian copula joining the EDV and ESV quantiles | Copula correlation, ρ = 0.82 | `scripts/analyse_copula_rho.py`; [docs/inference_and_uncertainty.md](docs/inference_and_uncertainty.md#selecting-rho) |
+
 ## Repository layout
 
 ```
@@ -193,7 +200,7 @@ configs/
   release/           effective configurations of the reported Phase 1 and Phase 2 runs
   sweeps/            W&B Bayesian sweep definitions
   smoke/             CPU-sized synthetic configurations
-  base/              generic pretraining template
+  analysis/          frozen VAL selections of the full-clip trajectory analysis
   finetune_curve_mil_phase*.yaml   canonical Phase 1, Phase 2 and Phase 3 configurations
 probes/              frozen-encoder probe suite
 tests/               synthetic test suite

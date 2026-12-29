@@ -13,7 +13,7 @@ other hash and compares.
 
 ## Contents at a glance
 
-- **217 files** (excluding this manifest), 1956 KiB total
+- **217 files** (excluding this manifest), 1961 KiB total
 - Every file is source code, configuration, documentation or release metadata
 - **No** data, imaging, clinical text, record-level outputs or model weights
 - Largest file is 68 KiB
@@ -56,22 +56,22 @@ No third-party source code is vendored into this repository.
 |---|---:|---|
 | `.github/workflows/ci.yml` | 2954 | `09d69fbf1611c8ca4addf934a0b56025cbc01c5d7b8f4a65b78f65b7a8471b38` |
 | `.gitignore` | 1776 | `94a9e90867ae4a1b750d7cd9b13c21419d9bcca40286aa9b7e09fa49be93431a` |
-| `.zenodo.json` | 3050 | `f0b0cd0043a7027e1184f25ba40fbe352fab5468d49e1b857499c5dc29b2c524` |
-| `CHANGELOG.md` | 7053 | `60c7bb6b69039c4bcf92f6df5ca69b7c26069679d89937810fa6fdc58983f643` |
-| `CITATION.cff` | 5590 | `c02dd2fb5fdcce24d798f69981be1d15c278b6c541977885d635a32c95a7eaeb` |
+| `.zenodo.json` | 3220 | `9f65f60661f69a11e739d321c8603ca8632eb848e7faf8c5cbc7339fa0673ff8` |
+| `CHANGELOG.md` | 7377 | `cd4ec7cf858e320d035b1b8791e5d8cd86493c869d32da4692e4d0a839b6f58b` |
+| `CITATION.cff` | 5840 | `779ce663f335132c173b064fdb411beb657a690babfd65b9566ce28f8efb69df` |
 | `DATA_AND_MODEL_AVAILABILITY.md` | 6517 | `830b98e2baa1c46d7adc0ac7cddab871c5739d861eaa088a078c19738631e515` |
 | `LICENSE` | 1073 | `a3b1a0950ff9dfd736631f16f1a1332ff708ccf38bfbd893eff1ea106f754cc9` |
-| `README.md` | 12560 | `0262583bdbcf2052cbd9b1985280f30dc6cff70db843b041c1388461ac4e78f6` |
-| `REPRODUCIBILITY.md` | 19089 | `798fbc543b3a0c4b3e26df7c3f932baf30e2a69a2e6b39fb86fc9cabbcc886b3` |
+| `README.md` | 13428 | `2b1f4be68abc396137166c0bc5673f8265c4cd157ef53a6e283fe13f267183d7` |
+| `REPRODUCIBILITY.md` | 21937 | `6d8da60ddb585650775c59a382ae2f13b7f71df2b37e389faef0c89461e1d425` |
 | `docs/ablations.md` | 16027 | `9f1c4ae95e948ed4ea2886f5743921bd86ca6a6a5fd75b3f5dfdaac4e4f72f5a` |
 | `docs/checkpoint_lineage.md` | 12396 | `c1f76f00079308a6f9f8b0e6ea0efafd13008619e66e81e0fa83cbfcc92c671c` |
 | `docs/distribution_shift_bias.md` | 7239 | `3ff4f39114402fc2898fdf403d509724a4d1b8eedda312740293406f7c87b772` |
-| `docs/inference_and_uncertainty.md` | 16502 | `84b3dad993e4d80bca471aa7007a6a83f50c083699d6db28307ffd9743fd8170` |
+| `docs/inference_and_uncertainty.md` | 16739 | `f51993537d140a6ae4be0957c8afe443b730c6b5b21a6e23cce3f684a2c3c6dc` |
 | `docs/interpretability.md` | 15032 | `9d1ccda763fe3b109044c868d5aebb3dd6d1c8641c9ea441099a44b6d1b682c8` |
 | `docs/phase3_adaptation.md` | 15308 | `1b7ab6c6cec2c0eb0544002117b5e853633e34703c98d1f1235c64172a0ef44d` |
 | `docs/preprocessing.md` | 20399 | `0432dc2c418a31afc178314e3599e1798a7cd8740b7c58348edfb173405262ab` |
 | `docs/probe_suite_design.md` | 12999 | `06fe286e6442fd054164a01317b833f6e429cc782f2c8db4839e3924d4d4bd5f` |
-| `docs/temporal_analyses.md` | 17210 | `5be2d0ee03f75603335de6b9c8beb19dd41b1e2f2d7e49e52e3690b4235c2384` |
+| `docs/temporal_analyses.md` | 17381 | `28d54ee08494dd0fc3fc92a1f3e025005061f93b002e330fc7194f7ac5dbcc84` |
 | `pyproject.toml` | 4007 | `0352a128c7e2effcf7e5e2b20a09c6e54be31d2a59530f6b8cc8912ecacfe1c6` |
 | `requirements-lock-published.txt` | 3410 | `db30de5985ba27cd95c1cc17cf8b6dc8cb176fbbfe7f5259b59a74b157a0a2b3` |
 | `requirements-lock.txt` | 2698 | `a9828492e50fbb1a34dbc571437aafdc8b17f4b3ac52eb134a3bf40f00e00845` |
